@@ -176,8 +176,8 @@ GRANT EXECUTE ON FUNCTION public.get_exam_portal_public() TO authenticated, serv
 -- PART B: Referrals — trigger on first Stars payment, max 5/day & 50/month per referrer
 -- ============================================================================
 
-INSERT INTO public.app_settings (key, value_int)
-VALUES ('referral_bonus', 500)
+INSERT INTO public.app_settings (key, value_json)
+VALUES ('referral_bonus', '500'::jsonb)
 ON CONFLICT (key) DO NOTHING;
 
 ALTER TABLE public.referrals
@@ -390,7 +390,7 @@ BEGIN
                   AND r.reward_status = 'rewarded'
                   AND r.rewarded_at >= date_trunc('month', NOW());
 
-                SELECT COALESCE(value_int, 500)
+                SELECT COALESCE((value_json)::integer, 500)
                 INTO v_ref_bonus
                 FROM public.app_settings
                 WHERE key = 'referral_bonus';
