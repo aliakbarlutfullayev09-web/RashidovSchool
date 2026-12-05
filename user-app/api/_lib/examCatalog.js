@@ -863,10 +863,15 @@ export async function loadPortalDataFromSupabase({ fetchImpl = fetch, env = proc
 
   let rawPortal = null;
   let subjectRows = [];
+  const configSubjects = {};
   try {
-    const resp = await fetchImpl(`${sbUrl}/rest/v1/subjects?select=id,name,description&order=id.asc`, { headers });
-    if (resp.ok) {
-      const rows = await resp.json();
+    const [subjectsResp, configsResp] = await Promise.all([
+      fetchImpl(`${sbUrl}/rest/v1/subjects?select=id,name,description&order=id.asc`, { headers }),
+      fetchImpl(`${sbUrl}/rest/v1/exam_portal_configs?select=subject_id,subject_key,config&order=subject_id.asc`, { headers }),
+    ]);
+
+    if (subjectsResp.ok) {
+      const rows = await subjectsResp.json();
       if (Array.isArray(rows)) {
         subjectRows = rows;
         const primary = rows.find((r) => Number(r.id) === 1);
@@ -877,6 +882,27 @@ export async function loadPortalDataFromSupabase({ fetchImpl = fetch, env = proc
           }
         }
       }
+    }
+
+    if (configsResp.ok) {
+      const cfgRows = await configsResp.json();
+      if (Array.isArray(cfgRows)) {
+        for (const row of cfgRows) {
+          if (row?.subject_key && row?.config && typeof row.config === 'object') {
+            configSubjects[row.subject_key] = row.config;
+          }
+        }
+      }
+    }
+
+    if (Object.keys(configSubjects).length > 0) {
+      rawPortal = {
+        version: 1,
+        subjects: {
+          ...(rawPortal?.subjects || {}),
+          ...configSubjects,
+        },
+      };
     }
   } catch {
     // Fallback cleanly to default portal catalog

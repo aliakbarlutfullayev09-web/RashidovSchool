@@ -179,3 +179,34 @@ def test_security_cleanup_helpers_testing_admin_supabase_and_tgcloud():
     ct_block = sql004.split("CREATE OR REPLACE FUNCTION public.current_telegram_id()")[1].split("ALTER FUNCTION public.is_staff()")[0]
     assert "auth.jwt() ->> 'sub'" in ct_block
     assert "auth.uid()" not in ct_block
+
+
+def test_phase5_exam_portal_configs_and_stars_triggered_referrals():
+    sql005 = (ROOT / "database" / "migrations" / "005_phase5_exam_portal_and_referrals.sql").read_text(encoding="utf-8")
+    rollback005 = (ROOT / "database" / "migrations" / "005_rollback.sql").read_text(encoding="utf-8")
+
+    # Part A: exam_portal_configs table + teacher RLS via can_manage_subject & can_tests
+    assert "CREATE TABLE IF NOT EXISTS public.exam_portal_configs" in sql005
+    assert "public.can_manage_subject(subject_id)" in sql005
+    assert "public.teacher_has_permission('can_tests')" in sql005
+    assert "CREATE OR REPLACE FUNCTION public.get_exam_portal_public()" in sql005
+    assert "DROP TABLE IF EXISTS public.exam_portal_configs;" in rollback005
+
+    # Part B: referral reward triggered on first Stars payment with 5/day & 50/month caps
+    assert "reward_status IN ('pending', 'rewarded', 'capped', 'cancelled')" in sql005
+    assert "v_daily_rewards < 5 AND v_monthly_rewards < 50" in sql005
+    assert "v_is_first_stars" in sql005
+    assert "SET search_path = public, pg_temp" in sql005
+
+    # Freeze price stays 10000
+    bot_cfg = (ROOT / "bot" / "config.py").read_text(encoding="utf-8")
+    assert "STREAK_FREEZE_COST: int = 10000" in bot_cfg
+
+    # Onboarding must only record pending referral, not credit neurons on /start
+    start_py = (ROOT / "bot" / "handlers" / "start.py").read_text(encoding="utf-8")
+    assert "create_referral(" in start_py
+    assert "add_neurons(" not in start_py
+
+    tgcloud_msg = (ROOT / "RashidovApp" / "tgcloud" / "handlers" / "message.js").read_text(encoding="utf-8")
+    assert "createPendingReferral(" in tgcloud_msg
+    assert "incrementBalance(actualRef" not in tgcloud_msg

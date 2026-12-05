@@ -2,11 +2,10 @@ import { api } from 'sdk';
 import { CONFIG } from '../lib/config.js';
 import {
   completeStarsPayment,
+  createPendingReferral,
   createUser,
   getLesson,
   getUser,
-  incrementBalance,
-  logTransaction,
   refundStarsPayment,
 } from '../lib/supabase.js';
 import {
@@ -49,30 +48,8 @@ async function handleStart(message, startArg) {
     });
 
     if (refUser && actualRef) {
-      await incrementBalance(actualRef, 1000);
-      await logTransaction({
-        userId: actualRef,
-        amount: 1000,
-        type: 'referral',
-        description: `Referral bonus from user ${tgUser.id}`,
-      });
-
-      const refLang = normLang(refUser.language);
-      const brainEmoji = '<tg-emoji emoji-id="5237799019329105246">🧠</tg-emoji>';
-      const pushText =
-        refLang === 'ru'
-          ? `🎁 Друг присоединился по твоей ссылке! Тебе начислено +1000 ${brainEmoji}.`
-          : `🎁 Do'stingiz havolangiz orqali qo'shildi! Sizga +1000${brainEmoji} berildi.`;
-
-      try {
-        await api.sendMessage({
-          chat_id: actualRef,
-          text: pushText,
-          parse_mode: 'HTML',
-        });
-      } catch (err) {
-        console.warn('Referral push failed:', err?.message || err);
-      }
+      // Реферал фиксируется как pending; бонус начисляется при первой оплате Stars в complete_stars_payment.
+      await createPendingReferral(actualRef, tgUser.id);
     }
   }
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createExamQuestionsHandler } from '../user-app/api/exams/questions.js';
 import { createExamSubmitHandler } from '../user-app/api/exams/submit.js';
+import { loadPortalDataFromSupabase, stripExamAnswers } from '../user-app/api/_lib/examCatalog.js';
 import { signSupabaseJwt } from '../user-app/api/_lib/telegramAuth.js';
 import { DEFAULT_EXAM_PORTAL_DATA as CLIENT_EXAM_DEFAULTS } from '../user-app/src/api/examDefaults.js';
 import { runAuthIsolationChecks, runSmokeChecks } from '../scripts/smoke_rls.mjs';
@@ -314,4 +315,62 @@ test('smoke_rls authenticated A/B mode checks cross-user isolation, protected co
   });
   assert.equal(failSummary.ok, false);
   assert.equal(failSummary.failed >= 2, true);
+});
+
+test('loadPortalDataFromSupabase reads per-subject exam_portal_configs and admin-app saves via exam_portal_configs', async () => {
+  const mockFetch = async (url) => {
+    const u = String(url);
+    if (u.includes('/rest/v1/subjects')) {
+      return {
+        status: 200,
+        ok: true,
+        json: async () => [{ id: 1, name: 'Biologiya', description: '{}' }],
+      };
+    }
+    if (u.includes('/rest/v1/exam_portal_configs')) {
+      return {
+        status: 200,
+        ok: true,
+        json: async () => [
+          {
+            subject_id: 2,
+            subject_key: 'kimyo',
+            config: {
+              teacher: { name: 'Kimyo Teacher' },
+              dtm: [
+                {
+                  id: 'kim-dtm-1',
+                  title: 'Kimyo 1',
+                  questions: [
+                    { id: 1, text: 'H2O?', options: ['Water', 'Salt'], correctIndex: 0 },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      };
+    }
+    return { status: 404, ok: false, json: async () => ({}) };
+  };
+
+  const portal = await loadPortalDataFromSupabase({
+    fetchImpl: mockFetch,
+    env: {
+      SUPABASE_URL: 'https://test.supabase.local',
+      SUPABASE_SERVICE_ROLE_KEY: 'srv-key',
+    },
+  });
+  assert.equal(portal.subjects.kimyo.teacher.name, 'Kimyo Teacher');
+  assert.equal(portal.subjects.kimyo.dtm[0].questions[0].correctIndex, 0);
+
+  const stripped = stripExamAnswers(portal);
+  assert.equal(stripped.subjects.kimyo.dtm[0].questions[0].correctIndex, undefined);
+
+  const adminSb = fs.readFileSync(path.join(ROOT, 'admin-app/src/api/supabase.js'), 'utf8');
+  assert.equal(adminSb.includes("from('exam_portal_configs')"), true);
+  assert.equal(adminSb.includes("onConflict: 'subject_id'"), true);
+
+  const testsPage = fs.readFileSync(path.join(ROOT, 'admin-app/src/pages/TestsPage.jsx'), 'utf8');
+  assert.equal(testsPage.includes('api.saveExamPortalData(nextData, selectedSubjectKey'), true);
 });

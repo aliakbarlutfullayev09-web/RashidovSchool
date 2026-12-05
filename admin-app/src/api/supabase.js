@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { mockStats, mockRedZones, mockCourses, mockLessons, mockTeachers, mockAllUsers } from '../mock/data';
-import { mergeExamPortalData } from './examDefaults';
+import { mergeExamPortalData, normalizeSubjectKey } from './examDefaults';
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
 const supabaseKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
@@ -772,9 +772,24 @@ export const api = {
     }
   },
 
-  // Testlar & Exam Portal Configuration (Synced via shared metadata)
+  // Testlar & Exam Portal Configuration (Per-subject exam_portal_configs with teacher RLS)
   getExamPortalData: async (subjectRows = []) => {
     try {
+      const { data: cfgRows, error: cfgErr } = await supabase
+        .from('exam_portal_configs')
+        .select('subject_id, subject_key, config')
+        .order('subject_id');
+
+      if (!cfgErr && Array.isArray(cfgRows) && cfgRows.length > 0) {
+        const subjectsMap = {};
+        for (const row of cfgRows) {
+          if (row?.subject_key && row?.config && typeof row.config === 'object') {
+            subjectsMap[row.subject_key] = row.config;
+          }
+        }
+        return mergeExamPortalData({ version: 1, subjects: subjectsMap }, subjectRows);
+      }
+
       const meta = await api._readSiteMeta();
       return mergeExamPortalData(meta?.exam_portal_data || null, subjectRows);
     } catch (e) {
@@ -783,11 +798,52 @@ export const api = {
     }
   },
 
-  saveExamPortalData: async (examPortalData) => {
-    return api._mergeSiteMeta((meta) => ({
-      ...meta,
-      exam_portal_data: examPortalData
-    }));
+  saveExamPortalData: async (examPortalData, targetSubjectKey = null, targetSubjectId = null) => {
+    try {
+      const subjectsPayload = examPortalData?.subjects || {};
+      const keysToSave = targetSubjectKey ? [targetSubjectKey] : Object.keys(subjectsPayload);
+      if (keysToSave.length === 0) {
+        return { success: false, error: 'Нет данных предмета для сохранения' };
+      }
+
+      let subjectRows = [];
+      if (!targetSubjectId || keysToSave.length > 1) {
+        const { data: rows } = await supabase.from('subjects').select('id, name').order('id');
+        subjectRows = Array.isArray(rows) ? rows : [];
+      }
+
+      const upsertRows = [];
+      for (const key of keysToSave) {
+        const bundle = subjectsPayload[key];
+        if (!bundle || typeof bundle !== 'object') continue;
+        let subId = targetSubjectKey === key && targetSubjectId ? Number(targetSubjectId) : null;
+        if (!subId) {
+          const matched = subjectRows.find((r) => normalizeSubjectKey(r) === key);
+          if (matched?.id) subId = Number(matched.id);
+        }
+        if (!subId) continue;
+        upsertRows.push({
+          subject_id: subId,
+          subject_key: key,
+          config: bundle,
+          updated_at: new Date().toISOString()
+        });
+      }
+
+      if (upsertRows.length === 0) {
+        return { success: false, error: 'Не найден subject_id для сохранения' };
+      }
+
+      const { error } = await supabase
+        .from('exam_portal_configs')
+        .upsert(upsertRows, { onConflict: 'subject_id' });
+
+      if (error) throw error;
+      return { success: true, data: examPortalData };
+    } catch (e) {
+      console.error('Error saving exam portal config:', e);
+      return { success: false, error: e.message };
+    }
   },
 
   // Support Contacts Management (Superadmin)

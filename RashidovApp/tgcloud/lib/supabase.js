@@ -59,6 +59,26 @@ export async function createUser({ telegramId, fullName, referredBy = null, lang
   return rows[0];
 }
 
+export async function createPendingReferral(referrerId, referredId) {
+  if (!referrerId || !referredId || Number(referrerId) === Number(referredId)) {
+    return null;
+  }
+  try {
+    return await sbRequest('/referrals?on_conflict=referred_id', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+      body: JSON.stringify({
+        referrer_id: Number(referrerId),
+        referred_id: Number(referredId),
+        reward_status: 'pending',
+      }),
+    });
+  } catch (err) {
+    console.warn('createPendingReferral failed:', err?.message || err);
+    return null;
+  }
+}
+
 export async function updateLanguage(telegramId, language) {
   await sbRequest(`/users?telegram_id=eq.${encodeURIComponent(telegramId)}`, {
     method: 'PATCH',

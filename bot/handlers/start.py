@@ -141,25 +141,10 @@ async def class_entered(message: Message, state: FSMContext, pool):
     if is_new_user:
         await create_user(pool, user_id, full_name, class_group[:60], lang)
 
-    # Реферальный бонус строго 1 раз для нового пользователя и без самореферала / PII
+    # Реферал фиксируется со статусом pending; награда начисляется при первой оплате Stars
+    # в complete_stars_payment (лимит 5/сутки и 50/месяц на пригласившего).
     if is_new_user and referrer_id and int(referrer_id) != int(user_id):
-        created_ref = await create_referral(pool, int(referrer_id), user_id)
-        if created_ref:
-            from bot.services.economy import add_neurons
-            await add_neurons(
-                pool,
-                int(referrer_id),
-                config.REFERRAL_BONUS,
-                'referral',
-                sanitize_referral_tx_description(is_referrer=True),
-            )
-            await add_neurons(
-                pool,
-                user_id,
-                config.REFERRAL_BONUS,
-                'referral',
-                sanitize_referral_tx_description(is_referrer=False),
-            )
+        await create_referral(pool, int(referrer_id), user_id)
 
     await message.answer(
         msg('registered', lang),
