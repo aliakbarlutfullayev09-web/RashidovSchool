@@ -793,11 +793,19 @@ export function getSertifikatGrade(numericScore) {
 }
 
 export function evaluateServerQuestionAnswer(q, userAns) {
-  if (!q) return false;
+  if (!q || userAns === undefined || userAns === null || userAns === '') return false;
   if (q.type === 'input') {
-    return Boolean(userAns && isUzbekMatch(userAns, q.correctAnswer));
+    return Boolean(isUzbekMatch(userAns, q.correctAnswer));
   }
-  const expectedIndex = q.correctIndex !== undefined ? q.correctIndex : q.correct_option_index;
+  const expectedIndex =
+    q.correctIndex !== undefined
+      ? q.correctIndex
+      : q.correct_option_index !== undefined
+      ? q.correct_option_index
+      : q.correctOption !== undefined
+      ? q.correctOption
+      : q.correct_option;
+  if (expectedIndex === undefined || expectedIndex === null || expectedIndex === '') return false;
   return Number(userAns) === Number(expectedIndex);
 }
 

@@ -1138,6 +1138,16 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             <p className={`text-xs ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
               {localizeVariant(selectedTest, lang)?.title || (lang === 'ru' ? 'Официальный пробный тест' : 'Rasmiy sinov testi')}
             </p>
+            {serverResult === null && (
+              <p className="text-xs text-[#007AFF] font-semibold mt-2">
+                {lang === 'ru' ? 'Проверяем ответы на сервере...' : 'Javoblar serverda tekshirilmoqda...'}
+              </p>
+            )}
+            {serverResult?.error && (
+              <p className="text-xs text-rose-500 font-semibold mt-2">
+                {serverResult.error}
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2 max-w-2xl mx-auto">
