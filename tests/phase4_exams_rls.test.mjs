@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createExamQuestionsHandler } from '../user-app/api/exams/questions.js';
 import { createExamSubmitHandler } from '../user-app/api/exams/submit.js';
-import { loadPortalDataFromSupabase, stripExamAnswers } from '../user-app/api/_lib/examCatalog.js';
+import { gradePortalVariant, loadPortalDataFromSupabase, stripExamAnswers } from '../user-app/api/_lib/examCatalog.js';
 import { signSupabaseJwt } from '../user-app/api/_lib/telegramAuth.js';
 import { DEFAULT_EXAM_PORTAL_DATA as CLIENT_EXAM_DEFAULTS } from '../user-app/src/api/examDefaults.js';
 import { runAuthIsolationChecks, runSmokeChecks } from '../scripts/smoke_rls.mjs';
@@ -373,4 +373,15 @@ test('loadPortalDataFromSupabase reads per-subject exam_portal_configs and admin
 
   const testsPage = fs.readFileSync(path.join(ROOT, 'admin-app/src/pages/TestsPage.jsx'), 'utf8');
   assert.equal(testsPage.includes('api.saveExamPortalData(nextData, selectedSubjectKey'), true);
+
+  // 5-question DTM test with 5/5 must score 15.5 (5 * 3.1), never 93.0
+  const fiveQ = {
+    id: 'custom-5',
+    maxScore: 93,
+    questions: Array.from({ length: 5 }, (_, i) => ({ id: i + 1, correctIndex: 0 })),
+  };
+  const graded5 = gradePortalVariant(fiveQ, { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 }, 'dtm', 93);
+  assert.equal(graded5.correctCount, 5);
+  assert.equal(graded5.score, '15.5');
+  assert.equal(graded5.maxScore, 15.5);
 });

@@ -281,12 +281,14 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
     const cCount = Number(res?.correctCount ?? 0);
     const score = String(res?.score ?? '0.0');
+    const resolvedMax = Number(res?.maxScore ?? targetMaxScore);
     const percentage = Number(res?.percentage ?? 0);
     const grade = res?.certGrade ?? null;
 
     setServerResult({
       correctCount: cCount,
       score,
+      maxScore: resolvedMax,
       percentage,
       certGrade: grade,
       error: res?.ok ? null : (res?.error || 'Server grading unavailable'),
@@ -297,7 +299,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       subjectKey: selectedSubjectKey,
       mode: selectedMode,
       score,
-      maxScore: targetMaxScore,
+      maxScore: resolvedMax,
       correctCount: cCount,
       totalQuestions: activeQuestions.length,
       percentage,
@@ -1156,7 +1158,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 {lang === 'ru' ? 'Верно:' : "To'g'ri:"}
               </span>
               <span className={`font-bold text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                {correctCount} / {activeQuestions.length}
+                {serverResult === null ? '...' : correctCount} / {activeQuestions.length}
               </span>
             </div>
             <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
@@ -1164,7 +1166,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 {lang === 'ru' ? 'Набрано баллов:' : "To'plangan ball:"}
               </span>
               <span className={`font-bold text-lg ${isLight ? 'text-blue-600' : 'text-blue-400'}`}>
-                {totalScore} / {examMaxScore}
+                {serverResult === null ? '...' : totalScore} / {serverResult?.maxScore ?? examMaxScore}
               </span>
             </div>
             <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>

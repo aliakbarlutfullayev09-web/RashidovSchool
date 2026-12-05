@@ -813,7 +813,10 @@ export function gradePortalVariant(variant, answers = {}, mode = 'dtm', maxScore
   const questions = Array.isArray(variant?.questions) ? variant.questions : [];
   const totalQuestions = questions.length;
   const isDtm = mode === 'dtm';
-  const resolvedMaxScore = Number(maxScoreOverride || variant?.maxScore || (isDtm ? 93 : 75));
+  const dtmMax = totalQuestions > 0 ? Math.round(totalQuestions * 3.1 * 100) / 100 : 93;
+  const resolvedMaxScore = isDtm
+    ? dtmMax
+    : Number(maxScoreOverride || variant?.maxScore || 75);
 
   let correctCount = 0;
   let weightedSum = 0;
@@ -829,12 +832,7 @@ export function gradePortalVariant(variant, answers = {}, mode = 'dtm', maxScore
     }
   });
 
-  let rawScore = isDtm ? correctCount * 3.1 : weightedSum;
-  if (totalQuestions > 0 && correctCount === totalQuestions) {
-    rawScore = resolvedMaxScore;
-  } else {
-    rawScore = Math.min(resolvedMaxScore, rawScore);
-  }
+  const rawScore = Math.min(resolvedMaxScore, isDtm ? correctCount * 3.1 : weightedSum);
 
   const numericScore = Math.round(rawScore * 100) / 100;
   const score = numericScore.toFixed(1);
