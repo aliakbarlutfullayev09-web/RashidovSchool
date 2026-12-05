@@ -225,13 +225,21 @@ BEGIN
         RAISE EXCEPTION 'SECURITY FAILURE: teacher inserted question into foreign subject!';
     END IF;
 
+    -- 3a. Чужая строка: RLS скрывает строку ученика от UPDATE учителя (0 затронутых строк)
+    UPDATE public.users SET role = 'superadmin' WHERE telegram_id = 990000111;
+    GET DIAGNOSTICS v_updated_own = ROW_COUNT;
+    IF v_updated_own <> 0 THEN
+        RAISE EXCEPTION 'SECURITY FAILURE: teacher updated foreign student row (rows=%)!', v_updated_own;
+    END IF;
+
+    -- 3b. Своя строка: триггер guard_user_privileged_columns запрещает смену роли самому себе
     BEGIN
-        UPDATE public.users SET role = 'superadmin' WHERE telegram_id = 990000111;
+        UPDATE public.users SET role = 'superadmin' WHERE telegram_id = 990000333;
     EXCEPTION WHEN OTHERS THEN
         v_role_blocked := TRUE;
     END;
     IF NOT v_role_blocked THEN
-        RAISE EXCEPTION 'SECURITY FAILURE: teacher escalated student role!';
+        RAISE EXCEPTION 'SECURITY FAILURE: teacher escalated own role!';
     END IF;
 END $$;
 
