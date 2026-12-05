@@ -132,7 +132,8 @@ export default function TestsPage({ user }) {
   const persistPortalData = async (nextData, noticeText = 'O‘zgarishlar saqlandi') => {
     setSaving(true);
     setPortalData(nextData);
-    const res = await api.saveExamPortalData(nextData);
+    const activeRow = subjectRows.find(r => normalizeSubjectKey(r) === selectedSubjectKey);
+    const res = await api.saveExamPortalData(nextData, selectedSubjectKey, activeRow?.id || null);
     setSaving(false);
     if (res?.success) {
       setSaveNotice({ ok: true, text: noticeText });
