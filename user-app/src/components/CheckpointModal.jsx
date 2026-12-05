@@ -9,6 +9,7 @@ export default function CheckpointModal({ checkpoint, onAnswer }) {
   const { lang } = useLanguage();
   const [selectedIdx, setSelectedIdx] = useState(null);
   const [status, setStatus] = useState(null); // 'correct' | 'wrong'
+  const [rpcError, setRpcError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const { notificationSuccess, notificationError, impactMedium } = useHaptic();
 
@@ -16,6 +17,7 @@ export default function CheckpointModal({ checkpoint, onAnswer }) {
   useEffect(() => {
     setSelectedIdx(null);
     setStatus(null);
+    setRpcError(null);
     setSubmitting(false);
   }, [checkpoint?.id, checkpoint?.trigger_time_sec]);
 
@@ -44,6 +46,9 @@ export default function CheckpointModal({ checkpoint, onAnswer }) {
     } else {
       const res = await verifyCheckpointAnswer(checkpoint.id, idx, checkpoint.lesson_id);
       isCorrect = Boolean(res?.is_correct);
+      if (!isCorrect && res?.error) {
+        setRpcError(res.error);
+      }
     }
     setStatus(isCorrect ? 'correct' : 'wrong');
 
@@ -124,7 +129,9 @@ export default function CheckpointModal({ checkpoint, onAnswer }) {
 
             {status === 'wrong' && (
               <p className="text-xs text-red-300 mt-3 sm:mt-4 font-medium animate-pulse">
-                {lang === 'ru'
+                {rpcError
+                  ? `Ошибка: ${rpcError}`
+                  : lang === 'ru'
                   ? 'Неверно! Возвращаемся к фрагменту объяснения...'
                   : "❌ Noto'g'ri! Tushuntirish qismiga qaytarilmoqda..."}
               </p>

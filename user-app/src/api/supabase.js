@@ -701,8 +701,10 @@ export const verifyCheckpointAnswer = async (checkpointId, selectedIndex, lesson
     if (!error && data) {
       return data;
     }
-  } catch {}
-  return { ok: false, is_correct: false };
+    return { ok: false, is_correct: false, error: error?.message || 'Checkpoint RPC error' };
+  } catch (e) {
+    return { ok: false, is_correct: false, error: e?.message || 'Checkpoint error' };
+  }
 };
 
 /**
