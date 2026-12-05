@@ -688,29 +688,13 @@ export const getVideoCheckpoints = async (lessonId) => {
     console.warn('Checkpoints fetch error:', e);
   }
 
-  // Demo stop-test for lesson 11/1 when no DB checkpoints exist
-  if (lessonId === 11 || lessonId === 1 || lessonId === '1') {
-    return [
-      {
-        id: 'cp-1',
-        lesson_id: lessonId,
-        trigger_time_sec: 15,
-        rewind_time_sec: 2,
-        question: 'Hujayraning irsiy axborot saqlovchi qismi nima?',
-        options: ['Yadro', 'Sitoplazma', 'Ribosoma', 'Vakuola'],
-        correct_option: 0,
-        correct_option_index: 0
-      }
-    ];
-  }
-
   return [];
 };
 
 export const verifyCheckpointAnswer = async (checkpointId, selectedIndex, lessonId = null) => {
   try {
     const { data, error } = await supabase.rpc('check_checkpoint_answer', {
-      p_checkpoint_id: Number(checkpointId),
+      p_checkpoint_id: checkpointId != null ? String(checkpointId) : '',
       p_selected_index: Number(selectedIndex),
       p_lesson_id: lessonId ? Number(lessonId) : null,
     });

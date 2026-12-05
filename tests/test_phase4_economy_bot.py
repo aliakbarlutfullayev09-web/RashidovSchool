@@ -210,3 +210,15 @@ def test_phase5_exam_portal_configs_and_stars_triggered_referrals():
     tgcloud_msg = (ROOT / "RashidovApp" / "tgcloud" / "handlers" / "message.js").read_text(encoding="utf-8")
     assert "createPendingReferral(" in tgcloud_msg
     assert "incrementBalance(actualRef" not in tgcloud_msg
+
+
+def test_006_checkpoint_answer_accepts_uuid_text_and_no_demo_cp1():
+    sql006 = (ROOT / "database" / "migrations" / "006_fix_checkpoint_answer_uuid.sql").read_text(encoding="utf-8")
+    assert "p_checkpoint_id  TEXT" in sql006
+    assert "SET search_path = public, pg_temp" in sql006
+    assert "REVOKE ALL ON FUNCTION public.check_checkpoint_answer(TEXT, INTEGER, INTEGER) FROM PUBLIC, anon;" in sql006
+    assert "id::text = v_cp_id" in sql006
+
+    user_sb = (ROOT / "user-app" / "src" / "api" / "supabase.js").read_text(encoding="utf-8")
+    assert "Number(checkpointId)" not in user_sb
+    assert "id: 'cp-1'" not in user_sb
