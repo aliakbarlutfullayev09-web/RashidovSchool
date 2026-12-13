@@ -16,7 +16,7 @@ export type GlassTokens = {
 
 export const glassTokens: Record<GlassThemeName, GlassTokens> = {
   light: {
-    surface: '#dedfe2',
+    surface: '#ffffff',
     track: '#c6c5c9',
     accent: '#3291FF',
     accentDeep: '#02458f',
@@ -27,7 +27,7 @@ export const glassTokens: Record<GlassThemeName, GlassTokens> = {
     well: 'rgba(0, 0, 0, 0.055)',
   },
   dark: {
-    surface: '#17181c',
+    surface: '#1c1c1e',
     track: '#34353b',
     accent: '#3291FF',
     accentDeep: '#02458f',

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
+import { getGlassRuntime, type GlassViewHandle, type GlassViewSpec, type GlassViewStats } from './runtime'
 
 /**
  * Registers a canvas with the shared glass renderer. The spec is read fresh every
@@ -18,15 +18,14 @@ export function useGlassCanvas(spec: GlassViewSpec) {
     const canvas = canvasRef.current
     if (!canvas) return
     let disposed = false
-    // The renderer loads lazily: it is the control's own chunk, fetched when one is on the page.
-    import('./runtime')
-      .then(({ getGlassRuntime }) => getGlassRuntime())
-      .then((runtime) => runtime.createView(canvas, () => specRef.current))
-      .then((view) => {
-        if (disposed) view.dispose()
-        else handle.current = view
-      })
-      .catch((error) => console.warn('Liquid glass renderer unavailable', error))
+    try {
+      const runtime = getGlassRuntime()
+      const view = runtime.createView(canvas, () => specRef.current)
+      if (disposed) view.dispose()
+      else handle.current = view
+    } catch (error) {
+      console.warn('Liquid glass renderer unavailable', error)
+    }
     return () => {
       disposed = true
       handle.current?.dispose()

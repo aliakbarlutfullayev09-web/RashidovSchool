@@ -230,18 +230,19 @@ export function Switch({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className={`relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-      style={{ width: w, height: h }}
+      className={`relative shrink-0 cursor-pointer touch-none rounded-full bg-transparent border-0 p-0 appearance-none outline-none disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+      style={{ width: w, height: h, background: 'transparent' }}
     >
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute bg-transparent"
         style={{
           left: -MARGIN.x * unit,
           top: -MARGIN.top * unit,
           width: (TRACK.w + MARGIN.x * 2) * unit,
           height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
+          background: 'transparent',
         }}
       />
     </SwitchControl>
