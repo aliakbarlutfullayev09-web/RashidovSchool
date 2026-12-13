@@ -6,7 +6,7 @@
 // Local React-18-compatible accessible switch primitive replacing @ui-sdk/react/switch
 // (which declares peer react>=19 and would break npm install on Vercel).
 // The entire official Liquid Glass WebGL2 engine & physics remain verbatim.
-import { useId, useRef, type PointerEvent, type ReactNode, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type CSSProperties } from 'react'
 
 type SwitchControlProps = {
   id?: string
@@ -113,10 +113,28 @@ export function Switch({
 }: SwitchProps) {
   const id = useId()
   const [on, setOn] = useSyncedState(checked, onChange)
+  const [isActive, setIsActive] = useState(false)
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const unit = heights[size] / TRACK.h
   const w = TRACK.w * unit
   const h = TRACK.h * unit
   const travel = TRACK.w - KNOB.w - PAD * 2
+
+  const triggerLensWindow = (ms = 550) => {
+    setIsActive(true)
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
+    settleTimerRef.current = setTimeout(() => {
+      if (!sim.current.pressed && sim.current.dragPos === null) {
+        setIsActive(false)
+      }
+    }, ms)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
+    }
+  }, [])
 
   const sim = useRef({
     pos: { x: on ? 1 : 0, v: 0 } as Spring,
@@ -181,6 +199,8 @@ export function Switch({
     if (disabled || e.button !== 0 || drag.current) return
     e.currentTarget.setPointerCapture(e.pointerId)
     sim.current.pressed = true
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current)
+    setIsActive(true)
     drag.current = { id: e.pointerId, startX: localX(e), startPos: on ? 1 : 0, moved: false, trail: [{ x: localX(e), t: e.timeStamp }] }
   }
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
@@ -203,6 +223,7 @@ export function Switch({
     // Taken by the browser (a scroll, a system gesture): nothing is toggled.
     if (e.type === 'pointercancel') {
       s.dragPos = null
+      triggerLensWindow(350)
       return
     }
     const first = d.trail[0]
@@ -211,6 +232,7 @@ export function Switch({
     const next = !d.moved ? !on : Math.abs(speed) >= FLICK.speed ? speed > 0 : (s.dragPos ?? 0) > 0.5
     s.dragPos = null
     pointerToggled.current = true
+    triggerLensWindow(550)
     setOn(next)
   }
 
@@ -231,7 +253,13 @@ export function Switch({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={`relative shrink-0 cursor-pointer touch-none rounded-full bg-transparent border-0 p-0 appearance-none outline-none disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-      style={{ width: w, height: h, background: 'transparent' }}
+      style={{
+        width: w,
+        height: h,
+        background: 'transparent',
+        borderRadius: 999,
+        overflow: isActive ? 'visible' : 'hidden',
+      }}
     >
       {/* Instant rounded-pill fallback shown only until WebGL2 draws frame 1 (prevents blank/grey flash) */}
       {!ready && (
@@ -264,6 +292,9 @@ export function Switch({
           height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
           background: 'transparent',
           opacity: ready ? 1 : 0,
+          clipPath: isActive
+            ? 'none'
+            : `inset(${MARGIN.top * unit}px ${MARGIN.x * unit}px ${MARGIN.bottom * unit}px ${MARGIN.x * unit}px round ${h / 2}px)`,
         }}
       />
     </SwitchControl>
