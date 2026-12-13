@@ -391,13 +391,9 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
           surface,
           edgeClear: 0,
           refraction: {
-            paint: (back, front) => {
-              back.translate(padX, padTop)
-              front.translate(padX, padTop)
-              paintOptions(back, front, root, selectedColor, through, () => {
-                view.dirty = true
-                engine.wake()
-              })
+            paint: () => {
+              // Real DOM icons and labels sit crisply above the lens canvas (z-20 > z-10),
+              // so skip painting duplicate Canvas2D icon/text snapshots that tear during travel.
             },
             refract: lerp(4, 14, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.06 * pc,

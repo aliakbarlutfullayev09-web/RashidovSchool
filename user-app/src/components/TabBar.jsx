@@ -46,17 +46,36 @@ export default function TabBar({ activeTab, onTabChange }) {
         role={liquidGlass ? 'radiogroup' : undefined}
         aria-label="Navigation"
         data-glass-host={liquidGlass ? '' : undefined}
-        className={`isolate flex items-center relative backdrop-blur-2xl ${
+        className={`isolate flex items-center relative ${
           liquidGlass
-            ? isLight
-              ? 'bg-[#E9EBF0]/82 border border-black/[0.08] shadow-[0_10px_30px_rgba(0,0,0,0.12)]'
-              : 'bg-[#18181B]/82 border border-white/12 shadow-[0_10px_32px_rgba(0,0,0,0.6)]'
+            ? ''
             : 'glass-dock'
         } ${
           isDesktop
-            ? `flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2 shadow-2xl`
-            : 'rounded-full px-2 py-1.5 justify-around'
+            ? 'flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2'
+            : 'rounded-full px-1.5 py-1.5 justify-around'
         }`}
+        style={
+          liquidGlass
+            ? isLight
+              ? {
+                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                  backdropFilter: 'blur(28px) saturate(190%)',
+                  WebkitBackdropFilter: 'blur(28px) saturate(190%)',
+                  border: '1px solid rgba(255, 255, 255, 0.9)',
+                  boxShadow:
+                    '0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
+                }
+              : {
+                  backgroundColor: 'rgba(34, 36, 40, 0.74)',
+                  backdropFilter: 'blur(28px) saturate(180%)',
+                  WebkitBackdropFilter: 'blur(28px) saturate(180%)',
+                  border: '1px solid rgba(255, 255, 255, 0.16)',
+                  boxShadow:
+                    '0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                }
+            : undefined
+        }
       >
         {/* Official Liquid Glass WebGL2 Lens (horizontal on mobile bottom dock, vertical on desktop/landscape side dock) */}
         {liquidGlass && (
@@ -84,16 +103,16 @@ export default function TabBar({ activeTab, onTabChange }) {
               }`}
               aria-label={tab.label}
             >
-              {/* Active Tab Indicator: Liquid Glass highlight or classic framer-motion pill */}
+              {/* Active Tab Indicator: Telegram iOS 26 Liquid Glass recessed pill or classic framer-motion pill */}
               {isActive && (
                 liquidGlass ? (
                   <span
                     aria-hidden="true"
                     data-glass-highlight=""
-                    className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 border ${
+                    className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${
                       isLight
-                        ? 'bg-white border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.10)]'
-                        : 'bg-white/20 border-white/15 shadow-[0_2px_10px_rgba(0,0,0,0.3)]'
+                        ? 'bg-black/[0.065]'
+                        : 'bg-black/[0.42]'
                     }`}
                   />
                 ) : (
@@ -110,16 +129,26 @@ export default function TabBar({ activeTab, onTabChange }) {
               )}
 
               <div className={`relative z-20 transition-colors duration-200 ${
-                isActive ? 'text-[#007AFF]' : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+                liquidGlass
+                  ? isActive
+                    ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
+                    : isLight ? 'text-[#1C1C1E]' : 'text-white'
+                  : isActive
+                    ? 'text-[#007AFF]'
+                    : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
               }`}>
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
+                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 2} />
               </div>
 
               <span
                 className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-tight transition-colors duration-200 ${
-                  isActive
-                    ? isLight ? 'text-[#1C1C1E]' : 'text-white'
-                    : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+                  liquidGlass
+                    ? isActive
+                      ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
+                      : isLight ? 'text-[#1C1C1E]' : 'text-white'
+                    : isActive
+                      ? isLight ? 'text-[#1C1C1E]' : 'text-white'
+                      : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
                 }`}
               >
                 {tab.label}
