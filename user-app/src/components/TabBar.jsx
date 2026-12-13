@@ -144,7 +144,7 @@ export default function TabBar({ activeTab, onTabChange }) {
                       isActive ? 'text-[#007AFF]' : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
                     }`
               }`}>
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 2} />
+                <Icon className="w-5 h-5" strokeWidth={2} />
               </div>
 
               <span
