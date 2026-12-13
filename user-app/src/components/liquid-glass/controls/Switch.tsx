@@ -265,7 +265,7 @@ export function Switch({
         appearance: 'none',
         WebkitTapHighlightColor: 'transparent',
         borderRadius: 999,
-        overflow: isActive ? 'visible' : 'hidden',
+        overflow: 'visible',
         isolation: 'isolate',
       }}
     >
@@ -301,12 +301,6 @@ export function Switch({
           background: 'transparent',
           backgroundColor: 'transparent',
           opacity: ready ? 1 : 0,
-          WebkitClipPath: isActive
-            ? 'none'
-            : `inset(${MARGIN.top * unit + 0.5}px ${MARGIN.x * unit + 0.5}px ${MARGIN.bottom * unit + 0.5}px ${MARGIN.x * unit + 0.5}px round ${h / 2}px)`,
-          clipPath: isActive
-            ? 'none'
-            : `inset(${MARGIN.top * unit + 0.5}px ${MARGIN.x * unit + 0.5}px ${MARGIN.bottom * unit + 0.5}px ${MARGIN.x * unit + 0.5}px round ${h / 2}px)`,
         }}
       />
     </SwitchControl>
