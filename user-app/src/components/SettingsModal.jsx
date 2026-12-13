@@ -11,8 +11,8 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import LiquidGlassSwitch from './LiquidGlassSwitch';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
 
-// Switch between: 'real' (liquidglass.onemorethink.dev WebGL2) | 'lite' (CSS/framer-motion) | 'classic' (original iOS)
-const SWITCH_STYLE = 'real';
+// Switch between: 'real' (liquidglass.onemorethink.dev WebGL2) | 'lite' (CSS/framer-motion, zero canvas artifacts) | 'classic' (original iOS)
+const SWITCH_STYLE = 'lite';
 
 const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) => {
   if (SWITCH_STYLE === 'real') {
