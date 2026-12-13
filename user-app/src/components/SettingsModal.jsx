@@ -36,12 +36,12 @@ const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass 
       type="button"
       onClick={onToggle}
       aria-label={ariaLabel}
-      className={`w-[58px] h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
+      className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
         checked ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
       }`}
     >
       <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-        checked ? 'translate-x-[30px]' : 'translate-x-0'
+        checked ? 'translate-x-5' : 'translate-x-0'
       }`} />
     </button>
   );
