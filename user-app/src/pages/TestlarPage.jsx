@@ -284,6 +284,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
     const resolvedMax = Number(res?.maxScore ?? targetMaxScore);
     const percentage = Number(res?.percentage ?? 0);
     const grade = res?.certGrade ?? null;
+    const questionResults = Array.isArray(res?.questionResults) ? res.questionResults : [];
 
     setServerResult({
       correctCount: cCount,
@@ -291,6 +292,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       maxScore: resolvedMax,
       percentage,
       certGrade: grade,
+      questionResults,
       error: res?.ok ? null : (res?.error || 'Server grading unavailable'),
     });
 
@@ -304,6 +306,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       totalQuestions: activeQuestions.length,
       percentage,
       certGrade: grade,
+      questionResults,
       userAnswers: { ...latestAnswers },
       completedAt: new Date().toISOString(),
     });
@@ -1116,6 +1119,19 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
   // SCREEN 4: RESULTS SCREEN (WITH CONFETTI & MISTAKE REVIEW)
   // ──────────────────────────────────────────────────────────
   if (examFinished) {
+    const qResults = Array.isArray(serverResult?.questionResults) ? serverResult.questionResults : [];
+    const gradedQuestions = activeQuestions.map((q, idx) => {
+      const matched = qResults.find((r) => Number(r?.index) === idx) || qResults[idx];
+      if (!matched) return q;
+      return {
+        ...q,
+        isCorrect: matched.isCorrect,
+        ...(matched.correctAnswer !== undefined ? { correctAnswer: matched.correctAnswer } : {}),
+        ...(matched.correctIndex !== undefined ? { correctIndex: matched.correctIndex } : {}),
+        ...(matched.explanation !== undefined ? { explanation: matched.explanation } : {}),
+      };
+    });
+
     return (
       <div className={`w-full min-h-screen p-4 sm:px-6 pb-28 max-w-lg sm:max-w-3xl desktop:max-w-5xl mx-auto space-y-5 select-none ${
         isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
@@ -1238,6 +1254,16 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             <span>{lang === 'ru' ? 'Смотреть другие варианты' : "Boshqa variantlarni ko'rish"}</span>
           </button>
         </div>
+
+        {/* Mistake Review / Xatolar tahlili */}
+        {serverResult !== null && !serverResult?.error && gradedQuestions.length > 0 && (
+          <ExamMistakeReview
+            questions={gradedQuestions}
+            userAnswers={userAnswers}
+            isLight={isLight}
+            lang={lang}
+          />
+        )}
       </div>
     );
   }
@@ -1320,6 +1346,26 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             </button>
           </div>
         </div>
+
+        {/* Saved Mistake Review / Xatolar tahlili */}
+        {Array.isArray(revRes?.questionResults) && revRes.questionResults.length > 0 && revQuestions.length > 0 && (
+          <ExamMistakeReview
+            questions={revQuestions.map((q, idx) => {
+              const matched = revRes.questionResults.find((r) => Number(r?.index) === idx) || revRes.questionResults[idx];
+              if (!matched) return q;
+              return {
+                ...q,
+                isCorrect: matched.isCorrect,
+                ...(matched.correctAnswer !== undefined ? { correctAnswer: matched.correctAnswer } : {}),
+                ...(matched.correctIndex !== undefined ? { correctIndex: matched.correctIndex } : {}),
+                ...(matched.explanation !== undefined ? { explanation: matched.explanation } : {}),
+              };
+            })}
+            userAnswers={revRes?.userAnswers || {}}
+            isLight={isLight}
+            lang={lang}
+          />
+        )}
       </div>
     );
   }

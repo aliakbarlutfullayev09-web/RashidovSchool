@@ -820,6 +820,7 @@ export function gradePortalVariant(variant, answers = {}, mode = 'dtm', maxScore
 
   let correctCount = 0;
   let weightedSum = 0;
+  const questionResults = [];
 
   questions.forEach((q, idx) => {
     const userAns = answers?.[idx] !== undefined ? answers[idx] : answers?.[String(idx)];
@@ -830,6 +831,27 @@ export function gradePortalVariant(variant, answers = {}, mode = 'dtm', maxScore
         weightedSum += getSertifikatQuestionWeight(idx);
       }
     }
+    const expectedIndex =
+      q.correctIndex !== undefined
+        ? q.correctIndex
+        : q.correct_option_index !== undefined
+        ? q.correct_option_index
+        : q.correctOption !== undefined
+        ? q.correctOption
+        : q.correct_option;
+    questionResults.push({
+      index: idx,
+      isCorrect,
+      ...(q.type === 'input'
+        ? { correctAnswer: q.correctAnswer ?? null }
+        : {
+            correctIndex:
+              expectedIndex !== undefined && expectedIndex !== null && expectedIndex !== ''
+                ? Number(expectedIndex)
+                : null,
+          }),
+      ...(q.explanation ? { explanation: q.explanation } : {}),
+    });
   });
 
   const rawScore = Math.min(resolvedMaxScore, isDtm ? correctCount * 3.1 : weightedSum);
@@ -852,6 +874,7 @@ export function gradePortalVariant(variant, answers = {}, mode = 'dtm', maxScore
     certGrade,
     stars,
     rewardNeyrons: 0,
+    questionResults,
   };
 }
 
