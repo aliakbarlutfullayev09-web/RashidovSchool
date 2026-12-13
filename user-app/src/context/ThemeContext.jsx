@@ -2,6 +2,39 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 
 const ThemeContext = createContext();
 
+function isApplePlatform() {
+  if (typeof window === 'undefined') return false;
+
+  const tgPlatform = window.Telegram?.WebApp?.platform?.toLowerCase?.() || '';
+  if (tgPlatform === 'ios' || tgPlatform === 'macos') return true;
+  if (tgPlatform === 'android') return false;
+
+  const nav = window.navigator;
+  if (!nav) return false;
+
+  const uaDataPlatform = nav.userAgentData?.platform?.toLowerCase?.() || '';
+  if (uaDataPlatform) {
+    if (uaDataPlatform.includes('mac') || uaDataPlatform.includes('ios')) return true;
+    if (
+      uaDataPlatform.includes('android') ||
+      uaDataPlatform.includes('win') ||
+      uaDataPlatform.includes('linux')
+    ) {
+      return false;
+    }
+  }
+
+  const ua = nav.userAgent || '';
+  const platform = nav.platform || '';
+
+  if (/android|windows|win32|win64/i.test(ua)) return false;
+  if (/iPad|iPhone|iPod/i.test(ua)) return true;
+  if (platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1) return true;
+  if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return true;
+
+  return false;
+}
+
 export function ThemeProvider({ children, initialTheme = 'light' }) {
   const [theme, setThemeState] = useState(() => {
     return localStorage.getItem('rb_theme') || initialTheme || 'light';
@@ -9,10 +42,11 @@ export function ThemeProvider({ children, initialTheme = 'light' }) {
 
   const [liquidGlass, setLiquidGlassState] = useState(() => {
     try {
-      return localStorage.getItem('rb_liquid_glass') !== 'false';
-    } catch {
-      return true;
-    }
+      const saved = localStorage.getItem('rb_liquid_glass');
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+    } catch {}
+    return isApplePlatform();
   });
 
   const setLiquidGlass = (enabled) => {
