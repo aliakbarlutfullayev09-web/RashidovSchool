@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, FileCheck2, Trophy, User } from 'lucide-react';
 import { useHaptic } from '../hooks/useHaptic';
@@ -14,7 +14,57 @@ export default function TabBar({ activeTab, onTabChange }) {
   const isDesktop = useIsDesktop();
   const isLight = resolvedTheme === 'light';
 
+  const [dragTabId, setDragTabId] = useState(null);
+  const isDraggingRef = useRef(false);
+  const dockRef = useRef(null);
+
+  const findTabAtPoint = (clientX, clientY) => {
+    const dock = dockRef.current;
+    if (!dock) return null;
+    const buttons = dock.querySelectorAll('button[data-tab-id]');
+    let closestId = null;
+    let closestDist = Infinity;
+    buttons.forEach((btn) => {
+      const r = btn.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+        closestId = Number(btn.getAttribute('data-tab-id'));
+        closestDist = 0;
+      } else if (closestDist > 0) {
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const dist = isDesktop ? Math.abs(clientY - cy) : Math.abs(clientX - cx);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestId = Number(btn.getAttribute('data-tab-id'));
+        }
+      }
+    });
+    return closestId;
+  };
+
+  const handleDockPointerDown = (e) => {
+    if (!liquidGlass) return;
+    isDraggingRef.current = true;
+    const hit = findTabAtPoint(e.clientX, e.clientY);
+    if (hit !== null) setDragTabId(hit);
+  };
+
+  const handleDockPointerMove = (e) => {
+    if (!liquidGlass || !isDraggingRef.current) return;
+    const hit = findTabAtPoint(e.clientX, e.clientY);
+    if (hit !== null && hit !== dragTabId) {
+      setDragTabId(hit);
+    }
+  };
+
+  const handleDockPointerEnd = () => {
+    isDraggingRef.current = false;
+    setDragTabId(null);
+  };
+
   const handleTabClick = (tabIndex) => {
+    isDraggingRef.current = false;
+    setDragTabId(null);
     if (activeTab !== tabIndex) {
       if (selectionChanged) selectionChanged();
       onTabChange(tabIndex);
@@ -43,9 +93,15 @@ export default function TabBar({ activeTab, onTabChange }) {
       }}
     >
       <div
+        ref={dockRef}
         role={liquidGlass ? 'radiogroup' : undefined}
         aria-label="Navigation"
         data-glass-host={liquidGlass ? '' : undefined}
+        onPointerDown={handleDockPointerDown}
+        onPointerMove={handleDockPointerMove}
+        onPointerUp={handleDockPointerEnd}
+        onPointerCancel={handleDockPointerEnd}
+        onPointerLeave={handleDockPointerEnd}
         className={`isolate flex items-center relative ${
           liquidGlass
             ? ''
@@ -88,22 +144,24 @@ export default function TabBar({ activeTab, onTabChange }) {
 
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
+          const isHighlighted = liquidGlass && dragTabId !== null ? dragTabId === tab.id : isActive;
           const Icon = tab.icon;
 
           return (
             <button
               key={tab.id}
+              data-tab-id={tab.id}
               type="button"
               role={liquidGlass ? 'radio' : undefined}
               aria-checked={liquidGlass ? isActive : undefined}
               onClick={() => handleTabClick(tab.id)}
-              className={`relative flex flex-col items-center justify-center cursor-pointer select-none transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
+              className={`relative flex flex-col items-center justify-center cursor-pointer select-none transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] [[data-glass-traveling]_&]:transition-none ${
                 isDesktop
                   ? 'flex-none w-12 h-12 sm:w-14 sm:h-14 p-1 sm:p-1.5 rounded-full'
                   : 'flex-1 py-1.5 px-2 rounded-full'
               } ${
                 liquidGlass
-                  ? isActive
+                  ? isHighlighted
                     ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
                     : isLight ? 'text-[#1C1C1E]' : 'text-white'
                   : ''
@@ -135,18 +193,18 @@ export default function TabBar({ activeTab, onTabChange }) {
                 )
               )}
 
-              <div className={`relative z-20 transition-colors duration-200 ${
+              <div className={`relative z-20 ${liquidGlass ? 'transition-none' : 'transition-colors duration-200'} ${
                 liquidGlass
                   ? 'text-current'
                   : isActive
                     ? 'text-[#007AFF]'
                     : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
               }`}>
-                <Icon className="w-5 h-5" strokeWidth={isActive ? 2.4 : 2} />
+                <Icon className="w-5 h-5" strokeWidth={isHighlighted ? 2.4 : 2} />
               </div>
 
               <span
-                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-tight transition-colors duration-200 ${
+                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-tight ${liquidGlass ? 'transition-none' : 'transition-colors duration-200'} ${
                   liquidGlass
                     ? 'text-current'
                     : isActive
