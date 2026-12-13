@@ -148,7 +148,7 @@ export default function TabBar({ activeTab, onTabChange }) {
               </div>
 
               <span
-                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-[12px] ${
+                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-[12px] text-center ${
                   liquidGlass
                     ? ''
                     : `transition-colors duration-200 ${
