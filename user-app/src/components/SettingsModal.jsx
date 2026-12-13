@@ -8,6 +8,33 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
+import LiquidGlassSwitch from './LiquidGlassSwitch';
+
+// Set to false to instantly restore the classic iOS toggle switches
+const USE_LIQUID_GLASS_SWITCH = true;
+
+const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) =>
+  USE_LIQUID_GLASS_SWITCH ? (
+    <LiquidGlassSwitch
+      checked={checked}
+      onChange={onToggle}
+      isLight={isLight}
+      ariaLabel={ariaLabel}
+    />
+  ) : (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={ariaLabel}
+      className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
+        checked ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
+      }`}
+    >
+      <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
+        checked ? 'translate-x-5' : 'translate-x-0'
+      }`} />
+    </button>
+  );
 
 // Authentic SVG Flag of Uzbekistan
 const UzbekFlag = ({ className = "w-6 h-4" }) => (
@@ -366,17 +393,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <span className="text-xs font-bold">{t('ovoz_sarlavha')}</span>
                 </div>
 
-                {/* iOS Style Toggle Switch */}
-                <button
-                  onClick={toggleSound}
-                  className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
-                    soundEnabled ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
-                  }`}
-                >
-                  <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-                    soundEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`} />
-                </button>
+                <SettingsToggle
+                  checked={soundEnabled}
+                  onToggle={toggleSound}
+                  isLight={isLight}
+                  ariaLabel={t('ovoz_sarlavha')}
+                />
               </div>
 
               {/* Vibration Toggle */}
@@ -392,17 +414,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <span className="text-xs font-bold">{t('vibratsiya_sarlavha')}</span>
                 </div>
 
-                {/* iOS Style Toggle Switch */}
-                <button
-                  onClick={toggleHaptic}
-                  className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
-                    hapticEnabled ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
-                  }`}
-                >
-                  <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-                    hapticEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`} />
-                </button>
+                <SettingsToggle
+                  checked={hapticEnabled}
+                  onToggle={toggleHaptic}
+                  isLight={isLight}
+                  ariaLabel={t('vibratsiya_sarlavha')}
+                />
               </div>
             </div>
           </div>
@@ -429,17 +446,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 <span className="text-xs font-bold">{t('push_sarlavha')}</span>
               </div>
 
-              {/* iOS Style Toggle Switch */}
-              <button
-                onClick={togglePush}
-                className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
-                  pushEnabled ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
-                }`}
-              >
-                <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-                  pushEnabled ? 'translate-x-5' : 'translate-x-0'
-                }`} />
-              </button>
+              <SettingsToggle
+                checked={pushEnabled}
+                onToggle={togglePush}
+                isLight={isLight}
+                ariaLabel={t('push_sarlavha')}
+              />
             </div>
           </div>
 
