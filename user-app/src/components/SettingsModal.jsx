@@ -17,7 +17,11 @@ const SWITCH_STYLE = 'real';
 const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) => {
   if (SWITCH_STYLE === 'real') {
     return (
-      <div className="shrink-0 overflow-visible" aria-label={ariaLabel}>
+      <div
+        className="shrink-0 overflow-visible"
+        style={{ '--glass-surface': isLight ? '#ffffff' : '#1c1c1e' }}
+        aria-label={ariaLabel}
+      >
         <RealLiquidGlassSwitch
           checked={checked}
           onChange={(next) => {

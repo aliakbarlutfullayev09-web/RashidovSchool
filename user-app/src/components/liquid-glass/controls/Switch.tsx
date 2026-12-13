@@ -128,7 +128,7 @@ export function Switch({
   const drag = useRef<{ id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null>(null)
   const pointerToggled = useRef(false)
 
-  const { canvasRef } = useGlassCanvas({
+  const { canvasRef, ready } = useGlassCanvas({
     width: (TRACK.w + MARGIN.x * 2) * unit,
     height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
     unit,
@@ -233,6 +233,26 @@ export function Switch({
       className={`relative shrink-0 cursor-pointer touch-none rounded-full bg-transparent border-0 p-0 appearance-none outline-none disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
       style={{ width: w, height: h, background: 'transparent' }}
     >
+      {/* Instant rounded-pill fallback shown only until WebGL2 draws frame 1 (prevents blank/grey flash) */}
+      {!ready && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full flex items-center"
+          style={{
+            backgroundColor: on ? (color ?? '#3291FF') : theme === 'dark' ? '#34353b' : '#c6c5c9',
+            padding: PAD * unit,
+          }}
+        >
+          <span
+            className="block rounded-full bg-white shadow-sm"
+            style={{
+              width: KNOB.w * unit,
+              height: KNOB.h * unit,
+              transform: `translateX(${on ? travel * unit : 0}px)`,
+            }}
+          />
+        </span>
+      )}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -243,6 +263,7 @@ export function Switch({
           width: (TRACK.w + MARGIN.x * 2) * unit,
           height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
           background: 'transparent',
+          opacity: ready ? 1 : 0,
         }}
       />
     </SwitchControl>

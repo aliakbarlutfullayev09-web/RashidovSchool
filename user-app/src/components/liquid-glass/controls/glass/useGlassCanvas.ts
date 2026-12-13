@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { getGlassRuntime, type GlassViewHandle, type GlassViewSpec, type GlassViewStats } from './runtime'
 
@@ -13,23 +13,28 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const specRef = useRef(spec)
   specRef.current = spec
   const handle = useRef<GlassViewHandle | null>(null)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     let disposed = false
-    try {
-      const runtime = getGlassRuntime()
-      const view = runtime.createView(canvas, () => specRef.current)
-      if (disposed) view.dispose()
-      else handle.current = view
-    } catch (error) {
-      console.warn('Liquid glass renderer unavailable', error)
-    }
+    Promise.resolve(getGlassRuntime())
+      .then((runtime) => runtime.createView(canvas, () => specRef.current))
+      .then((view) => {
+        if (disposed) {
+          view.dispose()
+        } else {
+          handle.current = view
+          setReady(true)
+        }
+      })
+      .catch((error) => console.warn('Liquid glass renderer unavailable', error))
     return () => {
       disposed = true
       handle.current?.dispose()
       handle.current = null
+      setReady(false)
     }
   }, [])
 
@@ -41,5 +46,5 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const invalidate = useCallback(() => handle.current?.invalidate(), [])
   /** Running totals of GPU passes for this canvas (zero until the renderer is up). */
   const stats = useCallback((): GlassViewStats => handle.current?.stats() ?? { renders: 0, ms: 0 }, [])
-  return { canvasRef, invalidate, stats }
+  return { canvasRef, invalidate, stats, ready }
 }
