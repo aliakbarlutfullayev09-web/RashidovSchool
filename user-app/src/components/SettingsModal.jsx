@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Moon, Sun, Monitor, Volume2, VolumeX, 
@@ -9,6 +9,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
+import { sweepPage, sweepFrom } from './liquid-glass/glass-sweep';
 
 const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass = true }) => {
   if (useLiquidGlass) {
@@ -100,6 +101,9 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
   const [hapticEnabled, setHapticEnabled] = useState(() => {
     return localStorage.getItem('rb_haptic') !== 'false';
   });
+
+  // Ref for the Liquid Glass toggle so sweepPage radiates outward from its center
+  const liquidGlassToggleRef = useRef(null);
 
   // Push notifications state
   const [pushEnabled, setPushEnabled] = useState(() => {
@@ -500,16 +504,30 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 </div>
               </div>
 
-              <SettingsToggle
-                checked={liquidGlass}
-                onToggle={() => {
-                  impactLight();
-                  setLiquidGlass(!liquidGlass);
-                }}
-                isLight={isLight}
-                useLiquidGlass={liquidGlass}
-                ariaLabel="Liquid Glass"
-              />
+              <div ref={liquidGlassToggleRef} className="shrink-0">
+                <SettingsToggle
+                  checked={liquidGlass}
+                  onToggle={() => {
+                    impactLight();
+                    const next = !liquidGlass;
+                    const el = liquidGlassToggleRef.current;
+                    if (el) {
+                      try {
+                        const started = sweepPage({
+                          ...sweepFrom(el, 'center'),
+                          change: () => setLiquidGlass(next),
+                        });
+                        if (!started) setLiquidGlass(next);
+                        return;
+                      } catch {}
+                    }
+                    setLiquidGlass(next);
+                  }}
+                  isLight={isLight}
+                  useLiquidGlass={liquidGlass}
+                  ariaLabel="Liquid Glass"
+                />
+              </div>
             </div>
           </div>
 
