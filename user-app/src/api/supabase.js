@@ -484,7 +484,7 @@ export const getWatchProgress = async (userId, lessonId) => {
   } catch (e) {
     console.warn('Error reading local watch progress:', e);
   }
-  return { maxWatchedSeconds: 0, lastPosition: 0 };
+  return { maxWatchedSeconds: 0, lastPosition: 0, answeredCheckpoints: {} };
 };
 
 export const saveWatchProgress = async (
@@ -493,7 +493,8 @@ export const saveWatchProgress = async (
   currentPosition,
   maxWatchedSeconds,
   durationSeconds = 0,
-  completed = undefined
+  completed = undefined,
+  answeredCheckpoints = undefined
 ) => {
   const key = `rb_watch_progress_${userId || 'guest'}_${lessonId}`;
   let existing = {};
@@ -507,6 +508,12 @@ export const saveWatchProgress = async (
   const isCompleted = completed !== undefined
     ? Boolean(completed)
     : Boolean(existing.completed) || (resolvedDuration > 0 && maxWatched >= Math.max(1, resolvedDuration - 2));
+  const resolvedAnsweredCheckpoints =
+    answeredCheckpoints !== undefined && answeredCheckpoints && typeof answeredCheckpoints === 'object'
+      ? answeredCheckpoints
+      : (existing.answeredCheckpoints && typeof existing.answeredCheckpoints === 'object'
+          ? existing.answeredCheckpoints
+          : {});
 
   const payload = {
     lessonId,
@@ -514,6 +521,7 @@ export const saveWatchProgress = async (
     maxWatchedSeconds: maxWatched,
     duration: resolvedDuration,
     completed: isCompleted,
+    answeredCheckpoints: resolvedAnsweredCheckpoints,
     updatedAt: new Date().toISOString()
   };
   try {

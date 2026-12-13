@@ -141,6 +141,7 @@ export default function VideoPlayer({
   const scrubBlockedNotifiedRef = useRef(false);
   const triggeredTermsRef = useRef(new Set());
   const maxWatchedRef = useRef(0);
+  const answeredCheckpointsRef = useRef({});
   const isEndedRef = useRef(false);
   const pendingResumePosRef = useRef(0);
   const controlsTimeoutRef = useRef(null);
@@ -160,16 +161,25 @@ export default function VideoPlayer({
   }, [maxWatchedSeconds]);
 
   useEffect(() => {
+    answeredCheckpointsRef.current = answeredCheckpoints;
+  }, [answeredCheckpoints]);
+
+  useEffect(() => {
     isEndedRef.current = isEnded;
   }, [isEnded]);
 
-  // Load saved watch frontier on mount & persist lastPosition on unmount
+  // Load saved watch frontier & passed checkpoints on mount, persist lastPosition on unmount
   useEffect(() => {
     let mounted = true;
     async function loadProgress() {
       try {
         const saved = await getWatchProgress(userId, lessonId);
-        if (mounted && saved?.maxWatchedSeconds) {
+        if (!mounted) return;
+        if (saved?.answeredCheckpoints && typeof saved.answeredCheckpoints === 'object') {
+          setAnsweredCheckpoints(saved.answeredCheckpoints);
+          answeredCheckpointsRef.current = saved.answeredCheckpoints;
+        }
+        if (saved?.maxWatchedSeconds) {
           const initSec = Number(saved.maxWatchedSeconds) || 0;
           setMaxWatchedSeconds(initSec);
           maxWatchedRef.current = initSec;
@@ -500,7 +510,7 @@ export default function VideoPlayer({
     // Check stop-test checkpoints
     const triggeredCp = checkpoints.find(
       cp => time >= cp.trigger_time_sec && 
-            !answeredCheckpoints[cp.id] && 
+            !answeredCheckpointsRef.current[cp.id] && 
             !activeCheckpoint
     );
     if (triggeredCp) {
@@ -648,7 +658,18 @@ export default function VideoPlayer({
     if (!activeCheckpoint) return;
 
     if (isCorrect) {
-      setAnsweredCheckpoints(prev => ({ ...prev, [activeCheckpoint.id]: true }));
+      const nextAnswered = { ...answeredCheckpointsRef.current, [activeCheckpoint.id]: true };
+      answeredCheckpointsRef.current = nextAnswered;
+      setAnsweredCheckpoints(nextAnswered);
+      saveWatchProgress(
+        userId,
+        lessonId,
+        videoRef.current?.currentTime || activeCheckpoint.trigger_time_sec || 0,
+        maxWatchedRef.current,
+        videoRef.current?.duration || duration || 0,
+        undefined,
+        nextAnswered
+      );
       setActiveCheckpoint(null);
       if (videoRef.current) {
         videoRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
@@ -665,19 +686,26 @@ export default function VideoPlayer({
       setCurrentTime(rewindTime);
       lastPlaybackTimeRef.current = rewindTime;
       lastPlaybackWallClockRef.current = Date.now();
-      saveWatchProgress(userId, lessonId, rewindTime, rewindTime, videoRef.current?.duration || duration || 0, false);
 
       // Mark this checkpoint (and any checkpoints after rewindTime) unanswered so they must pass again
-      setAnsweredCheckpoints(prev => {
-        const next = { ...prev };
-        delete next[activeCheckpoint.id];
-        checkpoints.forEach(cp => {
-          if (cp.trigger_time_sec >= rewindTime) {
-            delete next[cp.id];
-          }
-        });
-        return next;
+      const nextAnswered = { ...answeredCheckpointsRef.current };
+      delete nextAnswered[activeCheckpoint.id];
+      checkpoints.forEach(cp => {
+        if (cp.trigger_time_sec >= rewindTime) {
+          delete nextAnswered[cp.id];
+        }
       });
+      answeredCheckpointsRef.current = nextAnswered;
+      setAnsweredCheckpoints(nextAnswered);
+      saveWatchProgress(
+        userId,
+        lessonId,
+        rewindTime,
+        rewindTime,
+        videoRef.current?.duration || duration || 0,
+        false,
+        nextAnswered
+      );
 
       if (videoRef.current) {
         videoRef.current.currentTime = rewindTime;
@@ -793,15 +821,17 @@ export default function VideoPlayer({
         </div>
       )}
 
-      {/* ── VIDEO CONTAINER (POSITIONED BELOW BUTTONS IN PORTRAIT & FULLSCREEN IN LANDSCAPE) ── */}
+      {/* ── VIDEO CONTAINER (CENTERED IN PORTRAIT WHEN GLOSSARY CLOSED, TOP WHEN OPEN, FULLSCREEN IN LANDSCAPE) ── */}
       <div 
-        className={`relative w-full overflow-hidden bg-[#0A0A0C] touch-none video-wrapper ${
+        className={`relative w-full overflow-hidden touch-none video-wrapper ${
           isOverlayLayout
-            ? 'h-full flex-1 flex items-center justify-center'
-            : 'aspect-video flex items-center justify-center shrink-0 shadow-2xl'
+            ? 'h-full flex-1 flex items-center justify-center bg-[#000000]'
+            : isGlossaryOpen
+              ? 'aspect-video flex items-center justify-center shrink-0 shadow-2xl bg-[#0A0A0C]'
+              : 'h-full flex-1 flex items-center justify-center bg-[#000000]'
         }`}
         style={{
-          marginTop: isOverlayLayout
+          marginTop: (isOverlayLayout || !isGlossaryOpen)
             ? '0px'
             : isTablet
               ? 'max(calc(var(--safe-area-top, 0px) + 56px), 76px)'
@@ -818,9 +848,7 @@ export default function VideoPlayer({
         <video
           ref={videoRef}
           src={videoUrl || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
-          className={`w-full h-full transition-transform duration-75 select-none pointer-events-auto ${
-            isOverlayLayout || isTablet ? 'object-cover' : 'object-contain'
-          }`}
+          className="w-full h-full object-contain transition-transform duration-75 select-none pointer-events-auto"
           style={{
             transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
             transformOrigin: 'center center',
@@ -990,15 +1018,11 @@ export default function VideoPlayer({
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}
-        className={`w-full max-w-none px-4 sm:px-8 py-3 z-30 transition-all duration-300 ${
-          isOverlayLayout 
-            ? 'absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent' 
-            : 'bg-[#121214] border-b border-white/[0.06]'
-        } ${
+        className={`w-full max-w-none px-4 sm:px-8 py-3 z-30 transition-all duration-300 absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/80 to-transparent ${
           showControls && !activeCheckpoint ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
         }`}
         style={{
-          paddingBottom: isOverlayLayout ? 'max(calc(var(--safe-area-bottom, 0px) + 12px), 16px)' : '10px',
+          paddingBottom: 'max(calc(var(--safe-area-bottom, 0px) + 12px), 16px)',
           paddingLeft: isOverlayLayout ? 'max(calc(var(--safe-area-left, 0px) + 20px), 24px)' : undefined,
           paddingRight: isOverlayLayout ? 'max(calc(var(--safe-area-right, 0px) + 20px), 24px)' : undefined
         }}
@@ -1192,7 +1216,7 @@ export default function VideoPlayer({
       {!isOverlayLayout && isGlossaryOpen && (
         <div className="flex-1 overflow-y-auto bg-[#000000] flex flex-col no-scrollbar">
           {/* Dedicated Terms List Section displayed below video */}
-          <div className="p-4 sm:px-8 space-y-3 flex-1 flex flex-col">
+          <div className="p-4 pb-28 sm:px-8 space-y-3 flex-1 flex flex-col">
               <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
