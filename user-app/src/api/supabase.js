@@ -720,9 +720,20 @@ export const verifyCheckpointAnswer = async (checkpointId, selectedIndex, lesson
  */
 export const getQuestions = async (lessonId) => {
   try {
-    const { data, error } = await supabase.rpc('get_lesson_questions', { p_lesson_id: Number(lessonId) });
-    if (!error && Array.isArray(data)) {
-      return data;
+    const [{ data, error }, meta] = await Promise.all([
+      supabase.rpc('get_lesson_questions', { p_lesson_id: Number(lessonId) }),
+      readSiteMetadata(),
+    ]);
+    if (error) {
+      console.error('get_lesson_questions RPC error:', error);
+      return [];
+    }
+    if (Array.isArray(data)) {
+      const questionImages = meta?.question_images || {};
+      return data.map(q => ({
+        ...q,
+        image_url: q.image_url || questionImages[String(q.id)] || null,
+      }));
     }
   } catch (e) {
     console.warn('Error fetching questions:', e);
