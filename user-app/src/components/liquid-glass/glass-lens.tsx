@@ -144,10 +144,11 @@ function paintOptions(
         ] as const) {
           ctx.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`
           ctx.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing
-          ctx.textAlign = 'center'
-          ctx.textBaseline = 'middle'
+          ctx.textAlign = 'left'
+          ctx.textBaseline = 'alphabetic'
+          const mt = ctx.measureText(text)
           ctx.fillStyle = color
-          ctx.fillText(text, m.left - o.left + m.width / 2, m.top - o.top + m.height / 2)
+          ctx.fillText(text, m.left - o.left, m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent)
         }
       }
     }
