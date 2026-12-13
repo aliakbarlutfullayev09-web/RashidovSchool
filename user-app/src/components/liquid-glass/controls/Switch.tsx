@@ -257,8 +257,16 @@ export function Switch({
         width: w,
         height: h,
         background: 'transparent',
+        backgroundColor: 'transparent',
+        border: 'none',
+        boxShadow: 'none',
+        outline: 'none',
+        WebkitAppearance: 'none',
+        appearance: 'none',
+        WebkitTapHighlightColor: 'transparent',
         borderRadius: 999,
         overflow: isActive ? 'visible' : 'hidden',
+        isolation: 'isolate',
       }}
     >
       {/* Instant rounded-pill fallback shown only until WebGL2 draws frame 1 (prevents blank/grey flash) */}
@@ -291,10 +299,14 @@ export function Switch({
           width: (TRACK.w + MARGIN.x * 2) * unit,
           height: (TRACK.h + MARGIN.top + MARGIN.bottom) * unit,
           background: 'transparent',
+          backgroundColor: 'transparent',
           opacity: ready ? 1 : 0,
+          WebkitClipPath: isActive
+            ? 'none'
+            : `inset(${MARGIN.top * unit + 0.5}px ${MARGIN.x * unit + 0.5}px ${MARGIN.bottom * unit + 0.5}px ${MARGIN.x * unit + 0.5}px round ${h / 2}px)`,
           clipPath: isActive
             ? 'none'
-            : `inset(${MARGIN.top * unit}px ${MARGIN.x * unit}px ${MARGIN.bottom * unit}px ${MARGIN.x * unit}px round ${h / 2}px)`,
+            : `inset(${MARGIN.top * unit + 0.5}px ${MARGIN.x * unit + 0.5}px ${MARGIN.bottom * unit + 0.5}px ${MARGIN.x * unit + 0.5}px round ${h / 2}px)`,
         }}
       />
     </SwitchControl>
