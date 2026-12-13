@@ -723,6 +723,8 @@ async function createRuntime() {
     block.set(u.light, at.uLight)
     block[at.uFgHide] = u.fgHide
     gl.bufferSubData(gl.UNIFORM_BUFFER, 0, block)
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
     v.ctx.clearRect(0, 0, v.devW, v.devH)
     v.ctx.drawImage(glCanvas, 0, 0, v.devW, v.devH, 0, 0, v.devW, v.devH)
