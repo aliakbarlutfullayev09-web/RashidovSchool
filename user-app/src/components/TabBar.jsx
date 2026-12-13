@@ -46,11 +46,15 @@ export default function TabBar({ activeTab, onTabChange }) {
         role={liquidGlass ? 'radiogroup' : undefined}
         aria-label="Navigation"
         data-glass-host={liquidGlass ? '' : undefined}
-        className={`glass-dock isolate flex items-center relative ${
+        className={`isolate flex items-center relative backdrop-blur-2xl ${
+          liquidGlass
+            ? isLight
+              ? 'bg-[#E9EBF0]/82 border border-black/[0.08] shadow-[0_10px_30px_rgba(0,0,0,0.12)]'
+              : 'bg-[#18181B]/82 border border-white/12 shadow-[0_10px_32px_rgba(0,0,0,0.6)]'
+            : 'glass-dock'
+        } ${
           isDesktop
-            ? `flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2 shadow-2xl border ${
-                isLight ? 'border-black/10' : 'border-white/10'
-              }`
+            ? `flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2 shadow-2xl`
             : 'rounded-full px-2 py-1.5 justify-around'
         }`}
       >
@@ -88,8 +92,8 @@ export default function TabBar({ activeTab, onTabChange }) {
                     data-glass-highlight=""
                     className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 border ${
                       isLight
-                        ? 'bg-white border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.08)]'
-                        : 'bg-white/15 border-white/10'
+                        ? 'bg-white border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.10)]'
+                        : 'bg-white/20 border-white/15 shadow-[0_2px_10px_rgba(0,0,0,0.3)]'
                     }`}
                   />
                 ) : (

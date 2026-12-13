@@ -399,28 +399,15 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
                 engine.wake()
               })
             },
-            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: 0.12 * pc,
-            dispersion: 0.12 * pc,
-            blurCenter: lerp(0.35, 4, frost),
-            blurEdge: lerp(2.2, 4, frost),
+            refract: lerp(4, 14, pc) * OPTICS * lerp(0.06, 1, pc),
+            magnify: 0.06 * pc,
+            dispersion: 0.06 * pc,
+            blurCenter: lerp(0.35, 3, frost),
+            blurEdge: lerp(1.5, 3, frost),
             frost,
           },
           cursorLight: true,
           pointerLight: true,
-          // What the lens's rim mirrors while it travels (clear): the page around the options.
-          reflection: {
-            height: tall,
-            paint: (around, reach) => {
-              drawAround(around, document.body, { left: box.left - padX, top: box.top - padTop, width: root.offsetWidth + 2 * padX, height: root.offsetHeight + padTop + padBottom }, reach, {
-                skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
-                onStale: () => {
-                  view.dirty = true
-                  engine.wake()
-                },
-              })
-            },
-          },
           screenX: box.left + mx.x,
           screenY: box.top + my.x,
         }
@@ -655,7 +642,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       <canvas
         ref={canvasRef}
         aria-hidden
-        style={{ position: 'absolute', zIndex: 30, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
+        style={{ position: 'absolute', zIndex: 10, maxWidth: 'none', pointerEvents: 'none', width: 0, height: 0 }}
       />
     </>
   )
