@@ -515,15 +515,52 @@ export const api = {
   },
 
   createQuestion: async (lessonId, text, options, correctIndex, timeLimit = 30, imageUrl = null) => {
-    const { data, error } = await supabase.from('questions').insert([{
+    const cleanImage = imageUrl?.trim() || null;
+    const basePayload = {
       lesson_id: lessonId,
       text,
       options,
       correct_option_index: correctIndex,
       time_limit: timeLimit,
-      image_url: imageUrl
-    }]).select().single();
-    
+    };
+
+    let data = null;
+    let error = null;
+
+    if (cleanImage) {
+      const res = await supabase
+        .from('questions')
+        .insert([{ ...basePayload, image_url: cleanImage }])
+        .select()
+        .single();
+      data = res.data;
+      error = res.error;
+    }
+
+    const isMissingImageCol = error && (
+      error.code === 'PGRST204' ||
+      error.code === '42703' ||
+      /image_url/i.test(error.message || '')
+    );
+
+    if (!cleanImage || isMissingImageCol) {
+      const res = await supabase
+        .from('questions')
+        .insert([basePayload])
+        .select()
+        .single();
+      data = res.data;
+      error = res.error;
+
+      if (!error && data && cleanImage && isMissingImageCol) {
+        await api._mergeSiteMeta((meta) => ({
+          ...meta,
+          question_images: { ...(meta.question_images || {}), [String(data.id)]: cleanImage },
+        }));
+        data = { ...data, image_url: cleanImage };
+      }
+    }
+
     if (error) {
       console.error("Question creation error:", error);
       alert("Savol saqlashda xatolik: " + error.message);
@@ -565,9 +602,18 @@ export const api = {
   },
 
   getQuestions: async (lessonId) => {
-    const { data } = await supabase.from('questions').select('*').eq('lesson_id', lessonId);
+    const [{ data }, meta] = await Promise.all([
+      supabase.from('questions').select('*').eq('lesson_id', lessonId),
+      api._readSiteMeta(),
+    ]);
+    const questionImages = meta?.question_images || {};
     // Filter out checkpoint metadata questions
-    return (data || []).filter(q => !q.image_url || !q.image_url.startsWith('cp_meta:'));
+    return (data || [])
+      .filter(q => !q.image_url || !q.image_url.startsWith('cp_meta:'))
+      .map(q => ({
+        ...q,
+        image_url: q.image_url || questionImages[String(q.id)] || null,
+      }));
   },
 
   generatePromo: async (code, bonus, maxUses, createdBy) => {
