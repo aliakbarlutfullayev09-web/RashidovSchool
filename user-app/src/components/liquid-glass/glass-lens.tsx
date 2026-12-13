@@ -404,7 +404,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
             dispersion: 0.12 * pc,
             blurCenter: lerp(0.2, 0.35, frost),
             blurEdge: lerp(1.2, 0.6, frost),
-            frost,
+            frost: 0,
           },
           cursorLight: true,
           pointerLight: true,
