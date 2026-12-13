@@ -80,6 +80,7 @@ export default function TabBar({ activeTab, onTabChange }) {
         {/* Official Liquid Glass WebGL2 Lens (horizontal on mobile bottom dock, vertical on desktop/landscape side dock) */}
         {liquidGlass && (
           <GlassLens
+            key={`${resolvedTheme}-${isDesktop ? 'v' : 'h'}`}
             value={String(activeTab)}
             orientation={isDesktop ? 'vertical' : 'horizontal'}
           />
@@ -100,10 +101,16 @@ export default function TabBar({ activeTab, onTabChange }) {
                 isDesktop
                   ? 'flex-none w-12 h-12 sm:w-14 sm:h-14 p-1 sm:p-1.5 rounded-full'
                   : 'flex-1 py-1.5 px-2 rounded-full'
+              } ${
+                liquidGlass
+                  ? isActive
+                    ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
+                    : isLight ? 'text-[#1C1C1E]' : 'text-white'
+                  : ''
               }`}
               aria-label={tab.label}
             >
-              {/* Active Tab Indicator: Telegram iOS 26 Liquid Glass recessed pill or classic framer-motion pill */}
+              {/* Active Tab Indicator: opaque hex pill so GlassLens (which ignores alpha) never turns black */}
               {isActive && (
                 liquidGlass ? (
                   <span
@@ -111,8 +118,8 @@ export default function TabBar({ activeTab, onTabChange }) {
                     data-glass-highlight=""
                     className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${
                       isLight
-                        ? 'bg-black/[0.065]'
-                        : 'bg-black/[0.42]'
+                        ? 'bg-[#E5E7EB]'
+                        : 'bg-[#121316]'
                     }`}
                   />
                 ) : (
@@ -130,9 +137,7 @@ export default function TabBar({ activeTab, onTabChange }) {
 
               <div className={`relative z-20 transition-colors duration-200 ${
                 liquidGlass
-                  ? isActive
-                    ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
-                    : isLight ? 'text-[#1C1C1E]' : 'text-white'
+                  ? 'text-current'
                   : isActive
                     ? 'text-[#007AFF]'
                     : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
@@ -143,9 +148,7 @@ export default function TabBar({ activeTab, onTabChange }) {
               <span
                 className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-tight transition-colors duration-200 ${
                   liquidGlass
-                    ? isActive
-                      ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
-                      : isLight ? 'text-[#1C1C1E]' : 'text-white'
+                    ? 'text-current'
                     : isActive
                       ? isLight ? 'text-[#1C1C1E]' : 'text-white'
                       : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
