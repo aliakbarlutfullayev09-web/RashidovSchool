@@ -18,6 +18,14 @@
           webApp?.ready();
           webApp?.expand();
 
+          // Block swipe-to-close immediately before React mounts
+          if (typeof webApp?.disableVerticalSwipes === 'function') {
+            webApp.disableVerticalSwipes();
+          }
+          if (typeof webApp?.enableClosingConfirmation === 'function') {
+            webApp.enableClosingConfirmation();
+          }
+
           if (
             webApp &&
             webApp.isVersionAtLeast?.('8.0') &&

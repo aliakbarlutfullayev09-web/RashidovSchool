@@ -35,11 +35,13 @@
   --app-viewport-stable-height: 100dvh;
 }
 
-/* Prevent body scroll */
+/* Prevent body scroll and pull-to-close overscroll */
 html, body, #root {
   overflow: hidden;
   height: 100%;
   overscroll-behavior: none;
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -98,6 +100,8 @@ body {
   scroll-padding-top: calc(var(--safe-area-top, 16px) + 56px);
   scroll-padding-bottom: calc(var(--safe-area-bottom, 0px) + 90px);
   scroll-behavior: smooth;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
 }
 
 /* ══════════════════════════

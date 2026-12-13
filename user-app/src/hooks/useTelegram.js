@@ -1,5 +1,87 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 
+// Module-level guard so global touch/swipe protection is attached only once
+let globalSwipeLockAttached = false;
+
+function lockTelegramSwipes(tg) {
+  if (!tg) return;
+  try {
+    if (typeof tg.disableVerticalSwipes === 'function') {
+      tg.disableVerticalSwipes();
+    }
+    if (typeof tg.enableClosingConfirmation === 'function') {
+      tg.enableClosingConfirmation();
+    }
+  } catch (e) {
+    console.warn('Prevent close error:', e);
+  }
+}
+
+function attachGlobalSwipeLock(tg) {
+  if (globalSwipeLockAttached || typeof window === 'undefined') return;
+  globalSwipeLockAttached = true;
+
+  let startX = 0;
+  let startY = 0;
+
+  const findScrollableParent = (node) => {
+    let el = node instanceof Element ? node : null;
+    while (el && el !== document.documentElement) {
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      if (
+        (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+        el.scrollHeight > el.clientHeight
+      ) {
+        return el;
+      }
+      el = el.parentElement;
+    }
+    return null;
+  };
+
+  window.addEventListener(
+    'touchstart',
+    (e) => {
+      lockTelegramSwipes(tg);
+      if (e.touches.length === 1) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+    },
+    { passive: true, capture: true }
+  );
+
+  window.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length !== 1 || !e.cancelable) return;
+      const target = e.target;
+      if (
+        target instanceof Element &&
+        (target.closest('input[type="range"]') || target.closest('[data-allow-vertical-drag]'))
+      ) {
+        return;
+      }
+
+      const deltaX = e.touches[0].clientX - startX;
+      const deltaY = e.touches[0].clientY - startY;
+
+      // Ignore horizontal gestures (carousels, seekbars, etc.)
+      if (Math.abs(deltaX) > Math.abs(deltaY)) return;
+
+      // Block downward pull when not inside a scrollable container or already at its top
+      if (deltaY > 0) {
+        const scrollable = findScrollableParent(target);
+        if (!scrollable || scrollable.scrollTop <= 0) {
+          e.preventDefault();
+        }
+      }
+    },
+    { passive: false, capture: true }
+  );
+}
+
 /**
  * Enhanced Telegram Mini App hook for Rashidov School.
  * Handles Safe Areas, Viewport geometry, BackButton, Swipes, and OLED Header colors.
@@ -77,21 +159,13 @@ export function useTelegram() {
   }, [tg, isTelegram]);
 
   const preventAccidentalClose = useCallback(() => {
-    if (!tg) return;
-    try {
-      if (typeof tg.disableVerticalSwipes === 'function') {
-        tg.disableVerticalSwipes();
-      }
-      if (typeof tg.enableClosingConfirmation === 'function') {
-        tg.enableClosingConfirmation();
-      }
-    } catch (e) {
-      console.warn('Prevent close error:', e);
-    }
+    lockTelegramSwipes(tg);
   }, [tg]);
 
   // 2. Initialize Telegram WebApp settings & event listeners
   useEffect(() => {
+    attachGlobalSwipeLock(tg);
+
     if (!tg) {
       updateGeometry();
       return;
@@ -100,6 +174,12 @@ export function useTelegram() {
     const syncGeometryAndSwipeLock = () => {
       updateGeometry();
       preventAccidentalClose();
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        preventAccidentalClose();
+      }
     };
 
     try {
@@ -135,30 +215,34 @@ export function useTelegram() {
 
       // Subscribe to Telegram geometry, fullscreen, and activation events
       if (typeof tg.onEvent === 'function') {
-        tg.onEvent('safeAreaChanged', updateGeometry);
-        tg.onEvent('contentSafeAreaChanged', updateGeometry);
+        tg.onEvent('safeAreaChanged', syncGeometryAndSwipeLock);
+        tg.onEvent('contentSafeAreaChanged', syncGeometryAndSwipeLock);
         tg.onEvent('viewportChanged', syncGeometryAndSwipeLock);
         tg.onEvent('fullscreenChanged', syncGeometryAndSwipeLock);
         tg.onEvent('fullscreenFailed', syncGeometryAndSwipeLock);
         tg.onEvent('activated', preventAccidentalClose);
       }
 
-      window.addEventListener('resize', updateGeometry);
+      window.addEventListener('resize', syncGeometryAndSwipeLock);
       window.addEventListener('orientationchange', syncGeometryAndSwipeLock);
       window.addEventListener('focus', preventAccidentalClose);
+      window.addEventListener('pageshow', preventAccidentalClose);
+      document.addEventListener('visibilitychange', handleVisibilityChange);
 
       return () => {
         if (typeof tg.offEvent === 'function') {
-          tg.offEvent('safeAreaChanged', updateGeometry);
-          tg.offEvent('contentSafeAreaChanged', updateGeometry);
+          tg.offEvent('safeAreaChanged', syncGeometryAndSwipeLock);
+          tg.offEvent('contentSafeAreaChanged', syncGeometryAndSwipeLock);
           tg.offEvent('viewportChanged', syncGeometryAndSwipeLock);
           tg.offEvent('fullscreenChanged', syncGeometryAndSwipeLock);
           tg.offEvent('fullscreenFailed', syncGeometryAndSwipeLock);
           tg.offEvent('activated', preventAccidentalClose);
         }
-        window.removeEventListener('resize', updateGeometry);
+        window.removeEventListener('resize', syncGeometryAndSwipeLock);
         window.removeEventListener('orientationchange', syncGeometryAndSwipeLock);
         window.removeEventListener('focus', preventAccidentalClose);
+        window.removeEventListener('pageshow', preventAccidentalClose);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
       };
     } catch (e) {
       console.warn('Telegram WebApp setup error:', e);
@@ -191,41 +275,19 @@ export function useTelegram() {
     }
   }, [tg]);
 
-  // 4. Closing confirmation management (only for critical actions like active exams)
-  const setClosingConfirmation = useCallback((enabled) => {
-    if (!tg || !tg.isVersionAtLeast || !tg.isVersionAtLeast('6.2')) {
-      return;
-    }
-    try {
-      if (enabled && typeof tg.enableClosingConfirmation === 'function') {
-        tg.enableClosingConfirmation();
-      } else if (!enabled && typeof tg.disableClosingConfirmation === 'function') {
-        tg.disableClosingConfirmation();
-      }
-    } catch (e) {
-      console.warn('ClosingConfirmation error:', e);
-    }
+  // 4. Closing confirmation stays permanently enabled to prevent accidental close
+  const setClosingConfirmation = useCallback(() => {
+    lockTelegramSwipes(tg);
   }, [tg]);
 
-  // 5. Vertical Swipes management (Telegram WebApp 7.7+)
+  // 5. Vertical Swipes stay permanently disabled (Telegram WebApp 7.7+)
   const disableVerticalSwipes = useCallback(() => {
-    if (tg?.isVersionAtLeast && tg.isVersionAtLeast('7.7') && typeof tg.disableVerticalSwipes === 'function') {
-      try {
-        tg.disableVerticalSwipes();
-      } catch (e) {
-        console.warn('disableVerticalSwipes error:', e);
-      }
-    }
+    lockTelegramSwipes(tg);
   }, [tg]);
 
   const enableVerticalSwipes = useCallback(() => {
-    if (tg?.isVersionAtLeast && tg.isVersionAtLeast('7.7') && typeof tg.enableVerticalSwipes === 'function') {
-      try {
-        tg.enableVerticalSwipes();
-      } catch (e) {
-        console.warn('enableVerticalSwipes error:', e);
-      }
-    }
+    // Intentionally kept disabled so the Mini App never closes via swipe down
+    lockTelegramSwipes(tg);
   }, [tg]);
 
   const close = () => tg?.close?.();
