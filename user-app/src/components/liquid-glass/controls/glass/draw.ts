@@ -28,14 +28,20 @@ export function drawTrack(
   },
 ) {
   const { x, y, length, height, fillEnd } = o
-  roundRect(ctx, x, y - height / 2, length, height, height / 2)
-  ctx.fillStyle = o.track
-  ctx.fill()
-
+  const fillOpacity = o.fillOpacity ?? 1
   const end = Math.max(x + height, fillEnd)
-  if (fillEnd <= x || (o.fillOpacity ?? 1) <= 0) return
+
+  // Skip painting the inactive grey track when the accent fill completely covers it,
+  // preventing a grey anti-aliasing fringe around the rounded corners on white backgrounds.
+  if (!(fillEnd > x && end >= x + length - 0.1 && fillOpacity >= 0.995)) {
+    roundRect(ctx, x, y - height / 2, length, height, height / 2)
+    ctx.fillStyle = o.track
+    ctx.fill()
+  }
+
+  if (fillEnd <= x || fillOpacity <= 0) return
   ctx.save()
-  ctx.globalAlpha = o.fillOpacity ?? 1
+  ctx.globalAlpha = fillOpacity
   roundRect(ctx, x, y - height / 2, end - x, height, height / 2)
   ctx.fillStyle = o.accent
   ctx.fill()
