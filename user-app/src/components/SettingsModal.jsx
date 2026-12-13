@@ -2,20 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Moon, Sun, Monitor, Volume2, VolumeX, 
-  Smartphone, Bell, BellOff, Check, Settings, X 
+  Smartphone, Bell, BellOff, Check, Settings, X, Sparkles 
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import LiquidGlassSwitch from './LiquidGlassSwitch';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
 
-// Switch between: 'real' (liquidglass.onemorethink.dev WebGL2) | 'lite' (CSS/framer-motion) | 'classic' (original iOS)
-const SWITCH_STYLE = 'real';
-
-const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) => {
-  if (SWITCH_STYLE === 'real') {
+const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass = true }) => {
+  if (useLiquidGlass) {
     return (
       <div
         className="shrink-0 overflow-visible"
@@ -33,16 +29,6 @@ const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) => {
           size="md"
         />
       </div>
-    );
-  }
-  if (SWITCH_STYLE === 'lite') {
-    return (
-      <LiquidGlassSwitch
-        checked={checked}
-        onChange={onToggle}
-        isLight={isLight}
-        ariaLabel={ariaLabel}
-      />
     );
   }
   return (
@@ -99,7 +85,7 @@ const RussianFlag = ({ className = "w-6 h-4" }) => (
 
 export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }) {
   const { lang, setLang, t } = useLanguage();
-  const { theme, setTheme, resolvedTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme, liquidGlass, setLiquidGlass } = useTheme();
   const { selectionChanged, impactLight, impactMedium, testFeedback } = useHaptic();
   const isDesktop = useIsDesktop();
 
@@ -422,6 +408,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   checked={soundEnabled}
                   onToggle={toggleSound}
                   isLight={isLight}
+                  useLiquidGlass={liquidGlass}
                   ariaLabel={t('ovoz_sarlavha')}
                 />
               </div>
@@ -443,6 +430,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   checked={hapticEnabled}
                   onToggle={toggleHaptic}
                   isLight={isLight}
+                  useLiquidGlass={liquidGlass}
                   ariaLabel={t('vibratsiya_sarlavha')}
                 />
               </div>
@@ -475,7 +463,52 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 checked={pushEnabled}
                 onToggle={togglePush}
                 isLight={isLight}
+                useLiquidGlass={liquidGlass}
                 ariaLabel={t('push_sarlavha')}
+              />
+            </div>
+          </div>
+
+          {/* ── SECTION 5: LIQUID GLASS TOGGLE ── */}
+          <div>
+            <span className={`text-xs font-bold uppercase tracking-wider mb-2 block px-1 ${
+              isLight ? 'text-gray-500' : 'text-[#8E8E93]'
+            }`}>
+              Liquid Glass
+            </span>
+
+            <div className={`rounded-2xl border p-3.5 flex items-center justify-between ${
+              isLight ? 'bg-white border-black/5' : 'bg-[#1C1C1E] border-white/5 shadow-md'
+            }`}>
+              <div className="flex items-center gap-3 min-w-0 pr-3">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  liquidGlass
+                    ? 'bg-cyan-500/20 text-cyan-500 border border-cyan-500/30'
+                    : isLight ? 'bg-black/5 text-gray-400' : 'bg-white/5 text-white/40'
+                }`}>
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold block leading-tight">Liquid Glass</span>
+                  <span className={`text-[10px] block leading-tight mt-0.5 truncate ${
+                    isLight ? 'text-gray-500' : 'text-[#8E8E93]'
+                  }`}>
+                    {lang === 'ru'
+                      ? (liquidGlass ? 'Эффект жидкого стекла включён' : 'Включён классический дизайн')
+                      : (liquidGlass ? 'Suyuq shisha effekti yoqilgan' : 'Klassik dizayn yoqilgan')}
+                  </span>
+                </div>
+              </div>
+
+              <SettingsToggle
+                checked={liquidGlass}
+                onToggle={() => {
+                  impactLight();
+                  setLiquidGlass(!liquidGlass);
+                }}
+                isLight={isLight}
+                useLiquidGlass={liquidGlass}
+                ariaLabel="Liquid Glass"
               />
             </div>
           </div>

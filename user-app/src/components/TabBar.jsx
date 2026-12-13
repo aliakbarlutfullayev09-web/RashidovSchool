@@ -5,11 +5,12 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useIsDesktop } from '../hooks/useIsDesktop';
+import { GlassLens } from './liquid-glass/glass-lens';
 
 export default function TabBar({ activeTab, onTabChange }) {
   const { selectionChanged } = useHaptic();
   const { t } = useLanguage();
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, liquidGlass } = useTheme();
   const isDesktop = useIsDesktop();
   const isLight = resolvedTheme === 'light';
 
@@ -41,13 +42,26 @@ export default function TabBar({ activeTab, onTabChange }) {
         left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : '50%'
       }}
     >
-      <div className={`glass-dock flex items-center relative ${
-        isDesktop
-          ? `flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2 shadow-2xl border ${
-              isLight ? 'border-black/10' : 'border-white/10'
-            }`
-          : 'rounded-full px-2 py-1.5 justify-around'
-      }`}>
+      <div
+        role={liquidGlass ? 'radiogroup' : undefined}
+        aria-label="Navigation"
+        data-glass-host={liquidGlass ? '' : undefined}
+        className={`glass-dock isolate flex items-center relative ${
+          isDesktop
+            ? `flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2 shadow-2xl border ${
+                isLight ? 'border-black/10' : 'border-white/10'
+              }`
+            : 'rounded-full px-2 py-1.5 justify-around'
+        }`}
+      >
+        {/* Official Liquid Glass WebGL2 Lens (horizontal on mobile bottom dock, vertical on desktop/landscape side dock) */}
+        {liquidGlass && (
+          <GlassLens
+            value={String(activeTab)}
+            orientation={isDesktop ? 'vertical' : 'horizontal'}
+          />
+        )}
+
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -55,6 +69,9 @@ export default function TabBar({ activeTab, onTabChange }) {
           return (
             <button
               key={tab.id}
+              type="button"
+              role={liquidGlass ? 'radio' : undefined}
+              aria-checked={liquidGlass ? isActive : undefined}
               onClick={() => handleTabClick(tab.id)}
               className={`relative flex flex-col items-center justify-center cursor-pointer select-none transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
                 isDesktop
@@ -63,27 +80,39 @@ export default function TabBar({ activeTab, onTabChange }) {
               }`}
               aria-label={tab.label}
             >
-              {/* Active Tab Sliding Pill Indicator */}
+              {/* Active Tab Indicator: Liquid Glass highlight or classic framer-motion pill */}
               {isActive && (
-                <motion.div
-                  layoutId="activeTabIndicator"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                  className={`absolute inset-0 rounded-full border ${
-                    isLight
-                      ? 'bg-[#007AFF]/15 border-[#007AFF]/25 shadow-[0_2px_10px_rgba(0,122,255,0.14)]'
-                      : 'bg-white/12 border-white/10'
-                  }`}
-                />
+                liquidGlass ? (
+                  <span
+                    aria-hidden="true"
+                    data-glass-highlight=""
+                    className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 border ${
+                      isLight
+                        ? 'bg-white border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.08)]'
+                        : 'bg-white/15 border-white/10'
+                    }`}
+                  />
+                ) : (
+                  <motion.div
+                    layoutId="activeTabIndicator"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className={`absolute inset-0 rounded-full border ${
+                      isLight
+                        ? 'bg-[#007AFF]/15 border-[#007AFF]/25 shadow-[0_2px_10px_rgba(0,122,255,0.14)]'
+                        : 'bg-white/12 border-white/10'
+                    }`}
+                  />
+                )
               )}
 
-              <div className={`relative z-10 transition-colors duration-200 ${
+              <div className={`relative z-20 transition-colors duration-200 ${
                 isActive ? 'text-[#007AFF]' : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
               }`}>
                 <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
               </div>
 
               <span
-                className={`relative z-10 text-[10px] font-semibold mt-0.5 leading-tight transition-colors duration-200 ${
+                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-tight transition-colors duration-200 ${
                   isActive
                     ? isLight ? 'text-[#1C1C1E]' : 'text-white'
                     : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'

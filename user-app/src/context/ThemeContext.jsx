@@ -7,6 +7,22 @@ export function ThemeProvider({ children, initialTheme = 'light' }) {
     return localStorage.getItem('rb_theme') || initialTheme || 'light';
   });
 
+  const [liquidGlass, setLiquidGlassState] = useState(() => {
+    try {
+      return localStorage.getItem('rb_liquid_glass') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const setLiquidGlass = (enabled) => {
+    const next = Boolean(enabled);
+    setLiquidGlassState(next);
+    try {
+      localStorage.setItem('rb_liquid_glass', String(next));
+    } catch {}
+  };
+
   const [systemIsDark, setSystemIsDark] = useState(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -79,7 +95,7 @@ export function ThemeProvider({ children, initialTheme = 'light' }) {
   }, [resolvedTheme]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, resolvedTheme, liquidGlass, setLiquidGlass }}>
       {children}
     </ThemeContext.Provider>
   );
