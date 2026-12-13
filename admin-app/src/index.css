@@ -296,13 +296,21 @@ html[data-theme="light"],
   background-color: #E5E5EA !important;
 }
 
+[data-theme="light"] .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="light"] .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
 [data-theme="light"] .hover\:bg-\[\#2C2C2E\]:hover,
 [data-theme="light"] .hover\:bg-\[\#3A3A3C\]:hover {
   background-color: #E5E5EA !important;
 }
 
 [data-theme="light"] .hover\:bg-white\/10:hover {
-  background-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: rgba(0, 0, 0, 0.1) !important;
 }
 
 [data-theme="light"] .card,
@@ -317,25 +325,69 @@ html[data-theme="light"],
   color: #1C1C1E !important;
 }
 
+[data-theme="light"] .input-field::placeholder {
+  color: #8E8E93 !important;
+}
+
 [data-theme="light"] .btn-secondary {
   background: #E5E5EA !important;
   color: #1C1C1E !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+[data-theme="light"] .btn-secondary:hover {
+  background: #D8D8DE !important;
 }
 
 [data-theme="light"] .text-white {
   color: #1C1C1E !important;
 }
 
+/* Keep white text crisp on solid colored buttons and dark photo overlays */
 [data-theme="light"] .bg-\[\#007AFF\],
 [data-theme="light"] .bg-\[\#007AFF\] .text-white,
 [data-theme="light"] .btn-primary,
 [data-theme="light"] .btn-primary .text-white,
+[data-theme="light"] .bg-blue-500,
 [data-theme="light"] .bg-blue-600,
 [data-theme="light"] .bg-blue-600 .text-white,
-[data-theme="light"] .bg-emerald-500,
-[data-theme="light"] .bg-red-500 {
+[data-theme="light"] .bg-purple-600,
+[data-theme="light"] .bg-purple-600 .text-white,
+[data-theme="light"] .bg-teal-500,
+[data-theme="light"] .bg-emerald-500:not(.text-black),
+[data-theme="light"] .bg-red-500,
+[data-theme="light"] .bg-black\/65,
+[data-theme="light"] .bg-black\/65.text-white,
+[data-theme="light"] .bg-black\/65 .text-white,
+[data-theme="light"] .bg-black\/80,
+[data-theme="light"] .bg-black\/80.text-white,
+[data-theme="light"] .bg-black\/80 .text-white,
+[data-theme="light"] .hover\:bg-\[\#007AFF\]:hover,
+[data-theme="light"] .hover\:bg-blue-600:hover,
+[data-theme="light"] .hover\:bg-emerald-500:hover,
+[data-theme="light"] .hover\:bg-red-500:hover,
+[data-theme="light"] .hover\:text-white:is(.hover\:bg-\[\#007AFF\], .hover\:bg-blue-600, .hover\:bg-emerald-500, .hover\:bg-red-500):hover {
   color: #FFFFFF !important;
+}
+
+[data-theme="light"] .bg-black\/65.text-blue-300,
+[data-theme="light"] .bg-black\/65 .text-blue-300 {
+  color: #93C5FD !important;
+}
+
+[data-theme="light"] .bg-black\/65.text-red-400,
+[data-theme="light"] .bg-black\/65 .text-red-400 {
+  color: #FCA5A5 !important;
+}
+
+[data-theme="light"] .bg-black\/65.hover\:bg-red-500:hover {
+  color: #FFFFFF !important;
+}
+
+[data-theme="light"] .bg-black\/65 .border-white\/10,
+[data-theme="light"] .bg-black\/65.border-white\/10,
+[data-theme="light"] .bg-black\/65.border-white\/15 {
+  border-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 [data-theme="light"] .text-white\/90,

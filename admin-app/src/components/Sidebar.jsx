@@ -45,11 +45,11 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
         {/* Brand Header */}
         <div className="p-5 border-b border-white/[0.06] flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#1C1C1E] border border-white/10 flex items-center justify-center p-1.5 shadow-lg shadow-blue-500/15 shrink-0">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-white/10 shadow-md shadow-blue-900/25 shrink-0 bg-[#0d1f5a]">
               <img
-                src="/rashidov-logo-original.png"
+                src="/rashidov-logo.jpg"
                 alt="Rashidov Studio"
-                className="w-full h-full object-contain"
+                className="w-full h-full object-cover"
               />
             </div>
             <div className="min-w-0">
