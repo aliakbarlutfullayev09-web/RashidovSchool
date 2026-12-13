@@ -7,6 +7,26 @@
    Apple iOS & macOS Graphite Design System
    ═══════════════════════════════════════════ */
 
+:root {
+  --safe-area-top: max(
+    var(--tg-content-safe-area-inset-top, 0px),
+    var(--tg-safe-area-inset-top, 0px),
+    env(safe-area-inset-top, 0px),
+    16px
+  );
+  --safe-area-bottom: max(
+    var(--tg-content-safe-area-inset-bottom, 0px),
+    var(--tg-safe-area-inset-bottom, 0px),
+    env(safe-area-inset-bottom, 0px),
+    0px
+  );
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 /* Prevent unnecessary scroll bounce */
 html, body, #root {
   min-height: 100%;
@@ -16,6 +36,25 @@ html, body, #root {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hidden scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Frosted glass floating dock */
+.glass-dock {
+  background: rgba(18, 18, 20, 0.88);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
 }
 
 /* Custom scrollbars */
@@ -234,18 +273,36 @@ html[data-theme="light"],
   background-color: rgba(255, 255, 255, 0.96) !important;
 }
 
+[data-theme="light"] .glass-dock {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12) !important;
+}
+
 [data-theme="light"] .bg-\[\#161618\],
-[data-theme="light"] .bg-\[\#1C1C1E\] {
+[data-theme="light"] .bg-\[\#1C1C1E\],
+[data-theme="light"] .bg-\[\#1C1C1E\]\/95 {
   background-color: #FFFFFF !important;
 }
 
+[data-theme="light"] .bg-\[\#202023\],
 [data-theme="light"] .bg-\[\#242426\],
-[data-theme="light"] .bg-\[\#2C2C2E\] {
+[data-theme="light"] .bg-\[\#2C2C2E\],
+[data-theme="light"] .bg-\[\#2C2C2E\]\/50 {
   background-color: #F2F2F7 !important;
 }
 
 [data-theme="light"] .bg-\[\#3A3A3C\] {
   background-color: #E5E5EA !important;
+}
+
+[data-theme="light"] .hover\:bg-\[\#2C2C2E\]:hover,
+[data-theme="light"] .hover\:bg-\[\#3A3A3C\]:hover {
+  background-color: #E5E5EA !important;
+}
+
+[data-theme="light"] .hover\:bg-white\/10:hover {
+  background-color: rgba(0, 0, 0, 0.08) !important;
 }
 
 [data-theme="light"] .card,
@@ -287,12 +344,17 @@ html[data-theme="light"],
   color: rgba(28, 28, 30, 0.85) !important;
 }
 
+[data-theme="light"] .text-white\/20 {
+  color: rgba(28, 28, 30, 0.28) !important;
+}
+
 [data-theme="light"] .text-\[\#8E8E93\] {
   color: #636366 !important;
 }
 
 [data-theme="light"] .border-white\/5,
 [data-theme="light"] .border-white\/\[0\.06\],
+[data-theme="light"] .border-white\/\[0\.08\],
 [data-theme="light"] .border-white\/10,
 [data-theme="light"] .border-white\/15,
 [data-theme="light"] .border-\[\#333336\] {

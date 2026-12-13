@@ -19,14 +19,28 @@ function App() {
   const [dbUser, setDbUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
-  const [isDockHidden, setIsDockHidden] = useState(false);
+  const [isDockHidden, setIsDockHidden] = useState(() => {
+    try {
+      return localStorage.getItem('rb_admin_dock_hidden') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [mockRole, setMockRole] = useState('superadmin');
+
+  const handleToggleDock = () => {
+    setIsDockHidden(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('rb_admin_dock_hidden', String(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (tg) {
       try {
-        tg.setHeaderColor('#000000');
-        tg.setBackgroundColor('#000000');
         tg.expand();
       } catch (e) {
         console.error(e);
@@ -150,10 +164,10 @@ function App() {
         activeSection={effectiveSection}
         onSectionChange={setActiveSection}
         isDockHidden={isDockHidden}
-        onToggleDock={() => setIsDockHidden(prev => !prev)}
+        onToggleDock={handleToggleDock}
       />
 
-      <main className="flex-1 p-4 md:p-8 pt-[calc(env(safe-area-inset-top,16px)+12px)] pb-28 md:pb-8 overflow-y-auto max-w-7xl mx-auto w-full">
+      <main className="flex-1 p-4 md:p-8 pt-[calc(var(--safe-area-top,16px)+12px)] pb-[calc(var(--safe-area-bottom,0px)+104px)] md:pb-8 overflow-y-auto max-w-7xl mx-auto w-full">
         {renderContent()}
 
         {DEV_MOCK_ALLOWED && (

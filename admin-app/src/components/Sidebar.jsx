@@ -10,12 +10,12 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
   const { isLight, setTheme, toggleTheme } = useTheme();
 
   const navItems = [
-    { id: 'content', label: 'Контент', icon: BookOpen, roles: ['superadmin', 'admin', 'teacher'] },
+    { id: 'content', label: 'Kontent', icon: BookOpen, roles: ['superadmin', 'admin', 'teacher'] },
     { id: 'tests', label: 'Testlar', icon: ClipboardList, roles: ['superadmin', 'admin', 'teacher'] },
-    { id: 'promo', label: 'Промокоды', icon: Ticket, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_promo },
-    { id: 'users', label: 'Ученики', icon: Users, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_gift },
-    { id: 'staff', label: 'Персонал', icon: GraduationCap, roles: ['superadmin', 'admin'] },
-    { id: 'support', label: 'Aloqa & Yordam', icon: Headphones, roles: ['superadmin', 'admin'] },
+    { id: 'promo', label: 'Promokod', icon: Ticket, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_promo },
+    { id: 'users', label: 'O‘quvchilar', icon: Users, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_gift },
+    { id: 'staff', label: 'Xodimlar', icon: GraduationCap, roles: ['superadmin', 'admin'] },
+    { id: 'support', label: 'Aloqa', icon: Headphones, roles: ['superadmin', 'admin'] },
   ];
 
   const visibleItems = navItems.filter(item => 
@@ -28,7 +28,7 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
         type="button"
         onClick={onToggleDock}
         data-testid="restore-dock-btn"
-        className="fixed bottom-5 left-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#1C1C1E]/95 border border-white/10 text-white text-xs font-bold shadow-2xl backdrop-blur-xl hover:border-blue-500/40 active:scale-95 transition-all cursor-pointer"
+        className="fixed bottom-[calc(var(--safe-area-bottom,0px)+16px)] left-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full glass-dock text-white text-xs font-bold hover:border-blue-500/40 active:scale-95 transition-all cursor-pointer"
         title="Dokni ko'rsatish"
       >
         <PanelLeftOpen className="w-4 h-4 text-[#007AFF]" />
@@ -94,8 +94,8 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
           })}
         </nav>
 
-        {/* Bottom Theme Switcher & Hide Dock */}
-        <div className="p-4 border-t border-white/[0.06] bg-[#161618] space-y-2.5">
+        {/* Bottom Theme Switcher */}
+        <div className="p-4 border-t border-white/[0.06] bg-[#161618]">
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#1C1C1E] border border-white/10">
             <button
               type="button"
@@ -124,24 +124,12 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
               <span>Tungi</span>
             </button>
           </div>
-
-          {onToggleDock && (
-            <button
-              type="button"
-              onClick={onToggleDock}
-              data-testid="hide-dock-footer-btn"
-              className="w-full py-2 px-3 rounded-xl bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/10 text-xs font-semibold text-[#8E8E93] hover:text-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <EyeOff className="w-3.5 h-3.5" />
-              <span>Dokni yashirish</span>
-            </button>
-          )}
         </div>
       </aside>
 
       {/* ── MOBILE & TABLET PORTRAIT FLOATING BOTTOM DOCK ── */}
-      <nav className="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-[560px] z-40 select-none">
-        <div className="bg-[#121214]/95 backdrop-blur-xl border border-[#333336] rounded-full px-2 py-1.5 flex items-center justify-around gap-0.5 overflow-x-auto no-scrollbar shadow-2xl">
+      <nav className="md:hidden fixed bottom-[calc(var(--safe-area-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[96%] max-w-[580px] z-40 select-none">
+        <div className="glass-dock rounded-full px-1.5 py-1.5 flex items-center justify-between gap-0.5 overflow-x-auto no-scrollbar">
           {visibleItems.map(item => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
@@ -149,31 +137,33 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
               <button
                 key={item.id}
                 onClick={() => onSectionChange(item.id)}
-                className={`flex flex-col items-center justify-center flex-1 min-w-[48px] py-1.5 px-1.5 rounded-full cursor-pointer transition-all active:scale-95 whitespace-nowrap ${
-                  isActive ? 'text-[#007AFF]' : 'text-[#8E8E93]'
+                className={`flex flex-col items-center justify-center flex-1 min-w-[44px] py-1.5 px-1 rounded-full cursor-pointer transition-all active:scale-95 whitespace-nowrap ${
+                  isActive ? 'text-[#007AFF]' : 'text-[#8E8E93] hover:text-white'
                 }`}
               >
-                <div className={`p-1 rounded-full transition-colors ${isActive ? 'bg-blue-500/10' : ''}`}>
-                  <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
+                <div className={`p-1 rounded-full transition-colors ${isActive ? 'bg-[#007AFF]/15' : ''}`}>
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.5 : 2} />
                 </div>
-                <span className={`text-[10px] font-semibold mt-0.5 leading-tight ${isActive ? 'text-white' : 'text-[#8E8E93]'}`}>
+                <span className={`text-[9.5px] font-semibold mt-0.5 leading-tight ${isActive ? 'text-[#007AFF]' : 'text-[#8E8E93]'}`}>
                   {item.label}
                 </span>
               </button>
             );
           })}
 
+          <div className="w-px h-7 bg-white/10 shrink-0 mx-0.5" />
+
           <button
             type="button"
             onClick={toggleTheme}
             data-testid="theme-mobile-toggle-btn"
-            className="flex flex-col items-center justify-center min-w-[44px] py-1.5 px-1.5 rounded-full cursor-pointer transition-all active:scale-95 text-[#8E8E93] hover:text-white whitespace-nowrap"
+            className="flex flex-col items-center justify-center shrink-0 min-w-[38px] py-1.5 px-1 rounded-full cursor-pointer transition-all active:scale-95 text-[#8E8E93] hover:text-white whitespace-nowrap"
             title={isLight ? 'Tungi rejim' : 'Yorug‘ rejim'}
           >
             <div className="p-1 rounded-full">
-              {isLight ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+              {isLight ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
             </div>
-            <span className="text-[10px] font-semibold mt-0.5 leading-tight">
+            <span className="text-[9.5px] font-semibold mt-0.5 leading-tight">
               {isLight ? 'Tungi' : 'Yorug‘'}
             </span>
           </button>
@@ -183,13 +173,13 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
               type="button"
               onClick={onToggleDock}
               data-testid="hide-dock-mobile-btn"
-              className="flex flex-col items-center justify-center min-w-[44px] py-1.5 px-1.5 rounded-full cursor-pointer transition-all active:scale-95 text-[#8E8E93] hover:text-white whitespace-nowrap"
+              className="flex flex-col items-center justify-center shrink-0 min-w-[38px] py-1.5 px-1 rounded-full cursor-pointer transition-all active:scale-95 text-[#8E8E93] hover:text-white whitespace-nowrap"
               title="Dokni yashirish"
             >
               <div className="p-1 rounded-full">
-                <EyeOff className="w-5 h-5" />
+                <EyeOff className="w-[18px] h-[18px]" />
               </div>
-              <span className="text-[10px] font-semibold mt-0.5 leading-tight">Yashirish</span>
+              <span className="text-[9.5px] font-semibold mt-0.5 leading-tight">Yashir</span>
             </button>
           )}
         </div>

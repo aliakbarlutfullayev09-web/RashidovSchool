@@ -65,7 +65,15 @@ export default function ContentPage({ user }) {
       </div>
       
       {view === 'subjects' && <SubjectBuilder onSelectSubject={handleSelectSubject} />}
-      {view === 'courses' && <CourseBuilder user={user} subjectId={selectedSubject?.id || 1} subjectName={selectedSubject?.name || 'Biologiya'} onSelectCourse={handleSelectCourse} />}
+      {view === 'courses' && (
+        <CourseBuilder
+          user={user}
+          subjectId={selectedSubject?.id || 1}
+          subjectName={selectedSubject?.name || 'Biologiya'}
+          onSelectCourse={handleSelectCourse}
+          onBack={isSuperAdmin ? handleBack : undefined}
+        />
+      )}
       {view === 'lessons' && <LessonBuilder courseId={selectedCourse?.id} courseName={selectedCourse?.title} onSelectLesson={handleSelectLesson} onBack={handleBack} />}
       {view === 'quiz' && <QuizBuilder lessonId={selectedLesson?.id} lessonName={selectedLesson?.title} courseName={selectedCourse?.title} onBack={handleBack} />}
     </div>

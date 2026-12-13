@@ -30,6 +30,7 @@ export function ThemeProvider({ children, initialTheme = 'dark' }) {
 
     root.setAttribute('data-theme', theme);
     body.setAttribute('data-theme', theme);
+    root.style.colorScheme = theme;
 
     if (theme === 'light') {
       root.classList.remove('dark');
