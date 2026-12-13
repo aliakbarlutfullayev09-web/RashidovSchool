@@ -287,7 +287,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       setTimeout(() => {
         const el = root.querySelector('[data-glass-highlight]')?.parentElement
         if (!active && el) selectedColor = getComputedStyle(el).color
-      }, 400)
+      }, 100)
     }
     let wasTraveling = false
     const start = () => {
@@ -402,8 +402,8 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
             dispersion: 0.12 * pc,
-            blurCenter: lerp(0.35, 4, frost),
-            blurEdge: lerp(2.2, 4, frost),
+            blurCenter: lerp(0.2, 0.35, frost),
+            blurEdge: lerp(1.2, 0.6, frost),
             frost,
           },
           cursorLight: true,
