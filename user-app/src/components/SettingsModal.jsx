@@ -9,19 +9,39 @@ import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import LiquidGlassSwitch from './LiquidGlassSwitch';
+import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
 
-// Set to false to instantly restore the classic iOS toggle switches
-const USE_LIQUID_GLASS_SWITCH = true;
+// Switch between: 'real' (liquidglass.onemorethink.dev WebGL2) | 'lite' (CSS/framer-motion) | 'classic' (original iOS)
+const SWITCH_STYLE = 'real';
 
-const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) =>
-  USE_LIQUID_GLASS_SWITCH ? (
-    <LiquidGlassSwitch
-      checked={checked}
-      onChange={onToggle}
-      isLight={isLight}
-      ariaLabel={ariaLabel}
-    />
-  ) : (
+const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) => {
+  if (SWITCH_STYLE === 'real') {
+    return (
+      <div className="shrink-0 overflow-visible" aria-label={ariaLabel}>
+        <RealLiquidGlassSwitch
+          checked={checked}
+          onChange={(next) => {
+            if (next !== checked) onToggle();
+          }}
+          label=""
+          theme={isLight ? 'light' : 'dark'}
+          color="#34C759"
+          size="md"
+        />
+      </div>
+    );
+  }
+  if (SWITCH_STYLE === 'lite') {
+    return (
+      <LiquidGlassSwitch
+        checked={checked}
+        onChange={onToggle}
+        isLight={isLight}
+        ariaLabel={ariaLabel}
+      />
+    );
+  }
+  return (
     <button
       type="button"
       onClick={onToggle}
@@ -35,6 +55,7 @@ const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel }) =>
       }`} />
     </button>
   );
+};
 
 // Authentic SVG Flag of Uzbekistan
 const UzbekFlag = ({ className = "w-6 h-4" }) => (
@@ -375,7 +396,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {t('ovoz_sarlavha')} & {t('vibratsiya_sarlavha')}
             </span>
 
-            <div className={`rounded-2xl border overflow-hidden divide-y ${
+            <div className={`rounded-2xl border overflow-visible divide-y ${
               isLight 
                 ? 'bg-white border-black/5 divide-black/5' 
                 : 'bg-[#1C1C1E] border-white/5 divide-white/5 shadow-md'
