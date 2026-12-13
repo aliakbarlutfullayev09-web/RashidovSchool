@@ -60,17 +60,17 @@ export default function TabBar({ activeTab, onTabChange }) {
                   backgroundColor: 'rgba(255, 255, 255, 0.72)',
                   backdropFilter: 'blur(28px) saturate(190%)',
                   WebkitBackdropFilter: 'blur(28px) saturate(190%)',
-                  border: '1px solid rgba(255, 255, 255, 0.9)',
+                  border: '0px solid transparent',
                   boxShadow:
-                    '0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
+                    'inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
                 }
               : {
                   backgroundColor: 'rgba(34, 36, 40, 0.74)',
                   backdropFilter: 'blur(28px) saturate(180%)',
                   WebkitBackdropFilter: 'blur(28px) saturate(180%)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
+                  border: '0px solid transparent',
                   boxShadow:
-                    '0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                    'inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
                 }
             : undefined
         }
