@@ -394,14 +394,21 @@ export const api = {
     }
   },
 
-  updateLessonMedia: async (lessonId, { thumbnail_url, duration }) => {
+  updateLessonMedia: async (lessonId, { title, thumbnail_url, duration }) => {
     const cleanThumb = thumbnail_url?.trim() || null;
     const cleanDuration = duration?.trim() || null;
+    const cleanTitle = typeof title === 'string' ? title.trim() : undefined;
     try {
-      await supabase.from('lessons').update({
+      const updatePayload = {
         thumbnail_url: cleanThumb,
-        duration: cleanDuration
-      }).eq('id', lessonId);
+        duration: cleanDuration,
+        ...(cleanTitle !== undefined && cleanTitle ? { title: cleanTitle } : {})
+      };
+      const { error } = await supabase.from('lessons').update(updatePayload).eq('id', lessonId);
+      if (error && cleanTitle !== undefined && cleanTitle) {
+        // Fallback if extra media columns don't exist in live table
+        await supabase.from('lessons').update({ title: cleanTitle }).eq('id', lessonId);
+      }
     } catch {}
     await api._mergeSiteMeta((meta) => {
       const lessonMeta = { ...(meta.lesson_meta || {}) };
@@ -413,7 +420,63 @@ export const api = {
       };
       return { ...meta, lesson_meta: lessonMeta };
     });
-    return { success: true, thumbnail_url: cleanThumb, duration: cleanDuration };
+    return { success: true, title: cleanTitle, thumbnail_url: cleanThumb, duration: cleanDuration };
+  },
+
+  updateCourseTitle: async (courseId, title) => {
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) return { success: false, error: 'Title is required' };
+    try {
+      const { error } = await supabase.from('courses').update({ title: cleanTitle }).eq('id', courseId);
+      if (error) {
+        console.error('updateCourseTitle error:', error);
+        alert("Kurs nomini yangilashda xatolik: " + error.message);
+        return { success: false, error: error.message };
+      }
+      return { success: true, title: cleanTitle };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  },
+
+  reorderCourses: async (orderedIds) => {
+    try {
+      const ids = Array.isArray(orderedIds) ? orderedIds : [];
+      const results = await Promise.all(
+        ids.map((id, idx) =>
+          supabase.from('courses').update({ order_index: idx }).eq('id', id)
+        )
+      );
+      const failed = results.find((r) => r?.error);
+      if (failed?.error) {
+        console.error('reorderCourses error:', failed.error);
+        alert("Kurslar tartibini saqlashda xatolik: " + failed.error.message);
+        return { success: false, error: failed.error.message };
+      }
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  },
+
+  reorderLessons: async (orderedIds) => {
+    try {
+      const ids = Array.isArray(orderedIds) ? orderedIds : [];
+      const results = await Promise.all(
+        ids.map((id, idx) =>
+          supabase.from('lessons').update({ order_index: idx }).eq('id', id)
+        )
+      );
+      const failed = results.find((r) => r?.error);
+      if (failed?.error) {
+        console.error('reorderLessons error:', failed.error);
+        alert("Darslar tartibini saqlashda xatolik: " + failed.error.message);
+        return { success: false, error: failed.error.message };
+      }
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
   },
 
   updateLessonTerms: async (lessonId, terms) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
-import { Plus, Trash2, FolderGit2, ChevronRight, ArrowLeft, Image as ImageIcon, X } from 'lucide-react';
+import { Plus, Trash2, FolderGit2, ChevronRight, ArrowLeft, Image as ImageIcon, X, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
 
 export default function CourseBuilder({ user, subjectId, subjectName, onSelectCourse, onBack }) {
   const [courses, setCourses] = useState([]);
@@ -13,6 +13,12 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
   const [editingCoursePhoto, setEditingCoursePhoto] = useState(null);
   const [editPhotoValue, setEditPhotoValue] = useState('');
   const [savingPhoto, setSavingPhoto] = useState(false);
+
+  // Modal state to rename existing course
+  const [renamingCourse, setRenamingCourse] = useState(null);
+  const [renameTitleValue, setRenameTitleValue] = useState('');
+  const [savingRename, setSavingRename] = useState(false);
+  const [reordering, setReordering] = useState(false);
 
   useEffect(() => {
     loadCourses();
@@ -49,6 +55,38 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
       );
       setEditingCoursePhoto(null);
       setEditPhotoValue('');
+    }
+  };
+
+  const handleSaveCourseTitle = async () => {
+    if (!renamingCourse || !renameTitleValue.trim()) return;
+    setSavingRename(true);
+    const res = await api.updateCourseTitle(renamingCourse.id, renameTitleValue.trim());
+    setSavingRename(false);
+    if (res?.success) {
+      setCourses(prev =>
+        prev.map(c => (c.id === renamingCourse.id ? { ...c, title: res.title } : c))
+      );
+      setRenamingCourse(null);
+      setRenameTitleValue('');
+    }
+  };
+
+  const handleMoveCourse = async (e, index, direction) => {
+    e.stopPropagation();
+    if (reordering) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= courses.length) return;
+    const prevCourses = courses;
+    const nextCourses = [...courses];
+    const [moved] = nextCourses.splice(index, 1);
+    nextCourses.splice(targetIndex, 0, moved);
+    setCourses(nextCourses.map((c, idx) => ({ ...c, order_index: idx })));
+    setReordering(true);
+    const res = await api.reorderCourses(nextCourses.map(c => c.id));
+    setReordering(false);
+    if (!res?.success) {
+      setCourses(prevCourses);
     }
   };
 
@@ -152,7 +190,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {courses.map(course => (
+          {courses.map((course, idx) => (
             <div 
               key={course.id} 
               onClick={() => onSelectCourse(course)}
@@ -167,13 +205,28 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-                <div className="absolute top-3 left-3">
+                <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-white bg-black/65 backdrop-blur-md px-2 py-1 rounded-full border border-white/10">
+                    #{idx + 1}
+                  </span>
                   <span className="text-xs font-bold text-blue-300 bg-black/65 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
                     {course.lessons_count || 0} ta dars
                   </span>
                 </div>
 
                 <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRenamingCourse(course);
+                      setRenameTitleValue(course.title || '');
+                    }}
+                    className="w-8 h-8 rounded-full bg-black/65 hover:bg-blue-600 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    title="Kurs nomini o'zgartirish"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -193,6 +246,28 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
                     title="Kursni o'chirish"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Reorder buttons */}
+                <div className="absolute bottom-2.5 right-3 flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0 || reordering}
+                    onClick={(e) => handleMoveCourse(e, idx, -1)}
+                    className="w-7 h-7 rounded-full bg-black/65 hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-black/65 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    title="Yuqoriga surish"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === courses.length - 1 || reordering}
+                    onClick={(e) => handleMoveCourse(e, idx, 1)}
+                    className="w-7 h-7 rounded-full bg-black/65 hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-black/65 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    title="Pastga surish"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -224,6 +299,51 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
           )}
         </div>
       </div>
+
+      {/* Rename Course Modal */}
+      {renamingCourse && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Kurs nomini o'zgartirish</h3>
+              <button
+                type="button"
+                onClick={() => setRenamingCourse(null)}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/70"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={renameTitleValue}
+              onChange={e => setRenameTitleValue(e.target.value)}
+              placeholder="Yangi kurs nomi"
+              className="input-field text-sm"
+              autoFocus
+            />
+
+            <div className="flex gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setRenamingCourse(null)}
+                className="flex-1 bg-[#2C2C2E] text-white py-3 rounded-2xl font-bold text-xs"
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                disabled={savingRename || !renameTitleValue.trim()}
+                onClick={handleSaveCourseTitle}
+                className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3 rounded-2xl font-bold text-xs"
+              >
+                {savingRename ? 'Saqlanmoqda...' : 'Saqlash'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Course Cover Photo Modal */}
       {editingCoursePhoto && (

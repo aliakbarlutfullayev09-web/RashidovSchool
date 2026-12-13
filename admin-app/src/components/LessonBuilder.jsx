@@ -4,7 +4,7 @@ import { formatDurationFromSeconds } from '../utils/mediaUtils';
 import VideoCheckpointStudio from './VideoCheckpointStudio';
 import { 
   Plus, Trash2, Video, Check,
-  Image as ImageIcon, ArrowLeft, X, BookOpen 
+  Image as ImageIcon, ArrowLeft, X, BookOpen, Pencil, ArrowUp, ArrowDown 
 } from 'lucide-react';
 
 export default function LessonBuilder({ courseId, courseName, onSelectLesson, onBack }) {
@@ -20,11 +20,13 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
   // Checkpoint Studio state
   const [editingCheckpointLesson, setEditingCheckpointLesson] = useState(null);
 
-  // Edit media/duration modal state for existing lessons
+  // Edit title/media/duration modal state for existing lessons
   const [editingMediaLesson, setEditingMediaLesson] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
   const [editThumb, setEditThumb] = useState('');
   const [editDuration, setEditDuration] = useState('');
   const [savingMedia, setSavingMedia] = useState(false);
+  const [reordering, setReordering] = useState(false);
 
   // Edit lesson glossary terms modal state
   const [editingTermsLesson, setEditingTermsLesson] = useState(null);
@@ -122,9 +124,10 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
   };
 
   const handleSaveLessonMedia = async () => {
-    if (!editingMediaLesson) return;
+    if (!editingMediaLesson || !editTitle.trim()) return;
     setSavingMedia(true);
     const res = await api.updateLessonMedia(editingMediaLesson.id, {
+      title: editTitle.trim(),
       thumbnail_url: editThumb.trim() || null,
       duration: editDuration.trim() || null
     });
@@ -133,11 +136,28 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
       setLessons(prev =>
         prev.map(l =>
           l.id === editingMediaLesson.id
-            ? { ...l, thumbnail_url: res.thumbnail_url, duration: res.duration }
+            ? { ...l, title: res.title || l.title, thumbnail_url: res.thumbnail_url, duration: res.duration }
             : l
         )
       );
       setEditingMediaLesson(null);
+    }
+  };
+
+  const handleMoveLesson = async (index, direction) => {
+    if (reordering) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= lessons.length) return;
+    const prevLessons = lessons;
+    const nextLessons = [...lessons];
+    const [moved] = nextLessons.splice(index, 1);
+    nextLessons.splice(targetIndex, 0, moved);
+    setLessons(nextLessons.map((l, idx) => ({ ...l, order_index: idx })));
+    setReordering(true);
+    const res = await api.reorderLessons(nextLessons.map(l => l.id));
+    setReordering(false);
+    if (!res?.success) {
+      setLessons(prevLessons);
     }
   };
 
@@ -367,15 +387,37 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
 
                 {/* Details */}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md">
-                      #{idx + 1}
-                    </span>
-                    {lesson.is_free && (
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        Bepul
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md">
+                        #{idx + 1}
                       </span>
-                    )}
+                      {lesson.is_free && (
+                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                          Bepul
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0 || reordering}
+                        onClick={() => handleMoveLesson(idx, -1)}
+                        className="w-7 h-7 rounded-lg bg-[#2C2C2E] hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-[#2C2C2E] border border-white/10 text-white flex items-center justify-center transition-colors"
+                        title="Yuqoriga surish"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === lessons.length - 1 || reordering}
+                        onClick={() => handleMoveLesson(idx, 1)}
+                        className="w-7 h-7 rounded-lg bg-[#2C2C2E] hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-[#2C2C2E] border border-white/10 text-white flex items-center justify-center transition-colors"
+                        title="Pastga surish"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <h4 className="font-bold text-white text-sm truncate leading-snug">
                     {lesson.title}
@@ -393,13 +435,14 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                     type="button"
                     onClick={() => {
                       setEditingMediaLesson(lesson);
+                      setEditTitle(lesson.title || '');
                       setEditThumb(lesson.thumbnail_url || '');
                       setEditDuration(lesson.duration || '');
                     }}
                     className="bg-[#2C2C2E] hover:bg-white/10 border border-white/5 text-xs font-semibold py-1.5 px-3 rounded-xl transition-all flex items-center gap-1.5"
                   >
-                    <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Rasm</span>
+                    <Pencil className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Tahrirlash</span>
                   </button>
 
                   <button 
@@ -482,13 +525,31 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
             </div>
 
             <div className="space-y-3">
-              <input
-                type="url"
-                value={editThumb.startsWith('data:') ? '' : editThumb}
-                onChange={e => setEditThumb(e.target.value)}
-                placeholder="Rasm havolasi (https://...)"
-                className="input-field text-xs"
-              />
+              <div>
+                <label className="block text-[11px] font-semibold text-[#8E8E93] mb-1">
+                  Dars nomi
+                </label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={e => setEditTitle(e.target.value)}
+                  placeholder="Dars nomi"
+                  className="input-field text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#8E8E93] mb-1">
+                  Muqova rasmi havolasi
+                </label>
+                <input
+                  type="url"
+                  value={editThumb.startsWith('data:') ? '' : editThumb}
+                  onChange={e => setEditThumb(e.target.value)}
+                  placeholder="Rasm havolasi (https://...)"
+                  className="input-field text-xs"
+                />
+              </div>
 
               <div>
                 <label className="block text-[11px] font-semibold text-[#8E8E93] mb-1">
