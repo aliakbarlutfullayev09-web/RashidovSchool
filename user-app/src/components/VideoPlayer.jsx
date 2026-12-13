@@ -12,26 +12,7 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
-import { GlassCard } from './liquid-glass/glass-card';
 import { getWatchProgress, saveWatchProgress, incrementViewCount, saveLessonQuizProgress } from '../api/supabase';
-
-const TERM_CARD_OPTICS = {
-  tintColor: '#081126',
-  tint: 0.26,
-  borderColor: '#ffffff',
-  borderAlpha: 0.34,
-  outlineColor: '#000000',
-  outlineAlpha: 0.22,
-  light: 0.35,
-  dark: {
-    tintColor: '#081126',
-    tint: 0.26,
-    borderColor: '#ffffff',
-    borderAlpha: 0.34,
-    outlineColor: '#000000',
-    outlineAlpha: 0.22,
-  },
-};
 
 function parseTermTimestamp(term) {
   const raw = term?.timestamp ?? term?.time_sec ?? term?.seconds;
@@ -1088,13 +1069,6 @@ export default function VideoPlayer({
                     ? 'max(calc(var(--safe-area-top, 0px) + 64px), 68px)'
                     : 'max(calc(var(--safe-area-top, 0px) + 66px), 112px)')
                 : 'max(calc(var(--safe-area-top, 0px) + 84px), 110px)',
-              ...(liquidGlass
-                ? {
-                    borderRadius: 16,
-                    backdropFilter: 'blur(20px) saturate(180%)',
-                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                  }
-                : null),
             }}
             className={`absolute z-30 ${
               isOverlayLayout
@@ -1103,11 +1077,16 @@ export default function VideoPlayer({
             } cursor-pointer select-none`}
           >
             {liquidGlass ? (
-              <GlassCard
-                tint={0.26}
-                blur={0}
-                optics={TERM_CARD_OPTICS}
-                className="relative isolate max-h-[34vh] overflow-y-auto no-scrollbar rounded-2xl p-3 sm:p-3.5 text-white"
+              <div
+                className="relative max-h-[34vh] overflow-y-auto no-scrollbar rounded-2xl p-3 sm:p-3.5 text-white"
+                style={{
+                  background:
+                    'linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(16, 30, 62, 0.36) 45%, rgba(8, 17, 38, 0.46) 100%)',
+                  backdropFilter: 'blur(22px) saturate(190%)',
+                  WebkitBackdropFilter: 'blur(22px) saturate(190%)',
+                  boxShadow:
+                    'inset 0 0 0 0.95px rgba(255, 255, 255, 0.28), inset 0 1px 0 0 rgba(255, 255, 255, 0.4), 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 16.5px 36px rgba(0, 0, 0, 0.3), 0 26.4px 55.9px rgba(0, 0, 0, 0.22)',
+                }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
@@ -1146,7 +1125,7 @@ export default function VideoPlayer({
                     )}
                   </p>
                 )}
-              </GlassCard>
+              </div>
             ) : (
               <div className="max-h-[34vh] overflow-y-auto no-scrollbar bg-[#081126]/94 backdrop-blur-xl border-[1.5px] border-[#1E3A8A] rounded-2xl p-3 sm:p-3.5 shadow-[0_12px_36px_rgba(2,8,28,0.8)]">
                 <div className="flex items-start justify-between gap-2">
