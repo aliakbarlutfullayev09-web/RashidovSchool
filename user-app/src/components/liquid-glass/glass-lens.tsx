@@ -287,7 +287,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
       setTimeout(() => {
         const el = root.querySelector('[data-glass-highlight]')?.parentElement
         if (!active && el) selectedColor = getComputedStyle(el).color
-      }, 100)
+      }, 400)
     }
     let wasTraveling = false
     const start = () => {
@@ -340,7 +340,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
         const moving = a || b || c || d || e || f || g
         // The lens has landed, and stays for as long as its light does: handed back to the flat
         // highlight sooner, the rest of the light would go out in one frame.
-        if ((!moving && !pressed && !apart && !engine.lit(view)) || (!traveling && !pressed && !apart && !leaving && Math.hypot(mx.x - goal.x, my.x - goal.y) < 3)) stop()
+        if (!moving && !pressed && !apart && !engine.lit(view)) stop()
         return moving
       },
       lens: () => {
@@ -402,9 +402,9 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
             dispersion: 0.12 * pc,
-            blurCenter: lerp(0.2, 0.35, frost),
-            blurEdge: lerp(1.2, 0.6, frost),
-            frost: 0,
+            blurCenter: lerp(0.35, 4, frost),
+            blurEdge: lerp(2.2, 4, frost),
+            frost,
           },
           cursorLight: true,
           pointerLight: true,
