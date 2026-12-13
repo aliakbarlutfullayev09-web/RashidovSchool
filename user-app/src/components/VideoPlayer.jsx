@@ -11,7 +11,26 @@ import { formatTime } from '../utils/formatters';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
+import { GlassCard } from './liquid-glass/glass-card';
 import { getWatchProgress, saveWatchProgress, incrementViewCount, saveLessonQuizProgress } from '../api/supabase';
+
+const TERM_CARD_OPTICS = {
+  tintColor: '#081126',
+  tint: 0.72,
+  borderColor: '#3B82F6',
+  borderAlpha: 0.5,
+  outlineColor: '#02081C',
+  outlineAlpha: 0.35,
+  dark: {
+    tintColor: '#081126',
+    tint: 0.72,
+    borderColor: '#3B82F6',
+    borderAlpha: 0.5,
+    outlineColor: '#02081C',
+    outlineAlpha: 0.35,
+  },
+};
 
 function parseTermTimestamp(term) {
   const raw = term?.timestamp ?? term?.time_sec ?? term?.seconds;
@@ -36,6 +55,7 @@ export default function VideoPlayer({
   const { impactLight, impactMedium, notificationSuccess } = useHaptic();
   const isDesktop = useIsDesktop();
   const { lang } = useLanguage();
+  const { liquidGlass } = useTheme();
 
   // Orientation & viewport state
   const [viewportInfo, setViewportInfo] = useState(() => {
@@ -1072,44 +1092,94 @@ export default function VideoPlayer({
               isOverlayLayout
                 ? 'right-3 sm:right-4 w-[min(310px,calc(100%-24px))]'
                 : 'left-3 right-3 sm:left-auto sm:right-4 sm:w-[min(360px,calc(100%-32px))]'
-            } max-h-[34vh] overflow-y-auto no-scrollbar bg-[#081126]/94 backdrop-blur-xl border-[1.5px] border-[#1E3A8A] rounded-2xl p-3 sm:p-3.5 shadow-[0_12px_36px_rgba(2,8,28,0.8)] cursor-pointer select-none`}
+            } cursor-pointer select-none`}
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
-                <span>{typedTermTitle}</span>
-                {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
-                  <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+            {liquidGlass ? (
+              <GlassCard
+                tint={0.72}
+                blur={6}
+                live
+                optics={TERM_CARD_OPTICS}
+                className="relative isolate max-h-[34vh] overflow-y-auto no-scrollbar rounded-2xl p-3 sm:p-3.5 border border-[#3B82F6]/30 backdrop-blur-md text-white"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
+                    <span>{typedTermTitle}</span>
+                    {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
+                      <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-close-term-popup="true"
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      impactLight();
+                      setActiveTermPopup(null);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      impactLight();
+                      setActiveTermPopup(null);
+                    }}
+                    className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-[#172D61]/85 hover:bg-[#1E3A8A] border border-[#3B82F6]/35 flex items-center justify-center text-blue-100 hover:text-white transition-colors shrink-0 cursor-pointer"
+                    aria-label="Close term"
+                  >
+                    <X className="w-3.5 h-3.5 pointer-events-none" />
+                  </button>
+                </div>
+
+                {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
+                  <p className="mt-1.5 text-[11px] sm:text-xs text-blue-100/85 leading-relaxed">
+                    <span>{typedTermDef}</span>
+                    {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
+                      <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                    )}
+                  </p>
+                )}
+              </GlassCard>
+            ) : (
+              <div className="max-h-[34vh] overflow-y-auto no-scrollbar bg-[#081126]/94 backdrop-blur-xl border-[1.5px] border-[#1E3A8A] rounded-2xl p-3 sm:p-3.5 shadow-[0_12px_36px_rgba(2,8,28,0.8)]">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
+                    <span>{typedTermTitle}</span>
+                    {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
+                      <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-close-term-popup="true"
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onTouchEnd={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      impactLight();
+                      setActiveTermPopup(null);
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      impactLight();
+                      setActiveTermPopup(null);
+                    }}
+                    className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-[#172D61]/85 hover:bg-[#1E3A8A] border border-[#3B82F6]/35 flex items-center justify-center text-blue-100 hover:text-white transition-colors shrink-0 cursor-pointer"
+                    aria-label="Close term"
+                  >
+                    <X className="w-3.5 h-3.5 pointer-events-none" />
+                  </button>
+                </div>
+
+                {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
+                  <p className="mt-1.5 text-[11px] sm:text-xs text-blue-100/80 leading-relaxed">
+                    <span>{typedTermDef}</span>
+                    {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
+                      <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                    )}
+                  </p>
                 )}
               </div>
-              <button
-                type="button"
-                data-close-term-popup="true"
-                onTouchStart={(e) => e.stopPropagation()}
-                onTouchEnd={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  impactLight();
-                  setActiveTermPopup(null);
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  impactLight();
-                  setActiveTermPopup(null);
-                }}
-                className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-[#172D61]/85 hover:bg-[#1E3A8A] border border-[#3B82F6]/35 flex items-center justify-center text-blue-100 hover:text-white transition-colors shrink-0 cursor-pointer"
-                aria-label="Close term"
-              >
-                <X className="w-3.5 h-3.5 pointer-events-none" />
-              </button>
-            </div>
-
-            {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
-              <p className="mt-1.5 text-[11px] sm:text-xs text-blue-100/80 leading-relaxed">
-                <span>{typedTermDef}</span>
-                {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
-                  <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
-                )}
-              </p>
             )}
           </motion.div>
         )}
