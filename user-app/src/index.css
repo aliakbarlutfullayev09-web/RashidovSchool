@@ -598,8 +598,8 @@ body[data-theme="dark"] .skeleton-shimmer::after {
    LIGHT THEME OVERRIDES (User selectable)
    Default is Dark OLED. When theme is light:
    ═══════════════════════════════════════════ */
-[data-theme="light"],
-[data-theme="light"] body {
+html[data-theme="light"],
+body[data-theme="light"] {
   background: #F2F2F7 !important;
   color: #1C1C1E;
 }
