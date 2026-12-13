@@ -1120,7 +1120,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       <div className={`w-full min-h-screen p-4 sm:px-6 pb-28 max-w-lg sm:max-w-3xl desktop:max-w-5xl mx-auto space-y-5 select-none ${
         isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
       }`}>
-        <ConfettiBurst key={confettiKey} active={examFinished} />
+        <ConfettiBurst key={confettiKey} active={examFinished && serverResult !== null && !serverResult?.error} />
 
         {/* Results Card */}
         <div className={`border rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-lg ${
@@ -1154,48 +1154,64 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
           <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-2 max-w-2xl mx-auto">
             <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
-              <span className={`text-[10px] block ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+              <span className={`text-[10px] block mb-1 ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                 {lang === 'ru' ? 'Верно:' : "To'g'ri:"}
               </span>
-              <span className={`font-bold text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                {serverResult === null ? '...' : correctCount} / {activeQuestions.length}
-              </span>
+              {serverResult === null ? (
+                <div className="skeleton-shimmer h-6 w-14 mx-auto rounded-lg" aria-label="loading" />
+              ) : (
+                <span className={`font-bold text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                  {correctCount} / {activeQuestions.length}
+                </span>
+              )}
             </div>
             <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
-              <span className={`text-[10px] block ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+              <span className={`text-[10px] block mb-1 ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                 {lang === 'ru' ? 'Набрано баллов:' : "To'plangan ball:"}
               </span>
-              <span className={`font-bold text-lg ${isLight ? 'text-blue-600' : 'text-blue-400'}`}>
-                {serverResult === null ? '...' : totalScore} / {serverResult?.maxScore ?? examMaxScore}
-              </span>
+              {serverResult === null ? (
+                <div className="skeleton-shimmer h-6 w-16 mx-auto rounded-lg" aria-label="loading" />
+              ) : (
+                <span className={`font-bold text-lg ${isLight ? 'text-blue-600' : 'text-blue-400'}`}>
+                  {totalScore} / {serverResult?.maxScore ?? examMaxScore}
+                </span>
+              )}
             </div>
             <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
-              <span className={`text-[10px] block ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+              <span className={`text-[10px] block mb-1 ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                 {selectedMode === 'dtm'
                   ? (lang === 'ru' ? 'Максимум:' : 'Maksimal:')
                   : (lang === 'ru' ? 'Сертификат:' : 'Sertifikat:')}
               </span>
-              <span className={`font-bold text-lg ${isLight ? 'text-amber-600' : 'text-amber-400'}`}>
-                {selectedMode === 'dtm' ? examMaxScore : (certGrade || '—')}
-              </span>
+              {serverResult === null && selectedMode !== 'dtm' ? (
+                <div className="skeleton-shimmer h-6 w-10 mx-auto rounded-lg" aria-label="loading" />
+              ) : (
+                <span className={`font-bold text-lg ${isLight ? 'text-amber-600' : 'text-amber-400'}`}>
+                  {selectedMode === 'dtm' ? examMaxScore : (certGrade || '—')}
+                </span>
+              )}
             </div>
           </div>
 
           {selectedMode !== 'dtm' && (
-            <div className={`bg-blue-500/10 border border-blue-500/20 p-3 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 max-w-xl mx-auto ${
-              isLight ? 'text-blue-700' : 'text-blue-400'
-            }`}>
-              <Award className="w-4 h-4" />
-              <span>
-                {certGrade
-                  ? (lang === 'ru'
-                      ? `Уровень сертификата: ${certGrade} (${totalScore} / ${examMaxScore})`
-                      : `Sertifikat darajasi: ${certGrade} (${totalScore} / ${examMaxScore})`)
-                  : (lang === 'ru'
-                      ? `Ниже 46 баллов — сертификат не выдаётся (${totalScore} / ${examMaxScore})`
-                      : `46 balldan past — sertifikat berilmaydi (${totalScore} / ${examMaxScore})`)}
-              </span>
-            </div>
+            serverResult === null ? (
+              <div className="skeleton-shimmer h-10 w-full max-w-xl mx-auto rounded-2xl" aria-label="loading" />
+            ) : (
+              <div className={`bg-blue-500/10 border border-blue-500/20 p-3 rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 max-w-xl mx-auto ${
+                isLight ? 'text-blue-700' : 'text-blue-400'
+              }`}>
+                <Award className="w-4 h-4" />
+                <span>
+                  {certGrade
+                    ? (lang === 'ru'
+                        ? `Уровень сертификата: ${certGrade} (${totalScore} / ${examMaxScore})`
+                        : `Sertifikat darajasi: ${certGrade} (${totalScore} / ${examMaxScore})`)
+                    : (lang === 'ru'
+                        ? `Ниже 46 баллов — сертификат не выдаётся (${totalScore} / ${examMaxScore})`
+                        : `46 balldan past — sertifikat berilmaydi (${totalScore} / ${examMaxScore})`)}
+                </span>
+              </div>
+            )
           )}
 
           <div className="pt-2 max-w-xl mx-auto">

@@ -464,6 +464,15 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
             ? crypto.randomUUID()
             : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`);
 
+        // Immediately switch to results view with shimmering skeleton while grading on server
+        setLessonQuiz({
+          ...lessonQuiz,
+          attemptId,
+          answers: newAnswers,
+          finished: true,
+          isGrading: true,
+        });
+
         let gradedQuestions = lessonQuiz.questions;
         let correctCount = 0;
         let pct = 0;
@@ -490,6 +499,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
           questions: gradedQuestions,
           answers: newAnswers,
           finished: true,
+          isGrading: false,
           correctCount,
           stars,
           pct,
@@ -505,6 +515,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     };
 
     if (lessonQuiz.finished) {
+      const isGrading = Boolean(lessonQuiz.isGrading);
       const totalQ = lessonQuiz.questions.length || 1;
       const cCount = lessonQuiz.correctCount ?? 0;
       const pct = lessonQuiz.pct ?? Math.round((cCount / totalQ) * 100);
@@ -516,7 +527,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
             isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
           }`}
         >
-          <ConfettiBurst active={true} duration={6500} />
+          <ConfettiBurst active={!isGrading} duration={6500} />
 
           <div
             className="w-full max-w-lg sm:max-w-3xl desktop:max-w-5xl mx-auto px-4 sm:px-6 space-y-5"
@@ -545,30 +556,44 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                 <p className={`text-xs ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                   {lessonQuiz.lesson?.title}
                 </p>
+                {isGrading && (
+                  <p className="text-xs text-[#007AFF] font-semibold mt-2">
+                    {lang === 'ru' ? 'Проверяем ответы на сервере...' : 'Javoblar serverda tekshirilmoqda...'}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2 max-w-md mx-auto">
                 <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
-                  <span className={`text-[10px] block ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+                  <span className={`text-[10px] block mb-1 ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                     {lang === 'ru' ? 'Верно:' : "To'g'ri:"}
                   </span>
-                  <span className={`font-bold text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
-                    {cCount} / {totalQ}
-                  </span>
+                  {isGrading ? (
+                    <div className="skeleton-shimmer h-6 w-14 mx-auto rounded-lg" aria-label="loading" />
+                  ) : (
+                    <span className={`font-bold text-lg ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`}>
+                      {cCount} / {totalQ}
+                    </span>
+                  )}
                 </div>
                 <div className={`p-3 sm:p-4 rounded-2xl ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
-                  <span className={`text-[10px] block ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+                  <span className={`text-[10px] block mb-1 ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
                     {lang === 'ru' ? 'Результат:' : 'Natija:'}
                   </span>
-                  <span className={`font-bold text-lg ${isLight ? 'text-blue-600' : 'text-blue-400'}`}>
-                    {pct}%
-                  </span>
+                  {isGrading ? (
+                    <div className="skeleton-shimmer h-6 w-14 mx-auto rounded-lg" aria-label="loading" />
+                  ) : (
+                    <span className={`font-bold text-lg ${isLight ? 'text-blue-600' : 'text-blue-400'}`}>
+                      {pct}%
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="pt-2 max-w-xl mx-auto space-y-2.5">
                 <button
                   type="button"
+                  disabled={isGrading}
                   onClick={() =>
                     setLessonQuiz({
                       lesson: lessonQuiz.lesson,
@@ -576,9 +601,10 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                       currentQ: 0,
                       answers: {},
                       finished: false,
+                      isGrading: false,
                     })
                   }
-                  className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                  className="w-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-white font-bold py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>{lang === 'ru' ? 'Пройти заново' : 'Qayta topshirish'}</span>
@@ -602,12 +628,22 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
             </div>
 
             {/* Detailed Mistake Breakdown */}
-            <ExamMistakeReview
-              questions={lessonQuiz.questions}
-              userAnswers={lessonQuiz.answers}
-              isLight={isLight}
-              lang={lang}
-            />
+            {isGrading ? (
+              <div className={`border rounded-3xl p-5 space-y-3 ${
+                isLight ? 'bg-white border-black/[0.06]' : 'bg-[#1C1C1E] border-white/[0.08]'
+              }`}>
+                <div className="skeleton-shimmer h-5 w-40 rounded-lg" />
+                <div className="skeleton-shimmer h-14 w-full rounded-2xl" />
+                <div className="skeleton-shimmer h-14 w-full rounded-2xl" />
+              </div>
+            ) : (
+              <ExamMistakeReview
+                questions={lessonQuiz.questions}
+                userAnswers={lessonQuiz.answers}
+                isLight={isLight}
+                lang={lang}
+              />
+            )}
           </div>
         </div>
       );
