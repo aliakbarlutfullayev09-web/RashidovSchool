@@ -351,6 +351,8 @@ void main() {
 
   // Outside the lens the backdrop under its shadow, inside it the glass, and the foreground over both
   col = ( fg + ( mix( vec4( ( base.xyz * vec3( keep ) ), ( base.w + ( ( 1.0 - base.w ) * ( 1.0 - keep ) ) ) ), vec4( clamp( glass, vec3( 0.0 ), vec3( 1.0 ) ), 1.0 ), mask ) * vec4( ( 1.0 - fg.w ) ) ) );
+  // Eliminate faint grey residual alpha/shadow bleed on white backgrounds in iOS WKWebView
+  if ( col.w < 0.02 ) col = vec4( 0.0 );
   outColor = max( vec4( col.xyz, col.w ), 0.0 );
 }
 `
