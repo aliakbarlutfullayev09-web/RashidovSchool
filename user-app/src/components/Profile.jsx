@@ -146,7 +146,7 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
             type="text" 
             value={classGroup}
             onChange={(e) => setClassGroup(e.target.value)}
-            placeholder="11-A"
+            placeholder={lang === 'ru' ? 'Введите свой класс' : 'Sinfingizni kiriting'}
             className={`w-full border rounded-2xl p-3.5 outline-none focus:border-[#007AFF] text-sm ${
               isLight ? 'bg-[#F2F2F7] border-black/10 text-[#1C1C1E]' : 'bg-[#2C2C2E] border-white/5 text-white'
             }`}

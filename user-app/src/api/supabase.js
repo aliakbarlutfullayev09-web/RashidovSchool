@@ -104,7 +104,7 @@ export async function syncUserSession(rawUser) {
     balance: 0,
     debt: 0,
     streak_days: 1,
-    class_group: '11-A',
+    class_group: '',
     language: 'uz',
     role: 'student'
   };

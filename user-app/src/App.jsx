@@ -365,7 +365,7 @@ function MainApp() {
 
 export default function App() {
   return (
-    <ThemeProvider initialTheme="dark">
+    <ThemeProvider initialTheme="light">
       <LanguageProvider initialLang="uz">
         <MainApp />
       </LanguageProvider>

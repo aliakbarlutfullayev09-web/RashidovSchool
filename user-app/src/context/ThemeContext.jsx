@@ -2,13 +2,13 @@ import React, { createContext, useContext, useState, useEffect, useMemo } from '
 
 const ThemeContext = createContext();
 
-export function ThemeProvider({ children, initialTheme = 'dark' }) {
+export function ThemeProvider({ children, initialTheme = 'light' }) {
   const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem('rb_theme') || initialTheme || 'dark';
+    return localStorage.getItem('rb_theme') || initialTheme || 'light';
   });
 
   const [systemIsDark, setSystemIsDark] = useState(() => {
-    if (typeof window === 'undefined') return true;
+    if (typeof window === 'undefined') return false;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 

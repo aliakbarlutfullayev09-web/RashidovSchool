@@ -199,13 +199,22 @@ export function useTelegram() {
         setUser(tg.initDataUnsafe.user);
       }
 
-      // OLED Dark Header & Background seamlessly matching app
+      // Match Telegram Header & Background color to active/default theme (default: light)
       if (tg.isVersionAtLeast && tg.isVersionAtLeast('6.1')) {
+        let initialBg = '#F2F2F7';
+        try {
+          const savedTheme = localStorage.getItem('rb_theme');
+          if (savedTheme === 'dark') {
+            initialBg = '#000000';
+          } else if (savedTheme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+            initialBg = '#000000';
+          }
+        } catch {}
         if (typeof tg.setHeaderColor === 'function') {
-          tg.setHeaderColor('#000000');
+          tg.setHeaderColor(initialBg);
         }
         if (typeof tg.setBackgroundColor === 'function') {
-          tg.setBackgroundColor('#000000');
+          tg.setBackgroundColor(initialBg);
         }
       }
 

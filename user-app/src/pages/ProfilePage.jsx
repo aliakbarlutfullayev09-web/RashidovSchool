@@ -188,7 +188,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   }, [isSupportOpen, isSettingsOpen, isEditProfileOpen, isTopUpOpen, onRegisterBackAction]);
 
   const fullName = user?.full_name || 'Aliakbar Lutfullayev';
-  const classGroup = user?.class_group || '11-A';
+  const classGroup = user?.class_group?.trim() || (lang === 'ru' ? 'Введите свой класс' : 'Sinfingizni kiriting');
   const balance = user?.balance || 0;
   const streak = user?.streak_days || 0;
   const firstLetter = (fullName.trim().charAt(0) || 'A').toUpperCase();
