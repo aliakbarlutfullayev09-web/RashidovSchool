@@ -319,7 +319,7 @@ export default function VideoPlayer({
       if (observer) observer.disconnect();
       window.removeEventListener('resize', updateShift);
     };
-  }, [isOverlayLayout, isGlossaryOpen, activeTermPopup, activeCheckpoint, isEnded, typedTermTitle, typedTermDef]);
+  }, [isOverlayLayout, isGlossaryOpen, activeTermPopup, activeCheckpoint, isEnded]);
 
   useEffect(() => {
     return () => {
@@ -534,6 +534,9 @@ export default function VideoPlayer({
     if (!videoRef.current || isScrubbingRef.current) return;
     const time = videoRef.current.currentTime;
     setCurrentTime(time);
+    if (!videoRef.current.paused && videoRef.current.readyState >= 3) {
+      setIsBuffering(false);
+    }
 
     const now = Date.now();
     const wallElapsed = (now - lastPlaybackWallClockRef.current) / 1000;
@@ -901,7 +904,7 @@ export default function VideoPlayer({
 
       {/* ── VIDEO CONTAINER (CENTERED IN PORTRAIT WHEN GLOSSARY CLOSED, SMOOTHLY MOVES UP WHEN OPEN) ── */}
       <div 
-        className={`relative w-full overflow-hidden touch-none video-wrapper flex items-center justify-center shrink-0 transition-[height,margin-top,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative w-full overflow-hidden touch-none video-wrapper flex items-center justify-center shrink-0 transition-[height,margin-top,padding-top,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isOverlayLayout
             ? 'h-full flex-1 bg-[#000000]'
             : isGlossaryOpen
@@ -919,9 +922,9 @@ export default function VideoPlayer({
             : isTablet
               ? 'max(calc(var(--safe-area-top, 0px) + 56px), 76px)'
               : 'max(calc(var(--safe-area-top, 0px) + 84px), 108px)',
-          transform: (!isOverlayLayout && !isGlossaryOpen && portraitPopupShift > 0)
-            ? `translate3d(0, ${portraitPopupShift}px, 0)`
-            : 'translate3d(0, 0, 0)'
+          paddingTop: (!isOverlayLayout && !isGlossaryOpen && portraitPopupShift > 0)
+            ? `${portraitPopupShift * 2}px`
+            : '0px'
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -934,10 +937,14 @@ export default function VideoPlayer({
         <video
           ref={videoRef}
           src={videoUrl || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
-          className="w-full h-full object-contain transition-transform duration-75 select-none pointer-events-auto"
+          className={`w-full h-full object-contain select-none pointer-events-auto ${
+            zoomScale > 1.01 ? 'transition-transform duration-75' : ''
+          }`}
           style={{
-            transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
-            transformOrigin: 'center center',
+            transform: zoomScale > 1.01
+              ? `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`
+              : undefined,
+            transformOrigin: zoomScale > 1.01 ? 'center center' : undefined,
             maxHeight: '100%'
           }}
           playsInline
@@ -956,9 +963,15 @@ export default function VideoPlayer({
             }
           }}
           onEnded={handleEnded}
+          onPause={() => setIsBuffering(false)}
           onWaiting={() => setIsBuffering(true)}
           onPlaying={() => setIsBuffering(false)}
-          onError={() => setHasError(true)}
+          onCanPlay={() => setIsBuffering(false)}
+          onCanPlayThrough={() => setIsBuffering(false)}
+          onError={() => {
+            setIsBuffering(false);
+            setHasError(true);
+          }}
           onSeeking={() => {
             isSeekingRef.current = true;
             const time = videoRef.current?.currentTime || 0;
