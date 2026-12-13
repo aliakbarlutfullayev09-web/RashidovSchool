@@ -79,9 +79,14 @@ export default function VideoPlayer({
 
   // Live top-right typewriter Termin popup state
   const [activeTermPopup, setActiveTermPopup] = useState(null);
+  const [activeTermKey, setActiveTermKey] = useState(null);
   const [typedTermTitle, setTypedTermTitle] = useState('');
   const [typedTermDef, setTypedTermDef] = useState('');
   const [isTypingTerm, setIsTypingTerm] = useState(false);
+  const [portraitPopupShift, setPortraitPopupShift] = useState(0);
+  const termPopupRef = useRef(null);
+  const portraitTermRefs = useRef(new Map());
+  const activeTermHighlightTimerRef = useRef(null);
 
   // Error / Loading state
   const [hasError, setHasError] = useState(false);
@@ -259,6 +264,68 @@ export default function VideoPlayer({
       if (hideTimer) clearTimeout(hideTimer);
     };
   }, [activeTermPopup]);
+
+  // Clear floating popup when opening the terms menu (the active term will highlight inside the list instead)
+  useEffect(() => {
+    if (isGlossaryOpen && activeTermPopup) {
+      setActiveTermKey(activeTermPopup._key);
+      setActiveTermPopup(null);
+    }
+  }, [isGlossaryOpen, activeTermPopup]);
+
+  // Auto-scroll portrait glossary list to the currently triggered term
+  useEffect(() => {
+    if (isOverlayLayout || !isGlossaryOpen || !activeTermKey) return;
+    const el = portraitTermRefs.current.get(activeTermKey);
+    if (el && typeof el.scrollIntoView === 'function') {
+      const timer = setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [isOverlayLayout, isGlossaryOpen, activeTermKey]);
+
+  // In portrait mode (when terms menu is closed), gently nudge the centered video down
+  // only if a long term popup grows close enough to overlap its top edge.
+  useEffect(() => {
+    if (isOverlayLayout || isGlossaryOpen || !activeTermPopup || activeCheckpoint || isEnded) {
+      setPortraitPopupShift(0);
+      return;
+    }
+
+    const updateShift = () => {
+      const popupEl = termPopupRef.current;
+      if (!popupEl || typeof window === 'undefined') {
+        setPortraitPopupShift(0);
+        return;
+      }
+      const rect = popupEl.getBoundingClientRect();
+      const videoHeight = window.innerWidth * (9 / 16);
+      const naturalVideoTop = Math.max(0, (window.innerHeight - videoHeight) / 2);
+      const overlap = rect.bottom + 12 - naturalVideoTop;
+      setPortraitPopupShift(overlap > 0 ? Math.min(overlap, 200) : 0);
+    };
+
+    updateShift();
+    const popupEl = termPopupRef.current;
+    let observer = null;
+    if (typeof ResizeObserver !== 'undefined' && popupEl) {
+      observer = new ResizeObserver(updateShift);
+      observer.observe(popupEl);
+    }
+    window.addEventListener('resize', updateShift);
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', updateShift);
+    };
+  }, [isOverlayLayout, isGlossaryOpen, activeTermPopup, activeCheckpoint, isEnded, typedTermTitle, typedTermDef]);
+
+  useEffect(() => {
+    return () => {
+      if (activeTermHighlightTimerRef.current) clearTimeout(activeTermHighlightTimerRef.current);
+    };
+  }, []);
 
   // Auto-hide controls timer
   const resetControlsTimeout = useCallback(() => {
@@ -501,7 +568,18 @@ export default function VideoPlayer({
           !triggeredTermsRef.current.has(term._key)
         ) {
           triggeredTermsRef.current.add(term._key);
-          setActiveTermPopup(term);
+          setActiveTermKey(term._key);
+          if (activeTermHighlightTimerRef.current) {
+            clearTimeout(activeTermHighlightTimerRef.current);
+          }
+          if (isGlossaryOpen) {
+            // Keep video unobstructed when terms menu is open; highlight & scroll in the list instead
+            activeTermHighlightTimerRef.current = setTimeout(() => {
+              setActiveTermKey((curr) => (curr === term._key ? null : curr));
+            }, 6500);
+          } else {
+            setActiveTermPopup(term);
+          }
           break;
         }
       }
@@ -771,9 +849,9 @@ export default function VideoPlayer({
         style={{
           top: isOverlayLayout
             ? (isDesktop
-                ? 'max(calc(var(--safe-area-top, 0px) + 20px), 24px)'
-                : 'max(calc(var(--safe-area-top, 0px) + 24px), 84px)')
-            : 'max(calc(var(--safe-area-top, 0px) + 58px), 86px)'
+                ? 'max(calc(var(--safe-area-top, 0px) + 16px), 20px)'
+                : 'max(calc(var(--safe-area-top, 0px) + 18px), 64px)')
+            : 'max(calc(var(--safe-area-top, 0px) + 38px), 62px)'
         }}
       >
         <button
@@ -821,21 +899,29 @@ export default function VideoPlayer({
         </div>
       )}
 
-      {/* ── VIDEO CONTAINER (CENTERED IN PORTRAIT WHEN GLOSSARY CLOSED, TOP WHEN OPEN, FULLSCREEN IN LANDSCAPE) ── */}
+      {/* ── VIDEO CONTAINER (CENTERED IN PORTRAIT WHEN GLOSSARY CLOSED, SMOOTHLY MOVES UP WHEN OPEN) ── */}
       <div 
-        className={`relative w-full overflow-hidden touch-none video-wrapper ${
+        className={`relative w-full overflow-hidden touch-none video-wrapper flex items-center justify-center shrink-0 transition-[height,margin-top,transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isOverlayLayout
-            ? 'h-full flex-1 flex items-center justify-center bg-[#000000]'
+            ? 'h-full flex-1 bg-[#000000]'
             : isGlossaryOpen
-              ? 'aspect-video flex items-center justify-center shrink-0 shadow-2xl bg-[#0A0A0C]'
-              : 'h-full flex-1 flex items-center justify-center bg-[#000000]'
+              ? 'shadow-2xl bg-[#060D1F]'
+              : 'bg-[#000000]'
         }`}
         style={{
+          height: isOverlayLayout
+            ? undefined
+            : isGlossaryOpen
+              ? '56.25vw'
+              : '100%',
           marginTop: (isOverlayLayout || !isGlossaryOpen)
             ? '0px'
             : isTablet
               ? 'max(calc(var(--safe-area-top, 0px) + 56px), 76px)'
-              : 'max(calc(var(--safe-area-top, 0px) + 90px), 118px)'
+              : 'max(calc(var(--safe-area-top, 0px) + 84px), 108px)',
+          transform: (!isOverlayLayout && !isGlossaryOpen && portraitPopupShift > 0)
+            ? `translate3d(0, ${portraitPopupShift}px, 0)`
+            : 'translate3d(0, 0, 0)'
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -932,62 +1018,6 @@ export default function VideoPlayer({
           </div>
         )}
 
-        {/* Top-Right Typewriter Termin Popup (appears when video reaches a term's second) */}
-        <AnimatePresence>
-          {activeTermPopup && !activeCheckpoint && !isEnded && (
-            <motion.div
-              key={activeTermPopup._key}
-              data-testid="video-term-popup"
-              initial={{ opacity: 0, x: 18, scale: 0.96 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 14, scale: 0.96 }}
-              transition={{ type: 'spring', damping: 24, stiffness: 320 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                impactLight();
-                setIsGlossaryOpen(true);
-                setActiveTermPopup(null);
-              }}
-              onTouchStart={(e) => e.stopPropagation()}
-              onTouchEnd={(e) => e.stopPropagation()}
-              className={`absolute z-30 right-3 sm:right-4 ${
-                isOverlayLayout
-                  ? (isDesktop ? 'top-16 sm:top-[68px]' : 'top-[130px] sm:top-[134px]')
-                  : 'top-3'
-              } w-[min(310px,calc(100%-24px))] bg-[#121216]/88 backdrop-blur-xl border-[1.5px] border-[#1E3A8A] rounded-2xl p-3 sm:p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.6)] cursor-pointer select-none`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
-                  <span>{typedTermTitle}</span>
-                  {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
-                    <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setActiveTermPopup(null);
-                  }}
-                  className="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/75 hover:text-white transition-colors shrink-0"
-                  aria-label="Close term"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
-                <p className="mt-1.5 text-[11px] sm:text-xs text-white/80 leading-relaxed">
-                  <span>{typedTermDef}</span>
-                  {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
-                    <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
-                  )}
-                </p>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Seek Lock Toast Notice */}
         {toastMessage && (
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-[#1C1C1E]/95 border border-amber-500/40 text-amber-300 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl flex items-center gap-2 pointer-events-none z-30 animate-in fade-in zoom-in-95 duration-200">
@@ -996,6 +1026,81 @@ export default function VideoPlayer({
           </div>
         )}
       </div>
+
+      {/* Live Typewriter Termin Popup (rendered outside video-wrapper so portrait keeps it above the video; hidden when terms menu is already open) */}
+      <AnimatePresence>
+        {activeTermPopup && !isGlossaryOpen && !activeCheckpoint && !isEnded && (
+          <motion.div
+            ref={termPopupRef}
+            key={activeTermPopup._key}
+            data-testid="video-term-popup"
+            initial={{ opacity: 0, x: isOverlayLayout ? 18 : 0, y: isOverlayLayout ? 0 : -12, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: isOverlayLayout ? 14 : 0, y: isOverlayLayout ? 0 : -10, scale: 0.96 }}
+            transition={{ type: 'spring', damping: 24, stiffness: 320 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.target instanceof Element && e.target.closest('[data-close-term-popup]')) return;
+              impactLight();
+              setActiveTermKey(activeTermPopup._key);
+              setIsGlossaryOpen(true);
+              setActiveTermPopup(null);
+            }}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            style={{
+              top: isOverlayLayout
+                ? (isDesktop
+                    ? 'max(calc(var(--safe-area-top, 0px) + 64px), 68px)'
+                    : 'max(calc(var(--safe-area-top, 0px) + 66px), 112px)')
+                : 'max(calc(var(--safe-area-top, 0px) + 84px), 110px)'
+            }}
+            className={`absolute z-30 ${
+              isOverlayLayout
+                ? 'right-3 sm:right-4 w-[min(310px,calc(100%-24px))]'
+                : 'left-3 right-3 sm:left-auto sm:right-4 sm:w-[min(360px,calc(100%-32px))]'
+            } max-h-[34vh] overflow-y-auto no-scrollbar bg-[#081126]/94 backdrop-blur-xl border-[1.5px] border-[#1E3A8A] rounded-2xl p-3 sm:p-3.5 shadow-[0_12px_36px_rgba(2,8,28,0.8)] cursor-pointer select-none`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
+                <span>{typedTermTitle}</span>
+                {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
+                  <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                )}
+              </div>
+              <button
+                type="button"
+                data-close-term-popup="true"
+                onTouchStart={(e) => e.stopPropagation()}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  impactLight();
+                  setActiveTermPopup(null);
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  impactLight();
+                  setActiveTermPopup(null);
+                }}
+                className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-[#172D61]/85 hover:bg-[#1E3A8A] border border-[#3B82F6]/35 flex items-center justify-center text-blue-100 hover:text-white transition-colors shrink-0 cursor-pointer"
+                aria-label="Close term"
+              >
+                <X className="w-3.5 h-3.5 pointer-events-none" />
+              </button>
+            </div>
+
+            {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
+              <p className="mt-1.5 text-[11px] sm:text-xs text-blue-100/80 leading-relaxed">
+                <span>{typedTermDef}</span>
+                {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
+                  <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
+                )}
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Stop-Test Checkpoint Overlay (outside video-wrapper stacking context so player controls never sit above it) */}
       {activeCheckpoint && (
@@ -1213,127 +1318,144 @@ export default function VideoPlayer({
       )}
 
       {/* ── PORTRAIT MODE: TERMS BELOW VIDEO (shown when opened via top-right Terminlar icon) ── */}
-      {!isOverlayLayout && isGlossaryOpen && (
-        <div className="flex-1 overflow-y-auto bg-[#000000] flex flex-col no-scrollbar">
-          {/* Dedicated Terms List Section displayed below video */}
-          <div className="p-4 pb-28 sm:px-8 space-y-3 flex-1 flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
-                    <BookOpen className="w-3.5 h-3.5" />
+      <AnimatePresence>
+        {!isOverlayLayout && isGlossaryOpen && (
+          <motion.div
+            key="portrait-glossary"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="flex-1 overflow-y-auto bg-[#060D1F] border-t border-[#1E3A8A]/45 flex flex-col no-scrollbar"
+          >
+            {/* Dedicated Terms List Section displayed below video */}
+            <div className="p-4 pb-28 sm:px-8 space-y-3 flex-1 flex flex-col">
+                <div className="flex items-center justify-between pb-2 border-b border-[#1E3A8A]/40">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#0F2352] border border-[#2563EB]/45 flex items-center justify-center text-blue-300">
+                      <BookOpen className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-white text-xs">
+                        {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
+                      </h3>
+                      <span className="text-[10px] text-blue-200/70">
+                        {lang === 'ru'
+                          ? `Открыто: ${unlockedTermsCount} из ${normalizedTerms.length}`
+                          : `Ochilgan: ${unlockedTermsCount} / ${normalizedTerms.length}`}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-bold text-white text-xs">
-                      {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
-                    </h3>
-                    <span className="text-[10px] text-[#8E8E93]">
-                      {lang === 'ru'
-                        ? `Открыто: ${unlockedTermsCount} из ${normalizedTerms.length}`
-                        : `Ochilgan: ${unlockedTermsCount} / ${normalizedTerms.length}`}
-                    </span>
-                  </div>
+
+                  <button
+                    onClick={() => setIsGlossaryOpen(false)}
+                    className="px-2.5 py-1 rounded-full bg-[#0F2352] hover:bg-[#17306B] border border-[#1E3A8A]/60 text-[11px] font-bold text-blue-100 flex items-center gap-1 active:scale-95 transition-colors"
+                  >
+                    <span>{lang === 'ru' ? 'Закрыть' : 'Yopish'}</span>
+                    <X className="w-3 h-3" />
+                  </button>
                 </div>
 
-                <button
-                  onClick={() => setIsGlossaryOpen(false)}
-                  className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-bold text-white/80 flex items-center gap-1 active:scale-95"
-                >
-                  <span>{lang === 'ru' ? 'Закрыть' : 'Yopish'}</span>
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
+                {normalizedTerms.length > 0 ? (
+                  <div className="space-y-2.5 flex-1 overflow-y-auto pt-1">
+                    {normalizedTerms.map((term, idx) => {
+                      const hasTimestamp = term._ts !== null;
+                      const isUnlocked = isEnded || !hasTimestamp || term._ts <= maxWatchedSeconds;
+                      const isActiveTerm = Boolean(activeTermKey && term._key === activeTermKey && isUnlocked);
 
-              {normalizedTerms.length > 0 ? (
-                <div className="space-y-2.5 flex-1 overflow-y-auto pt-1">
-                  {normalizedTerms.map((term, idx) => {
-                    const hasTimestamp = term._ts !== null;
-                    const isUnlocked = isEnded || !hasTimestamp || term._ts <= maxWatchedSeconds;
-
-                    return (
-                      <div
-                        key={term._key || idx}
-                        onClick={() => {
-                          if (hasTimestamp) {
-                            if (isUnlocked) {
-                              clampAndSeek(term._ts);
-                            } else {
-                              showSeekToast(
-                                lang === 'ru'
-                                  ? 'Этот термин объясняется далее в видеоуроке'
-                                  : 'Ushbu termin video davomida tushuntiriladi'
-                              );
+                      return (
+                        <div
+                          key={term._key || idx}
+                          ref={(el) => {
+                            if (el) portraitTermRefs.current.set(term._key, el);
+                            else portraitTermRefs.current.delete(term._key);
+                          }}
+                          onClick={() => {
+                            if (hasTimestamp) {
+                              if (isUnlocked) {
+                                clampAndSeek(term._ts);
+                              } else {
+                                showSeekToast(
+                                  lang === 'ru'
+                                    ? 'Этот термин объясняется далее в видеоуроке'
+                                    : 'Ushbu termin video davomida tushuntiriladi'
+                                );
+                              }
                             }
-                          }
-                        }}
-                        className={`p-3 rounded-2xl border transition-all ${
-                          hasTimestamp ? 'cursor-pointer active:scale-[0.98]' : ''
-                        } ${
-                          isUnlocked
-                            ? 'bg-[#1C1C1E] border-purple-500/30 hover:border-purple-500/50'
-                            : 'bg-[#161618] border-white/5 opacity-75'
-                        }`}
-                      >
-                        {isUnlocked ? (
-                          <>
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <span className="font-bold text-xs text-white leading-tight">
-                                {term._title}
-                              </span>
-                              {hasTimestamp && (
-                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold flex items-center gap-1 bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
-                                  <Clock className="w-2.5 h-2.5" />
-                                  <span>{formatTime(term._ts)}</span>
+                          }}
+                          className={`p-3 rounded-2xl border transition-all duration-300 ${
+                            hasTimestamp ? 'cursor-pointer active:scale-[0.98]' : ''
+                          } ${
+                            isActiveTerm
+                              ? 'bg-[#10244E] border-[#3B82F6] ring-2 ring-[#3B82F6]/35 shadow-[0_0_24px_rgba(37,99,235,0.28)]'
+                              : isUnlocked
+                                ? 'bg-[#0B1733] border-[#1E3A8A]/55 hover:border-[#3B82F6]/65'
+                                : 'bg-[#081024] border-[#1E3A8A]/25 opacity-80'
+                          }`}
+                        >
+                          {isUnlocked ? (
+                            <>
+                              <div className="flex items-start justify-between gap-2 mb-1">
+                                <span className="font-bold text-xs text-white leading-tight">
+                                  {term._title}
                                 </span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-[#8E8E93] leading-relaxed">
-                              {term._def || (
-                                lang === 'ru'
-                                  ? 'Подробное объяснение термина дано в видеоуроке.'
-                                  : 'Ushbu termin bo‘yicha qo‘shimcha izoh video darsda berilgan.'
-                              )}
-                            </p>
-                          </>
-                        ) : (
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/25 flex items-center justify-center shrink-0">
-                                <Lock className="w-3 h-3 text-amber-400" />
+                                {hasTimestamp && (
+                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold flex items-center gap-1 bg-[#172D61] text-blue-200 border border-[#3B82F6]/45 shrink-0">
+                                    <Clock className="w-2.5 h-2.5" />
+                                    <span>{formatTime(term._ts)}</span>
+                                  </span>
+                                )}
                               </div>
-                              <span className="text-[11px] font-medium text-[#8E8E93] truncate">
-                                {lang === 'ru'
-                                  ? `Термин откроется на ${formatTime(term._ts)}`
-                                  : `Termin ${formatTime(term._ts)} da ochiladi`}
+                              <p className="text-[11px] text-blue-100/75 leading-relaxed">
+                                {term._def || (
+                                  lang === 'ru'
+                                    ? 'Подробное объяснение термина дано в видеоуроке.'
+                                    : 'Ushbu termin bo‘yicha qo‘shimcha izoh video darsda berilgan.'
+                                )}
+                              </p>
+                            </>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-6 h-6 rounded-lg bg-[#172D61]/80 border border-[#2563EB]/35 flex items-center justify-center shrink-0">
+                                  <Lock className="w-3 h-3 text-blue-300" />
+                                </div>
+                                <span className="text-[11px] font-medium text-blue-200/65 truncate">
+                                  {lang === 'ru'
+                                    ? `Термин откроется на ${formatTime(term._ts)}`
+                                    : `Termin ${formatTime(term._ts)} da ochiladi`}
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#0F2352] border border-[#1E3A8A]/45 text-blue-200/70 shrink-0">
+                                {formatTime(term._ts)}
                               </span>
                             </div>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-[#8E8E93] shrink-0">
-                              {formatTime(term._ts)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-8 text-center text-[#8E8E93] text-xs">
-                  {lang === 'ru'
-                    ? 'Словарь терминов для этого урока не добавлен.'
-                    : 'Ushbu dars uchun terminlar lug‘ati kiritilmagan.'}
-                </div>
-              )}
-          </div>
-        </div>
-      )}
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-blue-200/65 text-xs">
+                    {lang === 'ru'
+                      ? 'Словарь терминов для этого урока не добавлен.'
+                      : 'Ushbu dars uchun terminlar lug‘ati kiritilmagan.'}
+                  </div>
+                )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── LANDSCAPE / PC MODE: GLOSSARY RIGHT SIDEBAR DRAWER ── */}
       {isOverlayLayout && (
         <GlossaryPanel
           isOpen={isGlossaryOpen}
           onClose={() => setIsGlossaryOpen(false)}
-          terms={terms}
+          terms={normalizedTerms}
           maxWatchedSeconds={maxWatchedSeconds}
           isEnded={isEnded}
+          activeTermKey={activeTermKey}
           onSeekToTimestamp={(time) => {
             clampAndSeek(time);
           }}
