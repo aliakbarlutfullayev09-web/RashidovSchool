@@ -17,18 +17,19 @@ import { getWatchProgress, saveWatchProgress, incrementViewCount, saveLessonQuiz
 
 const TERM_CARD_OPTICS = {
   tintColor: '#081126',
-  tint: 0.72,
-  borderColor: '#3B82F6',
-  borderAlpha: 0.5,
-  outlineColor: '#02081C',
-  outlineAlpha: 0.35,
+  tint: 0.26,
+  borderColor: '#ffffff',
+  borderAlpha: 0.34,
+  outlineColor: '#000000',
+  outlineAlpha: 0.22,
+  light: 0.35,
   dark: {
     tintColor: '#081126',
-    tint: 0.72,
-    borderColor: '#3B82F6',
-    borderAlpha: 0.5,
-    outlineColor: '#02081C',
-    outlineAlpha: 0.35,
+    tint: 0.26,
+    borderColor: '#ffffff',
+    borderAlpha: 0.34,
+    outlineColor: '#000000',
+    outlineAlpha: 0.22,
   },
 };
 
@@ -1086,7 +1087,14 @@ export default function VideoPlayer({
                 ? (isDesktop
                     ? 'max(calc(var(--safe-area-top, 0px) + 64px), 68px)'
                     : 'max(calc(var(--safe-area-top, 0px) + 66px), 112px)')
-                : 'max(calc(var(--safe-area-top, 0px) + 84px), 110px)'
+                : 'max(calc(var(--safe-area-top, 0px) + 84px), 110px)',
+              ...(liquidGlass
+                ? {
+                    borderRadius: 16,
+                    backdropFilter: 'blur(20px) saturate(180%)',
+                    WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+                  }
+                : null),
             }}
             className={`absolute z-30 ${
               isOverlayLayout
@@ -1096,14 +1104,13 @@ export default function VideoPlayer({
           >
             {liquidGlass ? (
               <GlassCard
-                tint={0.72}
-                blur={6}
-                live
+                tint={0.26}
+                blur={0}
                 optics={TERM_CARD_OPTICS}
-                className="relative isolate max-h-[34vh] overflow-y-auto no-scrollbar rounded-2xl p-3 sm:p-3.5 border border-[#3B82F6]/30 backdrop-blur-md text-white"
+                className="relative isolate max-h-[34vh] overflow-y-auto no-scrollbar rounded-2xl p-3 sm:p-3.5 text-white"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1">
+                  <div className="font-bold text-xs sm:text-sm text-white leading-snug tracking-wide min-w-0 flex-1 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
                     <span>{typedTermTitle}</span>
                     {isTypingTerm && typedTermTitle.length < activeTermPopup._title.length && (
                       <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
@@ -1124,7 +1131,7 @@ export default function VideoPlayer({
                       impactLight();
                       setActiveTermPopup(null);
                     }}
-                    className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-[#172D61]/85 hover:bg-[#1E3A8A] border border-[#3B82F6]/35 flex items-center justify-center text-blue-100 hover:text-white transition-colors shrink-0 cursor-pointer"
+                    className="w-7 h-7 -mt-0.5 -mr-0.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white transition-colors shrink-0 cursor-pointer"
                     aria-label="Close term"
                   >
                     <X className="w-3.5 h-3.5 pointer-events-none" />
@@ -1132,7 +1139,7 @@ export default function VideoPlayer({
                 </div>
 
                 {(typedTermDef || (isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && activeTermPopup._def)) && (
-                  <p className="mt-1.5 text-[11px] sm:text-xs text-blue-100/85 leading-relaxed">
+                  <p className="mt-1.5 text-[11px] sm:text-xs text-white/90 leading-relaxed [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">
                     <span>{typedTermDef}</span>
                     {isTypingTerm && typedTermTitle.length >= activeTermPopup._title.length && (
                       <span className="inline-block w-[2px] h-[1em] align-middle ml-0.5 bg-blue-400 animate-pulse" />
