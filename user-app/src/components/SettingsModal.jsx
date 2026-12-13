@@ -104,6 +104,14 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
 
   // Ref for the Liquid Glass toggle so sweepPage radiates outward from its center
   const liquidGlassToggleRef = useRef(null);
+  const isSweepingRef = useRef(false);
+  const sweepLockTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (sweepLockTimerRef.current) clearTimeout(sweepLockTimerRef.current);
+    };
+  }, []);
 
   // Push notifications state
   const [pushEnabled, setPushEnabled] = useState(() => {
@@ -508,18 +516,33 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 <SettingsToggle
                   checked={liquidGlass}
                   onToggle={() => {
+                    if (isSweepingRef.current) return;
                     impactLight();
                     const next = !liquidGlass;
                     const el = liquidGlassToggleRef.current;
                     if (el) {
                       try {
+                        isSweepingRef.current = true;
                         const started = sweepPage({
                           ...sweepFrom(el, 'center'),
+                          under: null,
+                          work: Promise.resolve(),
+                          colors: next
+                            ? ['#007AFF', '#38BDF8', '#60A5FA']
+                            : ['#8E8E93', '#CBD5E1', '#64748B'],
                           change: () => setLiquidGlass(next),
                         });
-                        if (!started) setLiquidGlass(next);
-                        return;
-                      } catch {}
+                        if (started) {
+                          if (sweepLockTimerRef.current) clearTimeout(sweepLockTimerRef.current);
+                          sweepLockTimerRef.current = setTimeout(() => {
+                            isSweepingRef.current = false;
+                          }, 1200);
+                          return;
+                        }
+                        isSweepingRef.current = false;
+                      } catch {
+                        isSweepingRef.current = false;
+                      }
                     }
                     setLiquidGlass(next);
                   }}
