@@ -128,13 +128,37 @@ async def cmd_start(
                 await message.answer(notice, parse_mode=ParseMode.HTML)
                 if res.get("status") == "pending_sent" and target_user:
                     t_lang = _norm_lang(target_user.get("language"))
+                    fid = res.get("friendship_id")
                     t_msg = (
                         f"👋 <b>Новая заявка в друзья!</b>\nПользователь <b>{name}</b> хочет добавить вас в друзья."
                         if t_lang == "ru"
                         else f"👋 <b>Yangi do'stlik so'rovi!</b>\n<b>{name}</b> sizni do'stlar ro'yxatiga qo'shmoqchi."
                     )
+                    t_markup = (
+                        InlineKeyboardMarkup(
+                            inline_keyboard=[
+                                [
+                                    InlineKeyboardButton(
+                                        text="✅ Принять" if t_lang == "ru" else "✅ Qabul qilish",
+                                        callback_data=f"friend_accept:{fid}",
+                                    ),
+                                    InlineKeyboardButton(
+                                        text="❌ Отклонить" if t_lang == "ru" else "❌ Rad etish",
+                                        callback_data=f"friend_decline:{fid}",
+                                    ),
+                                ]
+                            ]
+                        )
+                        if fid
+                        else None
+                    )
                     try:
-                        await bot.send_message(chat_id=friend_id, text=t_msg, parse_mode=ParseMode.HTML)
+                        await bot.send_message(
+                            chat_id=friend_id,
+                            text=t_msg,
+                            parse_mode=ParseMode.HTML,
+                            reply_markup=t_markup,
+                        )
                     except Exception:
                         pass
         except Exception as exc:
@@ -342,3 +366,55 @@ async def on_refunded_payment(message: Message, sb: SupabaseRest) -> None:
     logger.info("stars_refund completed payload=%s xp_deduct=%s debt_added=%s", rp.invoice_payload, deducted, debt_added)
     extra = f" Зафиксирован долг: {debt_added} 🧠." if debt_added > 0 else ""
     await message.answer(f"↩️ Возврат по оплате выполнен. Списано {deducted} 🧠.{extra}")
+
+
+@student_router.callback_query(F.data.startswith(("friend_accept:", "friend_decline:")))
+async def cb_friend_request_action(callback: CallbackQuery, sb: SupabaseRest) -> None:
+    tg_user = callback.from_user
+    if not tg_user or not callback.data:
+        return
+
+    action_raw, _, fid_str = callback.data.partition(":")
+    if not fid_str.isdigit():
+        await callback.answer("Invalid request", show_alert=True)
+        return
+
+    action = "accept" if action_raw == "friend_accept" else "decline"
+    friendship_id = int(fid_str)
+
+    try:
+        res = await sb.respond_friend_request(
+            friendship_id=friendship_id,
+            action=action,
+            caller_id=tg_user.id,
+        )
+    except Exception as exc:
+        logger.warning("cb_friend_request_action failed: %s", exc)
+        await callback.answer("Ошибка / Xatolik", show_alert=True)
+        return
+
+    if not res.get("ok"):
+        await callback.answer(str(res.get("error") or "Error"), show_alert=True)
+        return
+
+    user = await sb.get_user(tg_user.id)
+    lang = _norm_lang((user or {}).get("language"))
+    if action == "accept":
+        text = (
+            "✅ <b>Заявка принята!</b> Теперь вы друзья."
+            if lang == "ru"
+            else "✅ <b>So'rov qabul qilindi!</b> Endi siz do'stsiz."
+        )
+    else:
+        text = (
+            "❌ <b>Заявка отклонена.</b>"
+            if lang == "ru"
+            else "❌ <b>So'rov rad etildi.</b>"
+        )
+
+    if callback.message:
+        try:
+            await callback.message.edit_text(text, parse_mode=ParseMode.HTML, reply_markup=None)
+        except Exception:
+            pass
+    await callback.answer()

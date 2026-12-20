@@ -406,3 +406,16 @@ class SupabaseRest:
         )
         resp.raise_for_status()
         return dict(resp.json())
+
+    async def respond_friend_request(self, friendship_id: int, action: str, caller_id: int) -> dict[str, Any]:
+        resp = await self.client.post(
+            f"{self.base_url}/rpc/respond_friend_request",
+            headers=self.headers,
+            json={
+                "p_friendship_id": int(friendship_id),
+                "p_action": action,
+                "p_caller_id": int(caller_id),
+            },
+        )
+        resp.raise_for_status()
+        return dict(resp.json())

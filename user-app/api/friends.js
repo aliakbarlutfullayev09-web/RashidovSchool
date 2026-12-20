@@ -153,13 +153,26 @@ export default async function handler(req, res) {
           ? `👋 <b>Новая заявка в друзья!</b>\nПользователь <b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} хочет добавить вас в друзья.`
           : `👋 <b>Yangi do'stlik so'rovi!</b>\n<b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
 
+        const fid = data.friendship_id;
         await sendTelegramMessage(fetch, botToken, targetId, msg, {
-          inline_keyboard: [[
-            {
+          inline_keyboard: [
+            ...(fid
+              ? [[
+                  {
+                    text: targetLang === 'ru' ? '✅ Принять' : '✅ Qabul qilish',
+                    callback_data: `friend_accept:${fid}`,
+                  },
+                  {
+                    text: targetLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
+                    callback_data: `friend_decline:${fid}`,
+                  },
+                ]]
+              : []),
+            [{
               text: targetLang === 'ru' ? '👥 Открыть Друзья' : "👥 Do'stlarni ochish",
               web_app: { url: webAppUrl },
-            },
-          ]],
+            }],
+          ],
         }).catch(() => {});
       }
 
