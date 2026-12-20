@@ -1,0 +1,237 @@
+import {
+  applyCorsHeaders,
+  verifyBearerJwt,
+  verifyTelegramInitData,
+} from './_lib/telegramAuth.js';
+import { applySecurityHeaders, enforceRateLimit, extractClientIp } from './_lib/rateLimit.js';
+
+function resolveCallerTelegramId(req, env) {
+  const authHeader = req.headers?.authorization || req.headers?.Authorization || '';
+  const initDataHeader = req.headers?.['x-telegram-init-data'] || '';
+  const jwtSecret = env.SUPABASE_JWT_SECRET || '';
+  const botTokens = [
+    env.STUDENT_BOT_TOKEN,
+    env.BOT_TOKEN,
+    env.TELEGRAM_BOT_TOKEN,
+  ].filter(Boolean);
+  const maxAge = Number(env.INIT_DATA_MAX_AGE_SECONDS || 3600);
+
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ') && jwtSecret) {
+    const claims = verifyBearerJwt(authHeader.slice(7).trim(), jwtSecret);
+    return Number(claims.telegram_id || claims.sub);
+  }
+  if (initDataHeader && botTokens.length > 0) {
+    const verified = verifyTelegramInitData(initDataHeader, botTokens, maxAge);
+    return Number(verified.telegramId);
+  }
+  throw Object.assign(new Error('Unauthorized'), { status: 401 });
+}
+
+async function sendTelegramMessage(fetchImpl, botToken, chatId, text, replyMarkup = null) {
+  const payload = {
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+  };
+  if (replyMarkup) {
+    payload.reply_markup = replyMarkup;
+  }
+  const resp = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return resp.ok;
+}
+
+export default async function handler(req, res) {
+  applyCorsHeaders(req, res);
+  applySecurityHeaders(res);
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
+
+  const env = process.env;
+  const botToken = env.STUDENT_BOT_TOKEN || env.BOT_TOKEN || env.TELEGRAM_BOT_TOKEN;
+  const sbUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const sbServiceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_KEY || '';
+  if (!sbUrl || !sbServiceKey) {
+    return res.status(500).json({ ok: false, error: 'Server configuration error' });
+  }
+
+  let callerId;
+  try {
+    callerId = resolveCallerTelegramId(req, env);
+    if (!callerId || !Number.isInteger(callerId)) {
+      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    }
+  } catch {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  try {
+    const clientIp = extractClientIp(req);
+    const allowedRate = await enforceRateLimit(req, res, {
+      env,
+      fetchImpl: fetch,
+      buckets: [
+        { key: `friends:user:${callerId}`, limit: 40, windowSeconds: 60 },
+        { key: `friends:ip:${clientIp}`, limit: 80, windowSeconds: 60 },
+      ],
+    });
+    if (!allowedRate) return;
+
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    const action = body.action;
+    const sbHeaders = {
+      apikey: sbServiceKey,
+      Authorization: `Bearer ${sbServiceKey}`,
+      'Content-Type': 'application/json',
+    };
+
+    if (action === 'overview') {
+      const resp = await fetch(`${sbUrl}/rest/v1/rpc/get_friends_overview`, {
+        method: 'POST',
+        headers: sbHeaders,
+        body: JSON.stringify({ p_telegram_id: callerId }),
+      });
+      const data = resp.ok ? await resp.json() : { ok: false };
+      return res.status(200).json(data);
+    }
+
+    if (action === 'search') {
+      const query = String(body.query || '').slice(0, 64);
+      const resp = await fetch(`${sbUrl}/rest/v1/rpc/search_users_for_friend`, {
+        method: 'POST',
+        headers: sbHeaders,
+        body: JSON.stringify({ p_query: query, p_caller_id: callerId }),
+      });
+      const data = resp.ok ? await resp.json() : { ok: false, users: [] };
+      return res.status(200).json(data);
+    }
+
+    if (action === 'request') {
+      const targetId = Number(body.targetId);
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        return res.status(400).json({ ok: false, error: 'Invalid targetId' });
+      }
+
+      const resp = await fetch(`${sbUrl}/rest/v1/rpc/send_friend_request`, {
+        method: 'POST',
+        headers: sbHeaders,
+        body: JSON.stringify({ p_target_id: targetId, p_requester_id: callerId }),
+      });
+      const data = resp.ok ? await resp.json() : { ok: false };
+
+      if (data?.ok && data.status === 'pending_sent' && botToken) {
+        const callerResp = await fetch(
+          `${sbUrl}/rest/v1/users?telegram_id=eq.${callerId}&select=full_name,username&limit=1`,
+          { headers: sbHeaders }
+        );
+        const targetResp = await fetch(
+          `${sbUrl}/rest/v1/users?telegram_id=eq.${targetId}&select=language&limit=1`,
+          { headers: sbHeaders }
+        );
+        const callerRow = callerResp.ok ? (await callerResp.json())?.[0] : null;
+        const targetRow = targetResp.ok ? (await targetResp.json())?.[0] : null;
+        const callerName = callerRow?.full_name || 'Student';
+        const targetLang = targetRow?.language === 'ru' ? 'ru' : 'uz';
+        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-biologiya.vercel.app';
+
+        const msg = targetLang === 'ru'
+          ? `👋 <b>Новая заявка в друзья!</b>\nПользователь <b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} хочет добавить вас в друзья.`
+          : `👋 <b>Yangi do'stlik so'rovi!</b>\n<b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
+
+        await sendTelegramMessage(fetch, botToken, targetId, msg, {
+          inline_keyboard: [[
+            {
+              text: targetLang === 'ru' ? '👥 Открыть Друзья' : "👥 Do'stlarni ochish",
+              web_app: { url: webAppUrl },
+            },
+          ]],
+        }).catch(() => {});
+      }
+
+      return res.status(200).json(data);
+    }
+
+    if (action === 'respond') {
+      const friendshipId = Number(body.friendshipId);
+      const decision = String(body.decision || '');
+      if (!Number.isInteger(friendshipId) || !['accept', 'decline', 'remove'].includes(decision)) {
+        return res.status(400).json({ ok: false, error: 'Invalid parameters' });
+      }
+      const resp = await fetch(`${sbUrl}/rest/v1/rpc/respond_friend_request`, {
+        method: 'POST',
+        headers: sbHeaders,
+        body: JSON.stringify({
+          p_friendship_id: friendshipId,
+          p_action: decision,
+          p_caller_id: callerId,
+        }),
+      });
+      const data = resp.ok ? await resp.json() : { ok: false };
+      return res.status(200).json(data);
+    }
+
+    if (action === 'invite_study') {
+      const friendId = Number(body.friendId);
+      if (!Number.isInteger(friendId) || friendId <= 0 || friendId === callerId) {
+        return res.status(400).json({ ok: false, error: 'Invalid friendId' });
+      }
+
+      // Per-pair cooldown (1 invite per 5 minutes)
+      const inviteAllowed = await enforceRateLimit(req, res, {
+        env,
+        fetchImpl: fetch,
+        buckets: [
+          { key: `study_invite:${callerId}:${friendId}`, limit: 1, windowSeconds: 300 },
+        ],
+      });
+      if (!inviteAllowed) return;
+
+      // Verify accepted friendship
+      const checkResp = await fetch(
+        `${sbUrl}/rest/v1/friendships?status=eq.accepted&or=(and(requester_id.eq.${callerId},addressee_id.eq.${friendId}),and(requester_id.eq.${friendId},addressee_id.eq.${callerId}))&limit=1`,
+        { headers: sbHeaders }
+      );
+      const rows = checkResp.ok ? await checkResp.json() : [];
+      if (!rows || rows.length === 0) {
+        return res.status(403).json({ ok: false, error: 'Not friends' });
+      }
+
+      if (!botToken) {
+        return res.status(500).json({ ok: false, error: 'Bot token missing' });
+      }
+
+      const [callerResp, friendResp] = await Promise.all([
+        fetch(`${sbUrl}/rest/v1/users?telegram_id=eq.${callerId}&select=full_name,username&limit=1`, { headers: sbHeaders }),
+        fetch(`${sbUrl}/rest/v1/users?telegram_id=eq.${friendId}&select=language&limit=1`, { headers: sbHeaders }),
+      ]);
+      const callerRow = callerResp.ok ? (await callerResp.json())?.[0] : null;
+      const friendRow = friendResp.ok ? (await friendResp.json())?.[0] : null;
+      const callerName = callerRow?.full_name || 'Student';
+      const friendLang = friendRow?.language === 'ru' ? 'ru' : 'uz';
+      const subject = body.subject ? String(body.subject).slice(0, 60) : '';
+      const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-biologiya.vercel.app';
+
+      const msg = friendLang === 'ru'
+        ? `🍅 <b>${callerName} зовёт тебя учиться вместе!</b>\n${subject ? `📚 Предмет: <b>${subject}</b>\n` : ''}Запускай Помодоро таймер и держите фокус вместе 🔥`
+        : `🍅 <b>${callerName} sizni birga o'qishga chaqiryapti!</b>\n${subject ? `📚 Fan: <b>${subject}</b>\n` : ''}Pomodoro taymerni ishga tushiring va birga diqqatni jamlang 🔥`;
+
+      const sent = await sendTelegramMessage(fetch, botToken, friendId, msg, {
+        inline_keyboard: [[
+          {
+            text: friendLang === 'ru' ? '🚀 Начать Помодоро' : '🚀 Pomodoroni boshlash',
+            web_app: { url: webAppUrl },
+          },
+        ]],
+      });
+
+      return res.status(200).json({ ok: sent });
+    }
+
+    return res.status(400).json({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Internal error' });
+  }
+}

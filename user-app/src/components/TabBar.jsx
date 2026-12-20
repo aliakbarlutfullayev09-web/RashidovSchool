@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, FileCheck2, Trophy, User } from 'lucide-react';
+import { BookOpen, FileCheck2, Timer, User } from 'lucide-react';
 import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -74,7 +74,7 @@ export default function TabBar({ activeTab, onTabChange }) {
   const tabs = [
     { id: 0, label: t('darslar'), icon: BookOpen },
     { id: 1, label: t('testlar'), icon: FileCheck2 },
-    { id: 2, label: t('reyting'), icon: Trophy },
+    { id: 2, label: t('pomodoro'), icon: Timer },
     { id: 3, label: t('profil'), icon: User },
   ];
 
@@ -92,6 +92,12 @@ export default function TabBar({ activeTab, onTabChange }) {
         left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : '50%'
       }}
     >
+      <motion.div
+        initial={isDesktop ? { x: -120 } : { y: 120 }}
+        animate={{ x: 0, y: 0 }}
+        exit={isDesktop ? { x: -120 } : { y: 120 }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
       <div
         ref={dockRef}
         role={liquidGlass ? 'radiogroup' : undefined}
@@ -230,6 +236,7 @@ export default function TabBar({ activeTab, onTabChange }) {
           );
         })}
       </div>
+      </motion.div>
     </nav>
   );
 }

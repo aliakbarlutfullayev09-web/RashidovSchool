@@ -883,3 +883,56 @@ export const getSupportContacts = async () => {
 
   return DEFAULT_SUPPORT_CONTACTS;
 };
+
+async function callUserApi(endpoint, payload, { keepalive = false } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (sessionJwt) {
+    headers.Authorization = `Bearer ${sessionJwt}`;
+  }
+  const initData = typeof window !== 'undefined' ? window.Telegram?.WebApp?.initData : '';
+  if (initData) {
+    headers['X-Telegram-Init-Data'] = initData;
+  }
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      keepalive,
+    });
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return { ok: false, error: 'Invalid response' };
+    }
+    return await resp.json();
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Network error' };
+  }
+}
+
+export const pomodoroApi = {
+  getStats: () => callUserApi('/api/pomodoro', { action: 'get_stats' }),
+  setFocusStatus: (isFocusing, subject, remainingSeconds) =>
+    callUserApi('/api/pomodoro', { action: 'set_focus_status', isFocusing, subject, remainingSeconds }),
+  notifyMinimize: (subject, remainingFormatted, lang) =>
+    callUserApi('/api/pomodoro', { action: 'notify_minimize', subject, remainingFormatted, lang }, { keepalive: true }),
+  completeSession: ({ durationMinutes, sessionType, subjectName, taskTitle }) =>
+    callUserApi('/api/pomodoro', {
+      action: 'complete_session',
+      durationMinutes,
+      sessionType,
+      subjectName,
+      taskTitle,
+    }),
+};
+
+export const friendsApi = {
+  getOverview: () => callUserApi('/api/friends', { action: 'overview' }),
+  search: (query) => callUserApi('/api/friends', { action: 'search', query }),
+  sendRequest: (targetId) => callUserApi('/api/friends', { action: 'request', targetId }),
+  respondRequest: (friendshipId, decision) =>
+    callUserApi('/api/friends', { action: 'respond', friendshipId, decision }),
+  inviteToStudy: (friendId, subject) =>
+    callUserApi('/api/friends', { action: 'invite_study', friendId, subject }),
+};

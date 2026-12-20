@@ -69,6 +69,8 @@ export function createUserAuthHandler({ fetchImpl = fetch, env = process.env, li
             telegram_id: telegramId,
             role: 'student',
             full_name: fullName,
+            username: tgUser.username || null,
+            photo_url: tgUser.photo_url || null,
             class_group: '11-A',
             balance: 0,
             streak_days: 1,
@@ -81,6 +83,23 @@ export function createUserAuthHandler({ fetchImpl = fetch, env = process.env, li
         }
         const created = await createResp.json();
         dbUser = created?.[0] || null;
+      } else {
+        const nextUsername = tgUser.username || null;
+        const nextPhotoUrl = tgUser.photo_url || dbUser.photo_url || null;
+        if (dbUser.username !== nextUsername || (nextPhotoUrl && dbUser.photo_url !== nextPhotoUrl)) {
+          await fetchImpl(
+            `${sbUrl}/rest/v1/users?telegram_id=eq.${encodeURIComponent(telegramId)}`,
+            {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({
+                username: nextUsername,
+                ...(nextPhotoUrl ? { photo_url: nextPhotoUrl } : {}),
+              }),
+            }
+          ).catch(() => {});
+          dbUser = { ...dbUser, username: nextUsername, ...(nextPhotoUrl ? { photo_url: nextPhotoUrl } : {}) };
+        }
       }
 
       if (!dbUser) {

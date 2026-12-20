@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import Header from './components/Header';
 import TabBar from './components/TabBar';
 import TopUpModal from './components/TopUpModal';
 import LessonsPage from './pages/LessonsPage';
 import TestlarPage from './pages/TestlarPage';
-import LeaderboardPage from './pages/LeaderboardPage';
+import PomodoroPage from './pages/PomodoroPage';
 import ProfilePage from './pages/ProfilePage';
 import { useTelegram } from './hooks/useTelegram';
 import { useIsDesktop } from './hooks/useIsDesktop';
-import { authenticateTelegram, getUserData, syncUserSession, getSupportContacts } from './api/supabase';
+import { authenticateTelegram, getUserData, syncUserSession, getSupportContacts, friendsApi } from './api/supabase';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { getSavedProfileColor } from './utils/profileColors';
@@ -29,6 +30,9 @@ function MainApp() {
 
   // Video playback active flag (hides TabBar)
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+
+  // Pomodoro active focus flag (hides TabBar)
+  const [isPomodoroRunning, setIsPomodoroRunning] = useState(false);
 
   // Global TopUp Modal Trigger
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
@@ -123,15 +127,16 @@ function MainApp() {
       const photoUrl = tgUserObj?.photo_url || tgUser?.photo_url || null;
 
       if (!initData) {
-        if (import.meta.env.DEV && import.meta.env.VITE_DEV_ALLOW_MOCK === 'true' && tgUserObj?.id) {
+        if (import.meta.env.DEV && import.meta.env.VITE_DEV_ALLOW_MOCK === 'true') {
+          const devUser = tgUserObj?.id ? tgUserObj : { id: 999999999, first_name: 'Test' };
           const synced = await syncUserSession({
-            id: tgUserObj.id,
-            telegram_id: tgUserObj.id,
-            first_name: tgUserObj.first_name || 'Student',
+            id: devUser.id,
+            telegram_id: devUser.id,
+            first_name: devUser.first_name || 'Student',
             photo_url: photoUrl,
           });
           if (mounted && synced) {
-            const uid = synced.telegram_id || tgUserObj.id;
+            const uid = synced.telegram_id || devUser.id;
             setSyncUserId(uid);
             setDbUser({ ...synced, photo_url: synced.photo_url || photoUrl, profile_color: getSavedProfileColor(uid) });
             setLoading(false);
@@ -177,6 +182,14 @@ function MainApp() {
             profile_color: getSavedProfileColor(uid)
           });
           setLoading(false);
+
+          const startParam = tgApp?.initDataUnsafe?.start_param || '';
+          if (typeof startParam === 'string' && startParam.startsWith('friend_')) {
+            const targetId = Number(startParam.slice(7));
+            if (Number.isInteger(targetId) && targetId > 0 && targetId !== Number(uid)) {
+              friendsApi.sendRequest(targetId).catch(() => {});
+            }
+          }
         }
       } catch (e) {
         console.warn('Session sync warning:', e);
@@ -278,7 +291,12 @@ function MainApp() {
           />
         );
       case 2:
-        return <LeaderboardPage user={dbUser} />;
+        return (
+          <PomodoroPage
+            user={dbUser}
+            onFocusActiveChange={setIsPomodoroRunning}
+          />
+        );
       case 3:
         return (
           <ProfilePage 
@@ -337,20 +355,23 @@ function MainApp() {
 
       {/* Main Tab Content */}
       <main className={`flex-1 min-h-0 no-scrollbar ${
-        (activeTab === 0 && !lessonsBackAction) || (activeTab === 1 && !testlarBackAction) || activeTab === 2
+        (activeTab === 0 && !lessonsBackAction) || (activeTab === 1 && !testlarBackAction)
           ? 'overflow-hidden flex flex-col' 
           : 'overflow-y-auto app-scroll-container'
       }`}>
         {renderTabContent()}
       </main>
 
-      {/* Floating Bottom Navigation Dock (Hidden during video playback & active exam) */}
-      {!isVideoPlaying && !isExamInProgress && (
-        <TabBar 
-          activeTab={activeTab} 
-          onTabChange={handleTabChange} 
-        />
-      )}
+      {/* Floating Bottom Navigation Dock (Hidden during video playback, active exam, & active Pomodoro) */}
+      <AnimatePresence>
+        {!isVideoPlaying && !isExamInProgress && !isPomodoroRunning && (
+          <TabBar 
+            key="main-tab-bar"
+            activeTab={activeTab} 
+            onTabChange={handleTabChange} 
+          />
+        )}
+      </AnimatePresence>
 
       {/* Global Top-Up Modal */}
       <TopUpModal

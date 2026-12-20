@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, CreditCard, Settings, 
-  Edit3, Headphones, Globe, Dna, FlaskConical, Atom
+  Edit3, Headphones, Globe, Dna, FlaskConical, Atom, Users
 } from 'lucide-react';
 import Profile from '../components/Profile';
 import TopUpModal from '../components/TopUpModal';
 import SettingsModal from '../components/SettingsModal';
 import SupportModal from '../components/SupportModal';
+import FriendsModal from '../components/FriendsModal';
 import { formatCompactNeyron } from '../utils/formatters';
 import {
   getProfileColorPreset,
@@ -18,7 +19,7 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import { getSupportContacts } from '../api/supabase';
+import { getSupportContacts, pomodoroApi } from '../api/supabase';
 
 // Telegram official paper plane SVG logo
 const TelegramIcon = ({ className = "w-5 h-5" }) => (
@@ -84,7 +85,9 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isFriendsOpen, setIsFriendsOpen] = useState(false);
   const [previewProfileColor, setPreviewProfileColor] = useState(null);
+  const [focusStats, setFocusStats] = useState({ rank: null, weekly_minutes: 0 });
 
   useEffect(() => {
     if (!isEditProfileOpen) {
@@ -129,7 +132,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
     }, 1100);
   };
 
-  const isAnyModalOpen = isEditProfileOpen || isTopUpOpen || isSupportOpen || isSettingsOpen;
+  const isAnyModalOpen = isEditProfileOpen || isTopUpOpen || isSupportOpen || isSettingsOpen || isFriendsOpen;
 
   const toggleModal = (modalName) => {
     impactLight();
@@ -137,22 +140,32 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
+      setIsFriendsOpen(false);
       setIsSettingsOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'support') {
       setIsSettingsOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
+      setIsFriendsOpen(false);
       setIsSupportOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'topup') {
       setIsSettingsOpen(false);
       setIsSupportOpen(false);
       setIsEditProfileOpen(false);
+      setIsFriendsOpen(false);
       setIsTopUpOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'profile') {
       setIsSettingsOpen(false);
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
+      setIsFriendsOpen(false);
       setIsEditProfileOpen(prev => isDesktop ? !prev : true);
+    } else if (modalName === 'friends') {
+      setIsSettingsOpen(false);
+      setIsSupportOpen(false);
+      setIsTopUpOpen(false);
+      setIsEditProfileOpen(false);
+      setIsFriendsOpen(prev => isDesktop ? !prev : true);
     }
   };
 
@@ -164,6 +177,12 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
     getSupportContacts().then(data => {
       if (mounted && data?.website) {
         setOfficialWebsite(data.website);
+      }
+    }).catch(() => {});
+
+    pomodoroApi.getStats().then(res => {
+      if (mounted && res?.ok && res.stats) {
+        setFocusStats(res.stats);
       }
     }).catch(() => {});
 
@@ -182,10 +201,12 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       onRegisterBackAction(() => setIsEditProfileOpen(false));
     } else if (isTopUpOpen) {
       onRegisterBackAction(() => setIsTopUpOpen(false));
+    } else if (isFriendsOpen) {
+      onRegisterBackAction(() => setIsFriendsOpen(false));
     } else {
       onRegisterBackAction(null);
     }
-  }, [isSupportOpen, isSettingsOpen, isEditProfileOpen, isTopUpOpen, onRegisterBackAction]);
+  }, [isSupportOpen, isSettingsOpen, isEditProfileOpen, isTopUpOpen, isFriendsOpen, onRegisterBackAction]);
 
   const fullName = user?.full_name || 'Aliakbar Lutfullayev';
   const classGroup = user?.class_group?.trim() || (lang === 'ru' ? 'Введите свой класс' : 'Sinfingizni kiriting');
@@ -351,7 +372,9 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                 : 'bg-[#2C2C2E] border-white/5 hover:border-white/10 active:scale-95'
             }`}
           >
-            <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/80'}`}>-</span>
+            <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/90'}`}>
+              {focusStats.rank ? `#${focusStats.rank}` : '—'}
+            </span>
             <span className={`text-xs font-bold transition-colors ${
               isRankGrayed
                 ? 'text-[#8E8E93]'
@@ -360,7 +383,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
               {lang === 'ru' ? 'Место' : "O'rin"}
             </span>
 
-            {/* Floating gray "Tez kunlarda ..." / "Скоро ..." popup anchored above exact tap point */}
+            {/* Floating weekly Pomodoro focus tooltip anchored above exact tap point */}
             <AnimatePresence>
               {rankPopups.map((popup) => (
                 <motion.span
@@ -370,13 +393,15 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                   exit={{ opacity: 0, y: -32, scale: 0.95 }}
                   transition={{ duration: 0.25 }}
                   style={{ left: popup.x, top: Math.min(popup.y, 18) }}
-                  className={`absolute -translate-x-1/2 -translate-y-full z-50 pointer-events-none whitespace-nowrap px-2 py-0.5 rounded-full border text-[10px] font-semibold shadow-lg ${
+                  className={`absolute -translate-x-1/2 -translate-y-full z-50 pointer-events-none whitespace-nowrap px-2.5 py-1 rounded-full border text-[10px] font-semibold shadow-lg ${
                     isLight
-                      ? 'bg-[#E5E5EA]/95 border-black/10 text-gray-600'
-                      : 'bg-[#3A3A3C]/95 border-white/10 text-[#AEAEB2]'
+                      ? 'bg-[#E5E5EA]/95 border-black/10 text-gray-700'
+                      : 'bg-[#3A3A3C]/95 border-white/10 text-[#E5E5EA]'
                   }`}
                 >
-                  {lang === 'ru' ? 'Скоро ...' : 'Tez kunlarda ...'}
+                  {lang === 'ru'
+                    ? `Фокус за неделю: ${focusStats.weekly_minutes || 0} мин`
+                    : `Haftalik diqqat: ${focusStats.weekly_minutes || 0} daq`}
                 </motion.span>
               ))}
             </AnimatePresence>
@@ -423,7 +448,31 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
         isLight ? 'bg-white border-black/[0.06] shadow-lg' : 'bg-[#1C1C1E] border-white/5 shadow-2xl'
       }`}>
         
-        {/* Row 1: Balansni to'ldirish (Dark Blue Squircle) */}
+        {/* Row 1: Do'stlar / Друзья (Dark Blue Squircle) */}
+        <div
+          onClick={() => toggleModal('friends')}
+          className={`card-row flex items-center justify-between p-4 cursor-pointer transition-colors border-b ${
+            isLight ? 'border-black/[0.06]' : 'border-white/[0.04]'
+          } ${
+            isDesktop && isFriendsOpen
+              ? isLight ? 'bg-blue-50/70 ring-1 ring-blue-500/40' : 'bg-white/[0.08] ring-1 ring-blue-500/50'
+              : isLight ? 'hover:bg-black/[0.02]' : 'hover:bg-white/[0.03]'
+          }`}
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <span className={`font-bold text-sm block ${isLight ? 'text-[#1C1C1E]' : 'text-white'}`}>
+                {t('dostlar')}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className={`w-5 h-5 transition-transform ${isDesktop && isFriendsOpen ? 'text-blue-500 translate-x-1' : 'text-[#8E8E93]'}`} />
+        </div>
+
+        {/* Row 2: Balansni to'ldirish (Dark Blue Squircle) */}
         <div
           onClick={() => toggleModal('topup')}
           className={`card-row flex items-center justify-between p-4 cursor-pointer transition-colors border-b ${
@@ -598,6 +647,16 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                       inlineDesktop={true}
                     />
                   )}
+                  {isFriendsOpen && (
+                    <FriendsModal
+                      key="friends"
+                      isOpen={isFriendsOpen}
+                      onClose={() => setIsFriendsOpen(false)}
+                      user={user}
+                      weeklyMinutes={focusStats.weekly_minutes || 0}
+                      inlineDesktop={true}
+                    />
+                  )}
                 </AnimatePresence>
               </div>
             </motion.div>
@@ -644,6 +703,13 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
           <SettingsModal
             isOpen={isSettingsOpen}
             onClose={() => setIsSettingsOpen(false)}
+          />
+
+          <FriendsModal
+            isOpen={isFriendsOpen}
+            onClose={() => setIsFriendsOpen(false)}
+            user={user}
+            weeklyMinutes={focusStats.weekly_minutes || 0}
           />
         </>
       )}
