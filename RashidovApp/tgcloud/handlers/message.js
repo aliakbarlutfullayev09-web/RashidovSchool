@@ -161,13 +161,13 @@ async function handleStart(message, startArg) {
           inline_keyboard: [[
             {
               text: tLang === 'ru' ? 'Принять' : 'Qabul qilish',
-              icon_custom_emoji_id: '5427009714745517609',
+              icon_custom_emoji_id: '5985596818912712352',
               callback_data: `friend_accept:${fid}`,
               style: 'primary',
             },
             {
               text: tLang === 'ru' ? 'Отклонить' : 'Rad etish',
-              icon_custom_emoji_id: '5465665476971471368',
+              icon_custom_emoji_id: '5985346521103604145',
               callback_data: `friend_decline:${fid}`,
             },
           ]],

@@ -114,8 +114,8 @@ export function renderFriendRequestRichHtml(senderName, senderUsername, friendsh
   return (
     body +
     `<tg-button-row>` +
-    `<tg-button type="callback_data" style="primary" data="friend_accept:${fid}"><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> ${acceptLabel}</tg-button>` +
-    `<tg-button type="callback_data" data="friend_decline:${fid}"><tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> ${declineLabel}</tg-button>` +
+    `<tg-button type="callback_data" style="primary" data="friend_accept:${fid}"><tg-emoji emoji-id="5985596818912712352">✅</tg-emoji> ${acceptLabel}</tg-button>` +
+    `<tg-button type="callback_data" data="friend_decline:${fid}"><tg-emoji emoji-id="5985346521103604145">❌</tg-emoji> ${declineLabel}</tg-button>` +
     `</tg-button-row>`
   );
 }

@@ -213,13 +213,13 @@ export default async function handler(req, res) {
             inline_keyboard: [[
               {
                 text: targetLang === 'ru' ? 'Принять' : 'Qabul qilish',
-                icon_custom_emoji_id: '5427009714745517609',
+                icon_custom_emoji_id: '5985596818912712352',
                 callback_data: `friend_accept:${fid}`,
                 style: 'primary',
               },
               {
                 text: targetLang === 'ru' ? 'Отклонить' : 'Rad etish',
-                icon_custom_emoji_id: '5465665476971471368',
+                icon_custom_emoji_id: '5985346521103604145',
                 callback_data: `friend_decline:${fid}`,
               },
             ]],
