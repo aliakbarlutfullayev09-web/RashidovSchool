@@ -9,6 +9,22 @@ import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { friendsApi } from '../api/supabase';
 
+function formatLastFocus(isoStr, isRu) {
+  if (!isoStr) return null;
+  const ts = new Date(isoStr).getTime();
+  if (!Number.isFinite(ts)) return null;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHours = Math.floor(diffMin / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMin < 1) return isRu ? 'только что' : 'hozirgina';
+  if (diffMin < 60) return isRu ? `${diffMin} мин назад` : `${diffMin} daq oldin`;
+  if (diffHours < 24) return isRu ? `${diffHours} ч назад` : `${diffHours} soat oldin`;
+  if (diffDays === 1) return isRu ? 'вчера' : 'kecha';
+  return isRu ? `${diffDays} дн. назад` : `${diffDays} kun oldin`;
+}
+
 function FriendAvatar({ friend, size = 'w-11 h-11' }) {
   const [imgErr, setImgErr] = useState(false);
   const letter = (friend?.full_name || 'S').charAt(0).toUpperCase();
@@ -434,11 +450,17 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                       <p className="text-sm font-bold truncate">{friend.full_name}</p>
                       <p className="text-[11px] text-slate-400 truncate">
                         {friend.username ? `@${friend.username}` : ''}
-                        {friend.is_focusing && (
+                        {friend.is_focusing ? (
                           <span className="text-emerald-500 font-bold ml-1">
-                            • {isRu ? 'В фокусе' : 'Diqqatda'}{friend.focus_subject ? ` (${friend.focus_subject})` : ''}
+                            {friend.username ? '• ' : ''}{isRu ? 'В фокусе' : 'Diqqatda'}
                           </span>
-                        )}
+                        ) : friend.last_focus_at ? (
+                          <span className="ml-1">
+                            {friend.username ? '• ' : ''}
+                            {isRu ? 'Посл. фокус: ' : 'Oxirgi diqqat: '}
+                            {formatLastFocus(friend.last_focus_at, isRu)}
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                   </div>
