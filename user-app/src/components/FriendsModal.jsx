@@ -183,9 +183,9 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     <div
       className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
     >
-      {/* Top Bar (matches TopUpModal / SettingsModal exact height & safe-area alignment) */}
+      {/* Top Bar (matches TopUpModal / SettingsModal centered header on both desktop & mobile) */}
       <div
-        className={`relative flex items-center ${inlineDesktop ? 'justify-between px-5 py-4' : 'justify-center px-4 pb-3'} border-b ${isLight ? 'border-black/5 bg-white/80' : 'border-white/5 bg-[#121214]/80'} backdrop-blur-xl shrink-0`}
+        className={`relative flex items-center justify-center px-4 pb-3 border-b ${isLight ? 'border-black/5 bg-white/80' : 'border-white/5 bg-[#121214]/80'} backdrop-blur-xl shrink-0`}
         style={{
           paddingTop: inlineDesktop ? '16px' : 'max(calc(var(--safe-area-top, 0px) + 6px), 12px)',
         }}
@@ -194,7 +194,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
           <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
             <Users className="w-4 h-4" />
           </div>
-          <h2 className="text-base font-extrabold leading-tight">
+          <h2 className="text-base font-extrabold leading-tight text-center">
             {isRu ? 'Друзья' : "Do'stlar"}
           </h2>
         </div>
@@ -203,7 +203,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
           <button
             onClick={onClose}
             aria-label="Close"
-            className={`${inlineDesktop ? '' : 'absolute right-4 top-1/2 -translate-y-1/2'} w-8 h-8 rounded-full flex items-center justify-center ${
+            className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center ${
               isLight ? 'bg-slate-100 text-slate-600' : 'bg-white/10 text-slate-300'
             }`}
           >
