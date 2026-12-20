@@ -75,6 +75,50 @@ export function renderLangConfirmRichHtml(newLang) {
   return `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Til <b>O'zbekcha</b>ga o'zgartirildi.</p>`;
 }
 
+export function renderFriendSentRichHtml(targetName, lang, accepted = false) {
+  const safeName = escapeHtml(targetName || 'Student');
+  if (accepted) {
+    return lang === 'ru'
+      ? `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Вы и <b>${safeName}</b> теперь друзья!</p>`
+      : `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Siz va <b>${safeName}</b> endi do'stsiz!</p>`;
+  }
+  return lang === 'ru'
+    ? `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Запрос в друзья отправлен пользователю <b>${safeName}</b>.</p>`
+    : `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>${safeName}</b>ga do'stlik so'rovi yuborildi.</p>`;
+}
+
+export function renderFriendRequestRichHtml(senderName, senderUsername, friendshipId, lang) {
+  const safeName = escapeHtml(senderName || 'Student');
+  const userPart = senderUsername ? ` (@${escapeHtml(String(senderUsername).replace(/^@/, ''))})` : '';
+  const body =
+    lang === 'ru'
+      ? `<h3><tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> Новая заявка в друзья</h3><p><b>${safeName}</b>${userPart} хочет добавить вас в друзья.</p>`
+      : `<h3><tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> Yangi do'stlik so'rovi</h3><p><b>${safeName}</b>${userPart} sizni do'stlar ro'yxatiga qo'shmoqchi.</p>`;
+
+  const acceptLabel = lang === 'ru' ? 'Принять' : 'Qabul qilish';
+  const declineLabel = lang === 'ru' ? 'Отклонить' : 'Rad etish';
+  const fid = escapeHtml(String(friendshipId));
+
+  return (
+    body +
+    `<tg-button-row>` +
+    `<tg-button type="callback_data" style="primary" data="friend_accept:${fid}"><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> ${acceptLabel}</tg-button>` +
+    `<tg-button type="callback_data" data="friend_decline:${fid}">❌ ${declineLabel}</tg-button>` +
+    `</tg-button-row>`
+  );
+}
+
+export function renderFriendDecisionRichHtml(lang, accepted) {
+  if (accepted) {
+    return lang === 'ru'
+      ? `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>Заявка принята!</b> Теперь вы друзья.</p>`
+      : `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>So'rov qabul qilindi!</b> Endi siz do'stsiz.</p>`;
+  }
+  return lang === 'ru'
+    ? `<p>❌ <b>Заявка отклонена.</b></p>`
+    : `<p>❌ <b>So'rov rad etildi.</b></p>`;
+}
+
 export async function sendRichWithFallback({
   chatId,
   richHtml,

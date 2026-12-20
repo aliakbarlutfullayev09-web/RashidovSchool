@@ -7,9 +7,12 @@ import {
   getLesson,
   getUser,
   refundStarsPayment,
+  sendFriendRequest,
 } from '../lib/supabase.js';
 import {
   escapeHtml,
+  renderFriendRequestRichHtml,
+  renderFriendSentRichHtml,
   renderLangRichHtml,
   renderStartRichHtml,
   renderSupportRichHtml,
@@ -26,6 +29,14 @@ function parseRefId(arg, selfId) {
   if (!/^\d+$/.test(raw)) return null;
   const refId = Number(raw);
   return refId !== selfId ? refId : null;
+}
+
+function parseFriendId(arg, selfId) {
+  if (!arg || !arg.startsWith('friend_')) return null;
+  const raw = arg.slice(7).trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const friendId = Number(raw);
+  return friendId !== selfId ? friendId : null;
 }
 
 async function handleStart(message, startArg) {
@@ -71,6 +82,67 @@ async function handleStart(message, startArg) {
         }
         return;
       }
+    }
+  }
+
+  const friendId = parseFriendId(startArg, tgUser.id);
+  if (friendId) {
+    const lang = normLang(user.language);
+    const name = user.full_name || fullName;
+    try {
+      const res = await sendFriendRequest(tgUser.id, friendId);
+      if (res?.ok) {
+        const targetUser = await getUser(friendId);
+        const targetName = targetUser?.full_name || String(friendId);
+        const isAccepted = res.status === 'accepted';
+        const sentFallback = isAccepted
+          ? lang === 'ru'
+            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Вы и <b>${escapeHtml(targetName)}</b> теперь друзья!`
+            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Siz va <b>${escapeHtml(targetName)}</b> endi do'stsiz!`
+          : lang === 'ru'
+            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Запрос в друзья отправлен пользователю <b>${escapeHtml(targetName)}</b>.`
+            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>${escapeHtml(targetName)}</b>ga do'stlik so'rovi yuborildi.`;
+
+        await sendRichWithFallback({
+          chatId: message.chat.id,
+          richHtml: renderFriendSentRichHtml(targetName, lang, isAccepted),
+          fallbackText: sentFallback,
+        });
+
+        if (res.status === 'pending_sent' && !res.already_pending && targetUser && res.friendship_id) {
+          const tLang = normLang(targetUser.language);
+          const fid = res.friendship_id;
+          const userPart = tgUser.username ? ` (@${escapeHtml(tgUser.username)})` : '';
+          const reqFallback =
+            tLang === 'ru'
+              ? `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Новая заявка в друзья!</b>\n<b>${escapeHtml(name)}</b>${userPart} хочет добавить вас в друзья.`
+              : `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Yangi do'stlik so'rovi!</b>\n<b>${escapeHtml(name)}</b>${userPart} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
+          const reqMarkup = {
+            inline_keyboard: [[
+              {
+                text: tLang === 'ru' ? 'Принять' : 'Qabul qilish',
+                icon_custom_emoji_id: '5427009714745517609',
+                callback_data: `friend_accept:${fid}`,
+                style: 'primary',
+              },
+              {
+                text: tLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
+                callback_data: `friend_decline:${fid}`,
+              },
+            ]],
+          };
+
+          await sendRichWithFallback({
+            chatId: friendId,
+            richHtml: renderFriendRequestRichHtml(name, tgUser.username, fid, tLang),
+            fallbackText: reqFallback,
+            fallbackReplyMarkup: reqMarkup,
+          });
+        }
+        return;
+      }
+    } catch (err) {
+      console.warn('Friend invite on /start failed:', err?.message || err);
     }
   }
 

@@ -1,5 +1,5 @@
 import { fetch } from 'sdk/fetch';
-import { CONFIG } from './config.js';
+import { getSupabaseConfig } from './config.js';
 
 export const DEFAULT_SUPPORT_CONTACTS = {
   bio: { telegram: '@rashidov_bio_mentor', phone: '+998 90 123 45 67' },
@@ -7,26 +7,24 @@ export const DEFAULT_SUPPORT_CONTACTS = {
   tech: { telegram: '@rashidov_support', phone: '+998 95 889 78 88' },
 };
 
-function getRestBase() {
-  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY/SUPABASE_KEY env vars are required');
-  }
-  return `${CONFIG.SUPABASE_URL.replace(/\/$/, '')}/rest/v1`;
-}
-
-function headers(extra = {}) {
-  return {
-    apikey: CONFIG.SUPABASE_KEY,
-    Authorization: `Bearer ${CONFIG.SUPABASE_KEY}`,
+function headers(key, extra = {}) {
+  const base = {
+    apikey: key,
     'Content-Type': 'application/json',
     ...extra,
   };
+  // Legacy JWT keys (eyJ...) also use Authorization: Bearer; new sb_secret_/sb_publishable_ keys only use apikey.
+  if (!key.startsWith('sb_')) {
+    base.Authorization = `Bearer ${key}`;
+  }
+  return base;
 }
 
 async function sbRequest(path, options = {}) {
-  const res = await fetch(`${getRestBase()}${path}`, {
+  const { url, key } = await getSupabaseConfig();
+  const res = await fetch(`${url}/rest/v1${path}`, {
     ...options,
-    headers: headers(options.headers),
+    headers: headers(key, options.headers),
   });
   if (!res.ok) {
     const errText = await res.text();
@@ -160,4 +158,25 @@ export async function getSupportContacts() {
     // Fallback to defaults if metadata is unavailable
   }
   return DEFAULT_SUPPORT_CONTACTS;
+}
+
+export async function sendFriendRequest(requesterId, targetId) {
+  return sbRequest('/rpc/send_friend_request', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_target_id: Number(targetId),
+      p_requester_id: Number(requesterId),
+    }),
+  });
+}
+
+export async function respondFriendRequest(friendshipId, action, callerId) {
+  return sbRequest('/rpc/respond_friend_request', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_friendship_id: Number(friendshipId),
+      p_action: action,
+      p_caller_id: Number(callerId),
+    }),
+  });
 }
