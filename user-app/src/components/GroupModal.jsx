@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, School, Trophy, Clock, Flame, LogOut, Link2 } from 'lucide-react';
+import { X, School, Clock, Flame, LogOut, Link2, Trophy } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
@@ -27,11 +27,52 @@ function MemberAvatar({ member, size = 'w-10 h-10' }) {
   );
 }
 
-function formatRankBadge(rank) {
-  if (rank === 1) return '🥇';
-  if (rank === 2) return '🥈';
-  if (rank === 3) return '🥉';
-  return rank;
+function RankBadge({ rank, isLight }) {
+  if (rank === 1) {
+    return (
+      <div
+        className="w-7 h-7 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-500 flex items-center justify-center shrink-0"
+        title="1"
+      >
+        <Trophy className="w-3.5 h-3.5" />
+      </div>
+    );
+  }
+  if (rank === 2) {
+    return (
+      <div
+        className={`w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 ${
+          isLight
+            ? 'bg-slate-200/80 border-slate-300 text-slate-600'
+            : 'bg-slate-400/15 border-slate-400/35 text-slate-300'
+        }`}
+        title="2"
+      >
+        <Trophy className="w-3.5 h-3.5" />
+      </div>
+    );
+  }
+  if (rank === 3) {
+    return (
+      <div
+        className="w-7 h-7 rounded-xl bg-orange-500/15 border border-orange-500/35 text-orange-500 flex items-center justify-center shrink-0"
+        title="3"
+      >
+        <Trophy className="w-3.5 h-3.5" />
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+        isLight
+          ? 'bg-white text-gray-600 border border-black/[0.06]'
+          : 'bg-white/10 text-white/80'
+      }`}
+    >
+      {rank}
+    </div>
+  );
 }
 
 export default function GroupModal({ isOpen, onClose, user, inlineDesktop = false, onGroupChange }) {
@@ -221,13 +262,8 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                 ? 'bg-gradient-to-br from-blue-50 to-sky-50/60 border-blue-500/20'
                 : 'bg-gradient-to-br from-blue-500/15 to-sky-500/5 border-blue-500/25'
             }`}>
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className={`text-[10px] font-bold uppercase tracking-wider mb-0.5 ${
-                    isLight ? 'text-blue-700' : 'text-blue-400'
-                  }`}>
-                    {isRu ? 'Учебная группа' : 'O‘quv guruhi'}
-                  </p>
                   <h3 className="text-lg font-black leading-tight truncate">{group.name}</h3>
                 </div>
                 <button
@@ -246,14 +282,6 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
               </div>
 
               <div className="flex items-center flex-wrap gap-2 text-xs font-bold">
-                <div className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 ${
-                  isLight ? 'bg-white/90 text-[#1C1C1E] shadow-sm' : 'bg-black/30 text-white'
-                }`}>
-                  <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                  <span>
-                    {isRu ? `Ваше место: ${group.my_rank || '—'}` : `Sizning o‘rningiz: ${group.my_rank || '—'}`}
-                  </span>
-                </div>
                 <div className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 ${
                   isLight ? 'bg-white/90 text-[#1C1C1E] shadow-sm' : 'bg-black/30 text-white'
                 }`}>
@@ -289,15 +317,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                         : cardBg
                     }`}
                   >
-                    <div className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
-                      displayRank <= 3
-                        ? 'text-base'
-                        : isLight
-                        ? 'bg-white text-gray-600 border border-black/[0.06]'
-                        : 'bg-white/10 text-white/80'
-                    }`}>
-                      {formatRankBadge(displayRank)}
-                    </div>
+                    <RankBadge rank={displayRank} isLight={isLight} />
 
                     <div className="relative shrink-0">
                       <MemberAvatar member={member} />
