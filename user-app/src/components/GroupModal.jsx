@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, UsersRound, Trophy, Clock, Flame, LogOut, Link2 } from 'lucide-react';
+import { X, School, Trophy, Clock, Flame, LogOut, Link2 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
@@ -133,8 +133,8 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
         }}
       >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-500 shrink-0">
-            <UsersRound className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
+            <School className="w-4 h-4" />
           </div>
           <h2 className="text-base font-extrabold leading-tight text-center">
             {isRu ? 'Моя группа' : 'Guruhim'}
@@ -200,7 +200,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
         ) : !group ? (
           <div className={`rounded-3xl border p-7 text-center space-y-3 my-4 ${cardBg}`}>
             <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center ${
-              isLight ? 'bg-white text-emerald-600 shadow-sm' : 'bg-white/10 text-emerald-400'
+              isLight ? 'bg-white text-blue-600 shadow-sm' : 'bg-white/10 text-blue-400'
             }`}>
               <Link2 className="w-7 h-7" />
             </div>
@@ -218,13 +218,13 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
             {/* Group Summary Banner */}
             <div className={`rounded-2xl border p-4 space-y-3 ${
               isLight
-                ? 'bg-gradient-to-br from-emerald-50 to-teal-50/60 border-emerald-500/20'
-                : 'bg-gradient-to-br from-emerald-500/15 to-teal-500/5 border-emerald-500/25'
+                ? 'bg-gradient-to-br from-blue-50 to-sky-50/60 border-blue-500/20'
+                : 'bg-gradient-to-br from-blue-500/15 to-sky-500/5 border-blue-500/25'
             }`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className={`text-[10px] font-bold uppercase tracking-wider mb-0.5 ${
-                    isLight ? 'text-emerald-700' : 'text-emerald-400'
+                    isLight ? 'text-blue-700' : 'text-blue-400'
                   }`}>
                     {isRu ? 'Учебная группа' : 'O‘quv guruhi'}
                   </p>
@@ -257,7 +257,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                 <div className={`px-2.5 py-1 rounded-full flex items-center gap-1.5 ${
                   isLight ? 'bg-white/90 text-[#1C1C1E] shadow-sm' : 'bg-black/30 text-white'
                 }`}>
-                  <UsersRound className="w-3.5 h-3.5 text-emerald-500" />
+                  <School className="w-3.5 h-3.5 text-blue-500" />
                   <span>
                     {isRu ? `Участников: ${group.member_count || 0}` : `${group.member_count || 0} a‘zo`}
                   </span>

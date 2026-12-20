@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  UsersRound, Plus, Copy, Check, RefreshCw, Trash2,
+  School, Plus, Copy, Check, RefreshCw, Trash2,
   ChevronDown, ChevronUp, Clock, Flame, UserMinus, ArrowRightLeft, Loader2
 } from 'lucide-react';
 import { adminGroupsApi } from '../api/supabase';
@@ -134,8 +134,8 @@ export default function GroupsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-2xl font-black tracking-tight flex items-center gap-2.5">
-            <span className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <UsersRound className="w-5 h-5" />
+            <span className="w-10 h-10 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+              <School className="w-5 h-5" />
             </span>
             Guruhlar
           </h2>
@@ -203,7 +203,7 @@ export default function GroupsPage() {
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-[#1C1C1E] border border-white/[0.08] rounded-3xl p-10 text-center space-y-2">
-          <UsersRound className="w-10 h-10 text-[#8E8E93] mx-auto opacity-50" />
+          <School className="w-10 h-10 text-[#8E8E93] mx-auto opacity-50" />
           <h3 className="font-bold text-sm">Hozircha guruhlar yo‘q</h3>
           <p className="text-xs text-[#8E8E93]">Yuqoridagi maydon orqali birinchi guruhni yarating.</p>
         </div>
@@ -226,14 +226,14 @@ export default function GroupsPage() {
                     onClick={() => setExpandedGroupId(isExpanded ? null : group.id)}
                     className="flex items-center gap-3 text-left flex-1 min-w-0 cursor-pointer"
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0 font-black text-base">
+                    <div className="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0 font-black text-base">
                       {(group.name || 'G').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="text-base font-extrabold truncate">{group.name}</h3>
                       <div className="flex items-center flex-wrap gap-3 text-xs text-[#8E8E93] mt-0.5">
                         <span className="inline-flex items-center gap-1">
-                          <UsersRound className="w-3.5 h-3.5 text-emerald-400" />
+                          <School className="w-3.5 h-3.5 text-blue-400" />
                           {group.member_count || 0} o‘quvchi
                         </span>
                         <span className="inline-flex items-center gap-1">

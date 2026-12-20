@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, CreditCard, Settings, 
-  Edit3, Headphones, Globe, Dna, FlaskConical, Atom, Users, UsersRound
+  Edit3, Headphones, Globe, Dna, FlaskConical, Atom, Users, School
 } from 'lucide-react';
 import Profile from '../components/Profile';
 import TopUpModal from '../components/TopUpModal';
@@ -534,13 +534,13 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
             isLight ? 'border-black/[0.06]' : 'border-white/[0.04]'
           } ${
             isDesktop && isGroupOpen
-              ? isLight ? 'bg-emerald-50/70 ring-1 ring-emerald-500/40' : 'bg-white/[0.08] ring-1 ring-emerald-500/50'
+              ? isLight ? 'bg-blue-50/70 ring-1 ring-blue-500/40' : 'bg-white/[0.08] ring-1 ring-blue-500/50'
               : isLight ? 'hover:bg-black/[0.02]' : 'hover:bg-white/[0.03]'
           }`}
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-600/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
-              <UsersRound className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
+              <School className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <span className={`font-bold text-sm block ${isLight ? 'text-[#1C1C1E]' : 'text-white'}`}>
@@ -553,7 +553,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
               )}
             </div>
           </div>
-          <ChevronRight className={`w-5 h-5 shrink-0 transition-transform ${isDesktop && isGroupOpen ? 'text-emerald-500 translate-x-1' : 'text-[#8E8E93]'}`} />
+          <ChevronRight className={`w-5 h-5 shrink-0 transition-transform ${isDesktop && isGroupOpen ? 'text-blue-500 translate-x-1' : 'text-[#8E8E93]'}`} />
         </div>
 
         {/* Row 2: Balansni to'ldirish (Dark Blue Squircle) */}
