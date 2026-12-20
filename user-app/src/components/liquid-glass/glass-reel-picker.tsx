@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import { rubberBand, stepSpring, type Spring } from './engine'
 
+/**
+ * Exact DATE_REEL geometry and motion from liquidglass.onemorethink.dev/r/date-reel.json.
+ */
 export const DATE_REEL = {
   row: 36,
   angle: (20 * Math.PI) / 180,
@@ -10,12 +14,17 @@ export const DATE_REEL = {
   drag: 42,
   friction: 3,
   spring: { omega: 17.5, zeta: 1.04 },
+  set: { omega: 12.75, zeta: 1.04 },
   stretch: { limit: 3, resistance: 0.5 },
   wheel: 60,
   wheelSpring: { omega: 52.5, zeta: 1.18 },
 }
 
-const SIDE = 3 // visible rows above and below the center band
+const SIDE = 4
+const NODES = SIDE * 2 + 1
+
+const mod = (n: number, m: number) => ((n % m) + m) % m
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 
 export type ReelOption = {
   value: string
@@ -37,13 +46,7 @@ type SingleReelProps = ReelConfig & {
   onSelectTick?: () => void
 }
 
-function wrapIndex(i: number, count: number) {
-  return ((i % count) + count) % count
-}
-
-function clamp(v: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, v))
-}
+type MotionMode = 'rest' | 'drag' | 'glide' | 'wheel' | 'spring'
 
 function SingleReel({
   options,
@@ -61,234 +64,324 @@ function SingleReel({
     options.findIndex((o) => o.value === value),
   )
 
-  const [pos, setPos] = useState(selectedIndex)
-  const posRef = useRef(selectedIndex)
-  const targetRef = useRef(selectedIndex)
-  const springRef = useRef<Spring>({ x: selectedIndex, v: 0 })
-  const rafRef = useRef<number | null>(null)
-  const lastTimeRef = useRef<number>(0)
-  const draggingRef = useRef(false)
-  const dragStartYRef = useRef(0)
-  const dragStartPosRef = useRef(0)
-  const lastPointerYRef = useRef(0)
-  const lastPointerTimeRef = useRef(0)
-  const velocityRef = useRef(0)
-  const wheelAccumRef = useRef<number | null>(null)
-  const wheelTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastCommittedIdxRef = useRef(selectedIndex)
-  const modeRef = useRef<'spring' | 'wheel'>('spring')
+  const drumNodesRef = useRef<(HTMLDivElement | null)[]>([])
+  const lensNodesRef = useRef<(HTMLDivElement | null)[]>([])
+  const shownRef = useRef<string[]>(new Array(NODES * 2).fill(''))
+  const optionsRef = useRef(options)
+  const onChangeRef = useRef(onChange)
+  const onTickRef = useRef(onSelectTick)
+  optionsRef.current = options
+  onChangeRef.current = onChange
+  onTickRef.current = onSelectTick
 
-  const commitIfChanged = (rawIndex: number) => {
-    const idx = cyclic ? wrapIndex(Math.round(rawIndex), count) : clamp(Math.round(rawIndex), 0, count - 1)
-    if (idx !== lastCommittedIdxRef.current) {
-      lastCommittedIdxRef.current = idx
-      onSelectTick?.()
-      onChange(options[idx].value)
-    }
-  }
+  const stateRef = useRef<{
+    pos: number
+    target: number
+    spring: Spring
+    motion: MotionMode
+    pace: { omega: number; zeta: number }
+    rate: number
+    wheelTarget: number
+    wheelIdle: number
+    commit: boolean
+    lastValue: string
+    raf: number
+    lastTime: number
+    dragging: boolean
+    dragStartY: number
+    dragStartPos: number
+    samples: { y: number; t: number }[]
+  }>({
+    pos: selectedIndex,
+    target: selectedIndex,
+    spring: { x: selectedIndex, v: 0 },
+    motion: 'rest',
+    pace: DATE_REEL.spring,
+    rate: DATE_REEL.friction,
+    wheelTarget: selectedIndex,
+    wheelIdle: 0,
+    commit: false,
+    lastValue: options[selectedIndex]?.value ?? '',
+    raf: 0,
+    lastTime: 0,
+    dragging: false,
+    dragStartY: 0,
+    dragStartPos: selectedIndex,
+    samples: [],
+  })
 
-  const stopAnim = () => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-  }
+  const draw = () => {
+    const s = stateRef.current
+    const opts = optionsRef.current
+    const len = opts.length
+    if (!len) return
+    const { row, angle, radius, depth, fade } = DATE_REEL
+    const R = radius * row
+    const D = depth * R
+    const safePos = Number.isFinite(s.pos) ? s.pos : 0
+    const base = Math.round(safePos)
 
-  const runSpring = (target: number, initialV = 0, useWheelSpring = false) => {
-    stopAnim()
-    const finalTarget = cyclic ? target : clamp(target, 0, count - 1)
-    targetRef.current = finalTarget
-    springRef.current = { x: posRef.current, v: initialV }
-    modeRef.current = useWheelSpring ? 'wheel' : 'spring'
-    lastTimeRef.current = performance.now()
+    for (let k = -SIDE; k <= SIDE; k++) {
+      const i = base + k
+      const slot = mod(i, NODES)
+      const off = i - safePos
+      const theta = off * angle
+      const inside = cyclic || (i >= 0 && i < len)
+      const idx = cyclic ? mod(i, len) : i
+      const text = inside && opts[idx] ? opts[idx].label : ''
+      const visible = Math.abs(theta) < Math.PI / 2 - 1e-3
+      const cos = Math.cos(theta)
+      const p = D / (D + R * (1 - cos))
+      const transform = visible
+        ? `translate3d(0px, ${(R * Math.sin(theta)).toFixed(2)}px, 0px) scale(${p.toFixed(4)}, ${(p * cos).toFixed(4)})`
+        : 'scale(0)'
+      const opacity = visible ? Math.pow(cos, fade).toFixed(3) : '0'
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTimeRef.current) / 1000))
-      lastTimeRef.current = now
-
-      const cfg = modeRef.current === 'wheel' ? DATE_REEL.wheelSpring : DATE_REEL.spring
-      const s = springRef.current
-      const moving = stepSpring(s, targetRef.current, cfg, dt)
-      posRef.current = s.x
-      setPos(s.x)
-
-      if (!moving || (Math.abs(s.x - targetRef.current) < 0.002 && Math.abs(s.v) < 0.01)) {
-        s.x = targetRef.current
-        s.v = 0
-        posRef.current = targetRef.current
-        setPos(targetRef.current)
-        rafRef.current = null
-        commitIfChanged(targetRef.current)
-        return
+      const drumNode = drumNodesRef.current[slot]
+      if (drumNode) {
+        if (shownRef.current[slot] !== text) {
+          drumNode.textContent = text
+          shownRef.current[slot] = text
+        }
+        drumNode.style.transform = transform
+        drumNode.style.opacity = opacity
       }
-      rafRef.current = requestAnimationFrame(tick)
-    }
 
-    rafRef.current = requestAnimationFrame(tick)
+      const lensNode = lensNodesRef.current[slot]
+      if (lensNode) {
+        if (shownRef.current[slot + NODES] !== text) {
+          lensNode.textContent = text
+          shownRef.current[slot + NODES] = text
+        }
+        lensNode.style.transform = transform
+        lensNode.style.opacity = visible ? '1' : '0'
+      }
+    }
   }
+
+  const land = (at: number) => {
+    const i = Math.round(at)
+    return cyclic ? i : clamp(i, 0, Math.max(0, optionsRef.current.length - 1))
+  }
+
+  const rest = () => {
+    const s = stateRef.current
+    const opts = optionsRef.current
+    const len = opts.length
+    s.motion = 'rest'
+    s.spring.v = 0
+    if (cyclic && len > 0) {
+      const wrapped = mod(s.target, len)
+      s.pos += wrapped - s.target
+      s.target = wrapped
+    }
+    s.spring.x = s.pos
+    if (s.commit) {
+      s.commit = false
+      const idx = cyclic ? mod(Math.round(s.target), len) : clamp(Math.round(s.target), 0, Math.max(0, len - 1))
+      const nextVal = opts[idx]?.value
+      if (nextVal !== undefined && nextVal !== s.lastValue) {
+        s.lastValue = nextVal
+        onTickRef.current?.()
+        onChangeRef.current(nextVal)
+      }
+    }
+    return false
+  }
+
+  const wake = () => {
+    const s = stateRef.current
+    if (s.raf || typeof window === 'undefined') return
+    s.lastTime = performance.now()
+    const frame = (now: number) => {
+      s.raf = 0
+      const dt = Math.min(0.05, Math.max(0, (now - s.lastTime) / 1000))
+      s.lastTime = now
+      let moving = false
+
+      if (s.motion === 'glide') {
+        const left = (s.target - s.pos) * Math.exp(-s.rate * dt)
+        s.pos = s.target - left
+        s.spring.v = s.rate * left
+        if (Math.abs(left) < 0.002) {
+          s.pos = s.target
+          moving = rest()
+        } else {
+          moving = true
+        }
+      } else if (s.motion === 'wheel') {
+        s.wheelIdle += dt
+        const idle = s.wheelIdle > 0.15
+        if (idle) s.wheelTarget = land(s.wheelTarget)
+        const isMoving = stepSpring(s.spring, s.wheelTarget, DATE_REEL.wheelSpring, dt)
+        s.pos = s.spring.x
+        if (!isMoving && idle) {
+          s.target = s.wheelTarget
+          moving = rest()
+        } else {
+          moving = true
+        }
+      } else if (s.motion === 'spring') {
+        const isMoving = stepSpring(s.spring, s.target, s.pace, dt)
+        s.pos = s.spring.x
+        moving = isMoving || rest()
+      }
+
+      draw()
+      if (moving) wake()
+    }
+    s.raf = requestAnimationFrame(frame)
+  }
+
+  const settle = (target: number, { commit = false, pace = DATE_REEL.spring } = {}) => {
+    const s = stateRef.current
+    s.target = target
+    s.pace = pace
+    s.commit = commit
+    s.motion = 'spring'
+    s.spring.x = s.pos
+    wake()
+  }
+
+  // Initial draw & redraw on options/count change
+  useEffect(() => {
+    shownRef.current.fill('')
+    draw()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options.length])
 
   // Sync external value changes
   useEffect(() => {
-    if (draggingRef.current) return
-    const currentRounded = cyclic
-      ? wrapIndex(Math.round(posRef.current), count)
-      : clamp(Math.round(posRef.current), 0, count - 1)
-    if (selectedIndex !== currentRounded) {
-      lastCommittedIdxRef.current = selectedIndex
+    const s = stateRef.current
+    if (s.dragging || s.lastValue === value) return
+    s.lastValue = value
+    const cur = cyclic ? mod(Math.round(s.pos), count) : clamp(Math.round(s.pos), 0, Math.max(0, count - 1))
+    if (selectedIndex !== cur) {
       if (cyclic) {
-        let delta = selectedIndex - posRef.current
-        delta = ((delta + count / 2) % count + count) % count - count / 2
-        runSpring(posRef.current + delta)
+        let delta = selectedIndex - s.pos
+        delta = (((delta + count / 2) % count) + count) % count - count / 2
+        settle(s.pos + delta, { commit: false, pace: DATE_REEL.set })
       } else {
-        runSpring(selectedIndex)
+        settle(selectedIndex, { commit: false, pace: DATE_REEL.set })
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIndex, count, cyclic])
+  }, [value, selectedIndex, count, cyclic])
 
   useEffect(() => {
+    draw()
     return () => {
-      stopAnim()
-      if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current)
+      if (stateRef.current.raf) {
+        cancelAnimationFrame(stateRef.current.raf)
+        stateRef.current.raf = 0
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const applyDragPos = (rawPos: number) => {
+  const applyDrag = (rawPos: number) => {
+    const s = stateRef.current
+    const maxIdx = Math.max(0, optionsRef.current.length - 1)
     if (cyclic) {
-      posRef.current = rawPos
-      setPos(rawPos)
+      s.pos = rawPos
     } else if (rawPos < 0) {
-      const stretched = -rubberBand(-rawPos, DATE_REEL.stretch.limit, DATE_REEL.stretch.resistance)
-      posRef.current = stretched
-      setPos(stretched)
-    } else if (rawPos > count - 1) {
-      const stretched =
-        count - 1 + rubberBand(rawPos - (count - 1), DATE_REEL.stretch.limit, DATE_REEL.stretch.resistance)
-      posRef.current = stretched
-      setPos(stretched)
+      s.pos = -rubberBand(-rawPos, DATE_REEL.stretch.limit, DATE_REEL.stretch.resistance)
+    } else if (rawPos > maxIdx) {
+      s.pos = maxIdx + rubberBand(rawPos - maxIdx, DATE_REEL.stretch.limit, DATE_REEL.stretch.resistance)
     } else {
-      posRef.current = rawPos
-      setPos(rawPos)
+      s.pos = rawPos
     }
+    draw()
   }
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    stopAnim()
-    draggingRef.current = true
-    dragStartYRef.current = e.clientY
-    dragStartPosRef.current = posRef.current
-    lastPointerYRef.current = e.clientY
-    lastPointerTimeRef.current = performance.now()
-    velocityRef.current = 0
+    const s = stateRef.current
+    if (s.raf) {
+      cancelAnimationFrame(s.raf)
+      s.raf = 0
+    }
+    s.dragging = true
+    s.motion = 'drag'
+    s.dragStartY = e.clientY
+    s.dragStartPos = s.pos
+    s.samples = [{ y: e.clientY, t: performance.now() }]
     e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return
-    const dy = dragStartYRef.current - e.clientY
-    const rawPos = dragStartPosRef.current + dy / DATE_REEL.drag
-    applyDragPos(rawPos)
-
+    const s = stateRef.current
+    if (!s.dragging) return
+    const dy = s.dragStartY - e.clientY
+    applyDrag(s.dragStartPos + dy / DATE_REEL.drag)
     const now = performance.now()
-    const dt = Math.max(1, now - lastPointerTimeRef.current) / 1000
-    const instV = (lastPointerYRef.current - e.clientY) / DATE_REEL.drag / dt
-    velocityRef.current = velocityRef.current * 0.35 + instV * 0.65
-    lastPointerYRef.current = e.clientY
-    lastPointerTimeRef.current = now
+    s.samples.push({ y: e.clientY, t: now })
+    while (s.samples.length > 2 && now - s.samples[0].t > 100) {
+      s.samples.shift()
+    }
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return
-    draggingRef.current = false
+    const s = stateRef.current
+    if (!s.dragging) return
+    s.dragging = false
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {}
 
-    const moved = Math.abs(e.clientY - dragStartYRef.current)
-    // Tap above or below the center band rotates to that item
+    const moved = Math.abs(e.clientY - s.dragStartY)
     if (moved < 6) {
       const rect = e.currentTarget.getBoundingClientRect()
-      const offsetY = e.clientY - (rect.top + rect.height / 2)
-      const rowDelta = Math.round(offsetY / DATE_REEL.row)
+      const rowDelta = Math.round((e.clientY - (rect.top + rect.height / 2)) / DATE_REEL.row)
       if (rowDelta !== 0) {
-        const nextTarget = posRef.current + rowDelta
-        runSpring(Math.round(nextTarget))
+        settle(land(s.pos + rowDelta), { commit: true })
+        return
+      }
+      settle(land(s.pos), { commit: true })
+      return
+    }
+
+    const first = s.samples[0]
+    const last = s.samples[s.samples.length - 1]
+    const dt = (last.t - first.t) / 1000
+    const v = dt > 0.005 ? (first.y - last.y) / DATE_REEL.drag / dt : 0
+
+    if (Math.abs(v) > 2.2) {
+      const projected = s.pos + v / DATE_REEL.friction
+      const target = land(projected)
+      const dist = target - s.pos
+      if (Math.sign(dist) === Math.sign(v) && Math.abs(dist) > 0.05) {
+        s.target = target
+        s.rate = Math.max(1.5, Math.min(8, Math.abs(v / dist)))
+        s.motion = 'glide'
+        s.commit = true
+        wake()
         return
       }
     }
 
-    // Flick glide with DATE_REEL friction
-    const v = velocityRef.current
-    const glide = v / DATE_REEL.friction
-    const target = Math.round(posRef.current + glide)
-    runSpring(target, v)
+    s.spring.v = v
+    settle(land(s.pos), { commit: true })
   }
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault()
-    if (wheelAccumRef.current === null) {
-      wheelAccumRef.current = posRef.current
+    const s = stateRef.current
+    if (s.motion !== 'wheel') {
+      s.wheelTarget = s.pos
+      s.spring.x = s.pos
+      s.spring.v = 0
     }
-    const delta = e.deltaY / DATE_REEL.wheel
-    wheelAccumRef.current += delta
-    const target = cyclic ? wheelAccumRef.current : clamp(wheelAccumRef.current, 0, count - 1)
-    runSpring(target, 0, true)
-
-    if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current)
-    wheelTimeoutRef.current = setTimeout(() => {
-      const snapTarget = Math.round(posRef.current)
-      wheelAccumRef.current = null
-      runSpring(snapTarget)
-    }, 120)
+    const maxIdx = Math.max(0, optionsRef.current.length - 1)
+    const next = s.wheelTarget + e.deltaY / DATE_REEL.wheel
+    s.wheelTarget = cyclic ? next : clamp(next, -0.5, maxIdx + 0.5)
+    s.wheelIdle = 0
+    s.motion = 'wheel'
+    s.commit = true
+    wake()
   }
 
   const rowHeight = DATE_REEL.row
-  const height = rowHeight * (SIDE * 2 - 1) // 5 visible rows (2 above, center band, 2 below)
-  const radiusPx = DATE_REEL.radius * rowHeight
-  const perspectivePx = radiusPx * DATE_REEL.depth
-
-  const renderRows = (focused: boolean) => {
-    const items: React.ReactNode[] = []
-    const safePos = Number.isFinite(pos) ? pos : selectedIndex
-    const base = Math.round(safePos)
-    for (let d = -SIDE; d <= SIDE; d++) {
-      const virtualIdx = base + d
-      const realIdx = cyclic ? wrapIndex(virtualIdx, count) : virtualIdx
-      if (realIdx < 0 || realIdx >= count || !options[realIdx]) continue
-
-      const delta = virtualIdx - safePos
-      const angle = delta * DATE_REEL.angle
-      if (Math.abs(angle) > Math.PI / 2) continue
-
-      const y = Math.sin(angle) * radiusPx
-      const scale = 1 / (1 + ((1 - Math.cos(angle)) * radiusPx) / perspectivePx)
-      const opacity = focused ? 1 : Math.pow(Math.max(0, Math.cos(angle)), DATE_REEL.fade) * 0.58
-
-      items.push(
-        <div
-          key={`${focused ? 'f' : 'b'}-${virtualIdx}`}
-          className="absolute inset-x-0 top-1/2 flex items-center justify-center whitespace-nowrap select-none pointer-events-none px-2"
-          style={{
-            height: rowHeight,
-            transform: `translateY(${y - rowHeight / 2}px) scale(${scale})`,
-            opacity,
-            fontSize: focused ? 15 : 14,
-            fontWeight: focused ? 700 : 600,
-            color: focused
-              ? isLight
-                ? '#0F172A'
-                : '#FFFFFF'
-              : isLight
-                ? '#64748B'
-                : '#94A3B8',
-          }}
-        >
-          {options[realIdx].label}
-        </div>,
-      )
-    }
-    return items
-  }
+  const height = rowHeight * 5
 
   return (
     <div
@@ -303,17 +396,33 @@ function SingleReel({
       onKeyDown={(e) => {
         if (e.key === 'ArrowDown') {
           e.preventDefault()
-          runSpring(Math.round(posRef.current) + 1)
+          settle(land(stateRef.current.pos + 1), { commit: true })
         } else if (e.key === 'ArrowUp') {
           e.preventDefault()
-          runSpring(Math.round(posRef.current) - 1)
+          settle(land(stateRef.current.pos - 1), { commit: true })
         }
       }}
       className={`relative touch-none select-none cursor-grab active:cursor-grabbing outline-none overflow-hidden ${className}`}
       style={{ height }}
     >
       {/* Faded outer drum rows */}
-      <div className="absolute inset-0">{renderRows(false)}</div>
+      <div className="absolute inset-0">
+        {Array.from({ length: NODES }).map((_, slot) => (
+          <div
+            key={`d-${slot}`}
+            ref={(el) => {
+              drumNodesRef.current[slot] = el
+            }}
+            className="absolute inset-x-0 top-1/2 -mt-[18px] flex items-center justify-center whitespace-nowrap pointer-events-none px-1.5 will-change-transform"
+            style={{
+              height: rowHeight,
+              fontSize: 14,
+              fontWeight: 600,
+              color: isLight ? '#64748B' : '#94A3B8',
+            }}
+          />
+        ))}
+      </div>
 
       {/* Sharp focused copy clipped to the center band */}
       <div
@@ -322,7 +431,21 @@ function SingleReel({
           clipPath: `inset(${(height - rowHeight) / 2}px 0 ${(height - rowHeight) / 2}px 0)`,
         }}
       >
-        {renderRows(true)}
+        {Array.from({ length: NODES }).map((_, slot) => (
+          <div
+            key={`l-${slot}`}
+            ref={(el) => {
+              lensNodesRef.current[slot] = el
+            }}
+            className="absolute inset-x-0 top-1/2 -mt-[18px] flex items-center justify-center whitespace-nowrap pointer-events-none px-1.5 will-change-transform"
+            style={{
+              height: rowHeight,
+              fontSize: 15,
+              fontWeight: 700,
+              color: isLight ? '#0F172A' : '#FFFFFF',
+            }}
+          />
+        ))}
       </div>
     </div>
   )
@@ -354,26 +477,36 @@ export function GlassReelPicker({
         style={{ height: DATE_REEL.row }}
       />
 
-      {/* Reels */}
+      {/* Reels (smoothly animates width when a 3rd wheel appears in the middle) */}
       <div className="relative z-10 flex items-center w-full">
-        {reels.map((reel, idx) => (
-          <React.Fragment key={reel.id}>
-            {idx > 0 && (
-              <div
-                aria-hidden="true"
-                className={`w-px h-16 shrink-0 opacity-40 ${
-                  isLight ? 'bg-slate-300' : 'bg-white/20'
-                }`}
+        <AnimatePresence initial={false}>
+          {reels.map((reel, idx) => (
+            <motion.div
+              key={reel.id}
+              layout
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className={`flex items-center overflow-hidden ${reel.className || 'flex-1'}`}
+            >
+              {idx > 0 && (
+                <div
+                  aria-hidden="true"
+                  className={`w-px h-16 shrink-0 opacity-40 ${
+                    isLight ? 'bg-slate-300' : 'bg-white/20'
+                  }`}
+                />
+              )}
+              <SingleReel
+                {...reel}
+                isLight={isLight}
+                onSelectTick={onSelectTick}
+                className="flex-1 min-w-0"
               />
-            )}
-            <SingleReel
-              {...reel}
-              isLight={isLight}
-              onSelectTick={onSelectTick}
-              className={reel.className || 'flex-1'}
-            />
-          </React.Fragment>
-        ))}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
     </div>
   )

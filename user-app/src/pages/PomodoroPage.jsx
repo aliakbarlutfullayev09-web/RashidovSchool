@@ -710,6 +710,28 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                       label: p.label || (isRu ? p.labelRu : p.labelUz),
                     })),
                   },
+                  ...(presetId === 'custom'
+                    ? [
+                        {
+                          id: 'custom-duration',
+                          'aria-label': isRu ? 'Своё время (5:1)' : 'Maxsus vaqt (5:1)',
+                          value: String(Math.round(customFocus / 5) * 5),
+                          onChange: (val) => {
+                            const f = Math.min(120, Math.max(5, Number(val) || 25));
+                            setCustomFocus(f);
+                            if (phase === 'focus') {
+                              setTotalSeconds(f * 60);
+                              setRemainingSeconds(f * 60);
+                            }
+                          },
+                          options: Array.from({ length: 24 }, (_, idx) => {
+                            const f = (idx + 1) * 5;
+                            const b = idx + 1;
+                            return { value: String(f), label: `${f} / ${b}` };
+                          }),
+                        },
+                      ]
+                    : []),
                   {
                     id: 'subject',
                     'aria-label': isRu ? 'Предмет' : 'Fan',
@@ -723,48 +745,6 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 ]}
               />
             </div>
-
-            {presetId === 'custom' && (
-              <div className="grid grid-cols-2 gap-3 mb-3.5">
-                <div>
-                  <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    {isRu ? 'Учёба (мин, 5:1)' : "O'qish (daq, 5:1)"}
-                  </label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={120}
-                    step={5}
-                    value={customFocus}
-                    onChange={(e) => {
-                      const val = Math.min(120, Math.max(5, Number(e.target.value) || 5));
-                      setCustomFocus(val);
-                      if (phase === 'focus') {
-                        setTotalSeconds(val * 60);
-                        setRemainingSeconds(val * 60);
-                      }
-                    }}
-                    className={`w-full px-3 py-2 rounded-xl text-sm font-bold border outline-none ${
-                      isLight
-                        ? 'bg-white border-slate-200 text-slate-900'
-                        : 'bg-white/5 border-white/10 text-white'
-                    }`}
-                  />
-                </div>
-                <div>
-                  <label className={`block text-[11px] font-semibold mb-1 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                    {isRu ? 'Отдых (авто 5:1)' : 'Dam (avto 5:1)'}
-                  </label>
-                  <div className={`w-full px-3 py-2 rounded-xl text-sm font-bold border opacity-75 ${
-                    isLight
-                      ? 'bg-slate-100 border-slate-200 text-emerald-600'
-                      : 'bg-white/5 border-white/10 text-emerald-400'
-                  }`}>
-                    {Math.max(1, Math.round(customFocus / 5))} {isRu ? 'мин' : 'daq'}
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Task Goal */}
             <div>
