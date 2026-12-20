@@ -323,7 +323,7 @@ BEGIN
        OR (requester_id = p_target_id AND addressee_id = v_uid)
     LIMIT 1;
 
-    IF v_existing IS NOT NULL THEN
+    IF FOUND THEN
         IF v_existing.status = 'accepted' THEN
             RETURN jsonb_build_object('ok', TRUE, 'status', 'accepted', 'friendship_id', v_existing.id);
         ELSIF v_existing.status = 'pending' AND v_existing.addressee_id = v_uid THEN
