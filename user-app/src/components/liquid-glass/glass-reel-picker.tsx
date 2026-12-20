@@ -385,13 +385,14 @@ function SingleReel({
     const dt = (last.t - first.t) / 1000
     const v = dt > 0.005 ? (first.y - last.y) / DATE_REEL.drag / dt : 0
 
-    if (Math.abs(v) > 2.2) {
-      const projected = s.pos + v / DATE_REEL.friction
+    if (Math.abs(v) > 4.5) {
+      const clampedV = clamp(v, -10, 10)
+      const projected = s.pos + clampedV / (DATE_REEL.friction * 1.4)
       const target = land(projected)
       const dist = target - s.pos
-      if (Math.sign(dist) === Math.sign(v) && Math.abs(dist) > 0.05) {
+      if (Math.sign(dist) === Math.sign(clampedV) && Math.abs(dist) > 0.05) {
         s.target = target
-        s.rate = Math.max(1.5, Math.min(8, Math.abs(v / dist)))
+        s.rate = Math.max(2.2, Math.min(8, Math.abs(clampedV / dist)))
         s.motion = 'glide'
         s.commit = true
         wake()
@@ -399,7 +400,7 @@ function SingleReel({
       }
     }
 
-    s.spring.v = v
+    s.spring.v = clamp(v * 0.4, -4, 4)
     settle(land(s.pos), { commit: true })
   }
 
@@ -422,6 +423,9 @@ function SingleReel({
 
   const rowHeight = DATE_REEL.row
   const height = rowHeight * 5
+  const bandTop = (height - rowHeight) / 2
+  const bandBottom = (height + rowHeight) / 2
+  const outerMask = `linear-gradient(to bottom, #000 0px, #000 ${bandTop}px, transparent ${bandTop}px, transparent ${bandBottom}px, #000 ${bandBottom}px, #000 100%)`
 
   return (
     <div
@@ -445,8 +449,14 @@ function SingleReel({
       className={`relative touch-none select-none cursor-grab active:cursor-grabbing outline-none overflow-hidden ${className}`}
       style={{ height }}
     >
-      {/* Faded outer drum rows */}
-      <div className="absolute inset-0">
+      {/* Faded outer drum rows (masked out across center band so zero ghosting/shadow) */}
+      <div
+        className="absolute inset-0"
+        style={{
+          maskImage: outerMask,
+          WebkitMaskImage: outerMask,
+        }}
+      >
         {Array.from({ length: NODES }).map((_, slot) => (
           <div
             key={`d-${slot}`}
@@ -456,7 +466,7 @@ function SingleReel({
             className="absolute inset-x-0 top-1/2 -mt-[18px] flex items-center justify-center whitespace-nowrap pointer-events-none px-1.5 will-change-transform"
             style={{
               height: rowHeight,
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: 600,
               color: isLight ? '#64748B' : '#94A3B8',
             }}
@@ -468,7 +478,7 @@ function SingleReel({
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          clipPath: `inset(${(height - rowHeight) / 2}px 0 ${(height - rowHeight) / 2}px 0)`,
+          clipPath: `inset(${bandTop}px 0 ${bandTop}px 0)`,
         }}
       >
         {Array.from({ length: NODES }).map((_, slot) => (
