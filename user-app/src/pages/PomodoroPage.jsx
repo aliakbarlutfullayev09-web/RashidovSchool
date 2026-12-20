@@ -469,9 +469,9 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
   const radius = 116;
   const circumference = 2 * Math.PI * radius;
 
-  // Static Dual-arc 5:1 geometry (Focus = right 300deg, Break = left 60deg ending at 12 o'clock)
-  // Square ends ("butt") when idle, rounded ends ("round") only when running; constant arc lengths prevent jump on start
-  const arcLinecap = isRunning ? 'round' : 'butt';
+  // Static Dual-arc 5:1 geometry (Focus = right 300deg, Break = left 60deg ending exactly at 12 o'clock)
+  // Always use crisp flat ("butt") linecaps so arcs never cross the 12 o'clock line and the orange/green seam is straight
+  const arcLinecap = 'butt';
   const focusArcMax = circumference * (5 / 6);
   const breakArcMax = circumference * (1 / 6);
 
@@ -667,8 +667,8 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 y2={center - radius + 9}
                 stroke={isLight ? '#1E293B' : '#FFFFFF'}
                 strokeWidth="2.5"
-                strokeLinecap="round"
-                opacity="0.75"
+                strokeLinecap="butt"
+                opacity="0.8"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
