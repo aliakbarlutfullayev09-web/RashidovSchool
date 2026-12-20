@@ -161,7 +161,7 @@ export default async function handler(req, res) {
 
         const callerUser = callerRow?.username ? String(callerRow.username).replace(/^@/, '') : '';
         const callerLink = callerUser
-          ? `<a href="https://t.me/${callerUser}">${callerName}</a> (@${callerUser})`
+          ? `<a href="https://t.me/${callerUser}">${callerName}</a>`
           : `<a href="tg://user?id=${callerId}">${callerName}</a>`;
 
         const msg = targetLang === 'ru'

@@ -80,7 +80,7 @@ function formatUserLink(name, username, telegramId) {
   const cleanUser = username ? String(username).replace(/^@/, '').trim() : '';
   if (cleanUser) {
     const safeUser = escapeHtml(cleanUser);
-    return `<a href="https://t.me/${safeUser}">${safeName}</a> (@${safeUser})`;
+    return `<a href="https://t.me/${safeUser}">${safeName}</a>`;
   }
   if (telegramId) {
     return `<a href="tg://user?id=${encodeURIComponent(String(telegramId))}">${safeName}</a>`;

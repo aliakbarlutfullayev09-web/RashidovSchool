@@ -96,7 +96,7 @@ async function handleStart(message, startArg) {
         const targetName = targetUser?.full_name || String(friendId);
         const targetUsername = targetUser?.username || null;
         const targetLink = targetUsername
-          ? `<a href="https://t.me/${escapeHtml(String(targetUsername).replace(/^@/, ''))}">${escapeHtml(targetName)}</a> (@${escapeHtml(String(targetUsername).replace(/^@/, ''))})`
+          ? `<a href="https://t.me/${escapeHtml(String(targetUsername).replace(/^@/, ''))}">${escapeHtml(targetName)}</a>`
           : `<a href="tg://user?id=${encodeURIComponent(String(friendId))}">${escapeHtml(targetName)}</a>`;
         const isAccepted = res.status === 'accepted';
         const sentFallback = isAccepted
@@ -118,7 +118,7 @@ async function handleStart(message, startArg) {
           const fid = res.friendship_id;
           const cleanSenderUser = tgUser.username ? String(tgUser.username).replace(/^@/, '') : '';
           const senderLink = cleanSenderUser
-            ? `<a href="https://t.me/${escapeHtml(cleanSenderUser)}">${escapeHtml(name)}</a> (@${escapeHtml(cleanSenderUser)})`
+            ? `<a href="https://t.me/${escapeHtml(cleanSenderUser)}">${escapeHtml(name)}</a>`
             : `<a href="tg://user?id=${encodeURIComponent(String(tgUser.id))}">${escapeHtml(name)}</a>`;
           const reqFallback =
             tLang === 'ru'
