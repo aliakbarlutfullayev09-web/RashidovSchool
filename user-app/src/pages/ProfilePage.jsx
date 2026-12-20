@@ -373,7 +373,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
             }`}
           >
             <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/90'}`}>
-              {focusStats.rank ? `#${focusStats.rank}` : '—'}
+              {focusStats.rank ? focusStats.rank : '—'}
             </span>
             <span className={`text-xs font-bold transition-colors ${
               isRankGrayed

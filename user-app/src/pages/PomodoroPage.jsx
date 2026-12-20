@@ -686,7 +686,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               {phasePrompt === 'start_break' ? (
                 <button
                   onClick={handleStartBreak}
-                  className="h-12 px-9 rounded-2xl font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  className="h-12 px-9 rounded-full font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
                   style={{ backgroundColor: '#10B981' }}
                 >
                   <Play className="w-5 h-5 fill-current" />
@@ -696,7 +696,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 <>
                   <button
                     onClick={handleStopAndReset}
-                    className={`h-12 px-7 rounded-2xl font-bold border transition active:scale-95 ${
+                    className={`h-12 px-7 rounded-full font-bold border transition active:scale-95 ${
                       isLight
                         ? 'bg-slate-100 border-slate-200 text-slate-700'
                         : 'bg-white/10 border-white/15 text-slate-200'
@@ -706,7 +706,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   </button>
                   <button
                     onClick={handleRestartCycle}
-                    className="h-12 px-8 rounded-2xl font-bold text-white active:scale-95 transition"
+                    className="h-12 px-8 rounded-full font-bold text-white active:scale-95 transition"
                     style={{ backgroundColor: '#FF5722' }}
                   >
                     {isRu ? 'Заново' : 'Qaytadan'}
@@ -715,7 +715,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               ) : isRunning ? (
                 <button
                   onClick={() => { impactLight(); setConfirmExit(true); }}
-                  className={`h-12 px-7 rounded-2xl font-bold flex items-center gap-2 border transition active:scale-95 ${
+                  className={`h-12 px-7 rounded-full font-bold flex items-center gap-2 border transition active:scale-95 ${
                     isLight
                       ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/15'
                       : 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/20'
@@ -727,7 +727,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               ) : (
                 <button
                   onClick={handleStart}
-                  className="h-12 px-9 rounded-2xl font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  className="h-12 px-9 rounded-full font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
                   style={{ backgroundColor: accentColor }}
                 >
                   <Play className="w-5 h-5 fill-current" />
