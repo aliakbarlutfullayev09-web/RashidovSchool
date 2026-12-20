@@ -85,6 +85,65 @@ function AnimatedTimerDigits({ formatted, className }) {
           </span>
         );
       })}
+      {/* In-app confirmation modal fallback (when Telegram native popup isn't available, e.g. browser / webview) */}
+      <AnimatePresence>
+        {showStopConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowStopConfirm(false)}
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[320px] rounded-[28px] p-5 border shadow-2xl text-center ${
+                isLight
+                  ? 'bg-white/95 border-black/10 text-slate-900'
+                  : 'bg-[#1C1C1E]/95 border-white/10 text-white'
+              }`}
+            >
+              <h3 className="font-extrabold text-base mb-1.5">
+                {isRu ? 'Остановить фокус?' : "Fokusni to'xtatish?"}
+              </h3>
+              <p className={`text-xs leading-relaxed mb-5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                {isRu
+                  ? 'Вы уверены, что хотите выйти? Прогресс текущей сессии не сохранится.'
+                  : "Haqiqatan ham to'xtatmoqchimisiz? Joriy sessiya natijasi saqlanmaydi."}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
+                  onClick={() => setShowStopConfirm(false)}
+                  className={`!h-11 w-full rounded-2xl border font-bold text-xs ${
+                    isLight
+                      ? 'bg-[#F2F2F7] border-black/5 text-slate-700'
+                      : 'bg-white/10 border-white/10 text-slate-200'
+                  }`}
+                >
+                  {isRu ? 'Отмена' : 'Bekor qilish'}
+                </AppGlassButton>
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
+                  onClick={() => {
+                    setShowStopConfirm(false);
+                    handleStopAndReset();
+                  }}
+                  className="!h-11 w-full rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
+                >
+                  {isRu ? 'Остановить' : "To'xtatish"}
+                </AppGlassButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -102,6 +161,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
   const [phase, setPhase] = useState('focus'); // 'focus' | 'break' (auto-transitions inside 1 cycle)
   const [selectedSubject, setSelectedSubject] = useState('Biologiya');
   const [taskTitle, setTaskTitle] = useState('');
+  const [showStopConfirm, setShowStopConfirm] = useState(false);
 
   const [isRunning, setIsRunning] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -150,7 +210,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
     const stopText = isRu ? 'Остановить' : "To'xtatish";
 
     const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null;
-    if (tg?.showPopup && tg?.isVersionAtLeast?.('6.2')) {
+    if (tg?.initData && tg?.showPopup && tg?.isVersionAtLeast?.('6.2')) {
       tg.showPopup(
         {
           title,
@@ -168,15 +228,13 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
       );
       return;
     }
-    if (tg?.showConfirm && tg?.isVersionAtLeast?.('6.2')) {
+    if (tg?.initData && tg?.showConfirm && tg?.isVersionAtLeast?.('6.2')) {
       tg.showConfirm(message, (ok) => {
         if (ok) handleStopAndReset();
       });
       return;
     }
-    if (window.confirm(message)) {
-      handleStopAndReset();
-    }
+    setShowStopConfirm(true);
   }, [isRu]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Register Back button handler to confirm before aborting active focus
@@ -725,6 +783,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             <div className="flex items-center justify-center gap-3 mt-4">
               {phasePrompt === 'start_break' ? (
                 <AppGlassButton
+                  key="desk-break"
                   material="tinted"
                   pull={false}
                   onClick={handleStartBreak}
@@ -760,6 +819,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 </>
               ) : isRunning ? (
                 <AppGlassButton
+                  key="desk-stop"
                   material="tinted"
                   pull={false}
                   onClick={() => { impactLight(); requestExitConfirm(); }}
@@ -774,6 +834,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 </AppGlassButton>
               ) : (
                 <AppGlassButton
+                  key="desk-start"
                   material="tinted"
                   pull={false}
                   onClick={handleStart}
@@ -895,6 +956,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           >
             {phasePrompt === 'start_break' ? (
               <AppGlassButton
+                key="mob-break"
                 material="tinted"
                 pull={false}
                 onClick={handleStartBreak}
@@ -930,6 +992,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               </div>
             ) : isRunning ? (
               <AppGlassButton
+                key="mob-stop"
                 material="tinted"
                 pull={false}
                 onClick={() => { impactLight(); requestExitConfirm(); }}
@@ -944,6 +1007,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               </AppGlassButton>
             ) : (
               <AppGlassButton
+                key="mob-start"
                 material="tinted"
                 pull={false}
                 onClick={handleStart}
@@ -961,6 +1025,65 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           </motion.div>
         </div>
       )}
+      {/* In-app confirmation modal fallback (when Telegram native popup isn't available, e.g. browser / webview) */}
+      <AnimatePresence>
+        {showStopConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowStopConfirm(false)}
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-[320px] rounded-[28px] p-5 border shadow-2xl text-center ${
+                isLight
+                  ? 'bg-white/95 border-black/10 text-slate-900'
+                  : 'bg-[#1C1C1E]/95 border-white/10 text-white'
+              }`}
+            >
+              <h3 className="font-extrabold text-base mb-1.5">
+                {isRu ? 'Остановить фокус?' : "Fokusni to'xtatish?"}
+              </h3>
+              <p className={`text-xs leading-relaxed mb-5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                {isRu
+                  ? 'Вы уверены, что хотите выйти? Прогресс текущей сессии не сохранится.'
+                  : "Haqiqatan ham to'xtatmoqchimisiz? Joriy sessiya natijasi saqlanmaydi."}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
+                  onClick={() => setShowStopConfirm(false)}
+                  className={`!h-11 w-full rounded-2xl border font-bold text-xs ${
+                    isLight
+                      ? 'bg-[#F2F2F7] border-black/5 text-slate-700'
+                      : 'bg-white/10 border-white/10 text-slate-200'
+                  }`}
+                >
+                  {isRu ? 'Отмена' : 'Bekor qilish'}
+                </AppGlassButton>
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
+                  onClick={() => {
+                    setShowStopConfirm(false);
+                    handleStopAndReset();
+                  }}
+                  className="!h-11 w-full rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
+                >
+                  {isRu ? 'Остановить' : "To'xtatish"}
+                </AppGlassButton>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
