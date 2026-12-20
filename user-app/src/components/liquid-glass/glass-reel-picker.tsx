@@ -18,6 +18,9 @@ export const DATE_REEL = {
   stretch: { limit: 3, resistance: 0.5 },
   wheel: 60,
   wheelSpring: { omega: 52.5, zeta: 1.18 },
+  stagger: 0.07,
+  intro: 6,
+  reveal: { duration: 0.36, ease: 'cubic-bezier(.22,1,.36,1)', turn: 0.12 },
 }
 
 const SIDE = 4
@@ -43,6 +46,8 @@ export type ReelConfig = {
 
 type SingleReelProps = ReelConfig & {
   isLight: boolean
+  order?: number
+  intro?: boolean
   onSelectTick?: () => void
 }
 
@@ -55,6 +60,8 @@ function SingleReel({
   cyclic = false,
   className = '',
   isLight,
+  order = 0,
+  intro = true,
   onSelectTick,
   'aria-label': ariaLabel,
 }: SingleReelProps) {
@@ -81,6 +88,7 @@ function SingleReel({
     motion: MotionMode
     pace: { omega: number; zeta: number }
     rate: number
+    wait: number
     wheelTarget: number
     wheelIdle: number
     commit: boolean
@@ -98,6 +106,7 @@ function SingleReel({
     motion: 'rest',
     pace: DATE_REEL.spring,
     rate: DATE_REEL.friction,
+    wait: 0,
     wheelTarget: selectedIndex,
     wheelIdle: 0,
     commit: false,
@@ -199,6 +208,14 @@ function SingleReel({
       s.lastTime = now
       let moving = false
 
+      if (s.wait > 0) {
+        s.wait -= dt
+        moving = true
+        draw()
+        wake()
+        return
+      }
+
       if (s.motion === 'glide') {
         const left = (s.target - s.pos) * Math.exp(-s.rate * dt)
         s.pos = s.target - left
@@ -269,7 +286,30 @@ function SingleReel({
   }, [value, selectedIndex, count, cyclic])
 
   useEffect(() => {
-    draw()
+    const s = stateRef.current
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (intro && !reduced && optionsRef.current.length > 1) {
+      const len = optionsRef.current.length
+      const to = selectedIndex
+      let from = to - DATE_REEL.intro - order
+      if (!cyclic && from < 0) {
+        from = to + DATE_REEL.intro + order < len
+          ? to + DATE_REEL.intro + order
+          : to === 0
+            ? Math.min(len - 1, 1)
+            : 0
+      }
+      s.pos = from
+      s.target = to
+      s.motion = 'glide'
+      s.rate = DATE_REEL.friction
+      s.wait = order * DATE_REEL.stagger + DATE_REEL.reveal.turn
+      s.commit = false
+      draw()
+      wake()
+    } else {
+      draw()
+    }
     return () => {
       if (stateRef.current.raf) {
         cancelAnimationFrame(stateRef.current.raf)
@@ -501,6 +541,8 @@ export function GlassReelPicker({
               <SingleReel
                 {...reel}
                 isLight={isLight}
+                order={idx}
+                intro={true}
                 onSelectTick={onSelectTick}
                 className="flex-1 min-w-0"
               />
