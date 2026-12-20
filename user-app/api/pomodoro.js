@@ -49,7 +49,6 @@ async function sendPomodoroMinimizeNotification(fetchImpl, botToken, chatId, { l
         `<h2><tg-emoji emoji-id="5881702736843511327">⚠️</tg-emoji> Фокус на паузе</h2>` +
         `<p>` +
         (safeTime ? `Осталось времени: <b>${safeTime}</b><br/>` : '') +
-        (safeSubject ? `Предмет: <b>${safeSubject}</b><br/>` : '') +
         `Вы вышли из приложения — таймер остановлен. Вернитесь в течение <b>30 секунд</b>, чтобы не потерять сессию.` +
         `</p>` +
         `<tg-button-row>` +
@@ -60,7 +59,6 @@ async function sendPomodoroMinimizeNotification(fetchImpl, botToken, chatId, { l
         `<h2><tg-emoji emoji-id="5881702736843511327">⚠️</tg-emoji> Fokus pauzada</h2>` +
         `<p>` +
         (safeTime ? `Qolgan vaqt: <b>${safeTime}</b><br/>` : '') +
-        (safeSubject ? `Fan: <b>${safeSubject}</b><br/>` : '') +
         `Ilovadan chiqib ketdingiz — taymer to'xtatilgan. Sessiyani yo'qotmaslik uchun <b>30 soniya</b> ichida qayting.` +
         `</p>` +
         `<tg-button-row>` +
@@ -88,13 +86,11 @@ async function sendPomodoroMinimizeNotification(fetchImpl, botToken, chatId, { l
     ? (
         `<tg-emoji emoji-id="5881702736843511327">⚠️</tg-emoji> <b>Фокус на паузе</b>\n\n` +
         (safeTime ? `Осталось времени: <b>${safeTime}</b>\n` : '') +
-        (safeSubject ? `Предмет: <b>${safeSubject}</b>\n` : '') +
         `Вы вышли из приложения — таймер остановлен. Вернитесь в течение <b>30 секунд</b>, чтобы не потерять сессию.`
       )
     : (
         `<tg-emoji emoji-id="5881702736843511327">⚠️</tg-emoji> <b>Fokus pauzada</b>\n\n` +
         (safeTime ? `Qolgan vaqt: <b>${safeTime}</b>\n` : '') +
-        (safeSubject ? `Fan: <b>${safeSubject}</b>\n` : '') +
         `Ilovadan chiqib ketdingiz — taymer to'xtatilgan. Sessiyani yo'qotmaslik uchun <b>30 soniya</b> ichida qayting.`
       );
 
