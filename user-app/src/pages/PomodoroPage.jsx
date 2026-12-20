@@ -545,6 +545,11 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             <button
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              style={
+                isFullscreen && !isDesktop
+                  ? { top: 'max(calc(var(--safe-area-top, 0px) + 52px), 60px)' }
+                  : undefined
+              }
               className={`absolute top-4 right-4 w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-95 ${
                 isLight
                   ? 'bg-black/[0.04] border-black/[0.06] text-slate-600 hover:bg-black/[0.08]'

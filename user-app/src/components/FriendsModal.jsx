@@ -171,15 +171,24 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     ...friends.map((f) => ({ ...f, isMe: false })),
   ].sort((a, b) => (b.weekly_minutes || 0) - (a.weekly_minutes || 0));
 
+  const isTelegramWebApp = typeof window !== 'undefined' && Boolean(window.Telegram?.WebApp?.initData);
+
   const content = (
-    <div className={`flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}>
-      {/* Top Bar */}
-      <div className={`flex items-center justify-between px-5 py-4 border-b ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}>
+    <div
+      className={`flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
+    >
+      {/* Top Bar (safe-area aware, centered title between Telegram back & menu controls) */}
+      <div
+        className={`relative flex items-center ${inlineDesktop ? 'justify-between px-5 py-4' : 'justify-center px-4 pb-3'} border-b ${isLight ? 'border-black/[0.06]' : 'border-white/10'} shrink-0`}
+        style={{
+          paddingTop: inlineDesktop ? '16px' : 'max(calc(var(--safe-area-top, 0px) + 10px), 14px)',
+        }}
+      >
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
-            <Users className="w-5 h-5" />
+          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
+            <Users className="w-4 h-4" />
           </div>
-          <div>
+          <div className={inlineDesktop ? '' : 'text-left'}>
             <h2 className="text-base font-extrabold leading-tight">
               {isRu ? 'Друзья' : "Do'stlar"}
             </h2>
@@ -188,23 +197,18 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleShareInviteLink}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500 text-white text-xs font-bold active:scale-95 transition"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>{isRu ? 'Пригласить' : 'Taklif'}</span>
-          </button>
+
+        {(inlineDesktop || !isTelegramWebApp) && (
           <button
             onClick={onClose}
-            className={`w-8 h-8 rounded-full flex items-center justify-center ${
+            aria-label="Close"
+            className={`${inlineDesktop ? '' : 'absolute right-4 bottom-3'} w-8 h-8 rounded-full flex items-center justify-center ${
               isLight ? 'bg-slate-100 text-slate-600' : 'bg-white/10 text-slate-300'
             }`}
           >
             <X className="w-4 h-4" />
           </button>
-        </div>
+        )}
       </div>
 
       {/* Toast */}
@@ -221,20 +225,29 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
         )}
       </AnimatePresence>
 
-      {/* Search bar */}
+      {/* Search bar + Invite button */}
       <div className="px-4 pt-3">
-        <div className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border ${
-          isLight ? 'bg-[#F2F2F7] border-black/[0.06]' : 'bg-white/5 border-white/10'
-        }`}>
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isRu ? 'Поиск по @username или имени...' : "@username yoki ism bo'yicha qidirish..."}
-            className="w-full bg-transparent text-xs outline-none placeholder:text-slate-400"
-          />
-          {searching && <Loader2 className="w-4 h-4 animate-spin text-blue-500 shrink-0" />}
+        <div className="flex items-center gap-2">
+          <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border ${
+            isLight ? 'bg-[#F2F2F7] border-black/[0.06]' : 'bg-white/5 border-white/10'
+          }`}>
+            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isRu ? 'Поиск по @username или имени...' : "@username yoki ism bo'yicha qidirish..."}
+              className="w-full bg-transparent text-xs outline-none placeholder:text-slate-400"
+            />
+            {searching && <Loader2 className="w-4 h-4 animate-spin text-blue-500 shrink-0" />}
+          </div>
+          <button
+            onClick={handleShareInviteLink}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-blue-500 text-white text-xs font-bold shrink-0 active:scale-95 transition"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{isRu ? 'Пригласить' : 'Taklif'}</span>
+          </button>
         </div>
 
         {/* Search results */}
