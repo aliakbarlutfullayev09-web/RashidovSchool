@@ -76,6 +76,7 @@ export function createSendLessonVideoHandler({
 
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
       const lessonId = Number(body.lessonId);
+      const isRu = body.lang === 'ru';
       if (!Number.isInteger(lessonId) || lessonId <= 0) {
         return res.status(400).json({ ok: false, code: 'INVALID_LESSON_ID', error: 'Valid lessonId is required' });
       }
@@ -113,6 +114,53 @@ export function createSendLessonVideoHandler({
         ? await validateExternalVideoUrl(rawVideo, { allowedHosts, lookupFn })
         : rawVideo;
 
+      const sendChatAction = () =>
+        fetchImpl(`https://api.telegram.org/bot${botToken}/sendChatAction`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: callerId, action: 'upload_video' }),
+        }).catch(() => null);
+
+      const deleteStatusMsg = (messageId) => {
+        if (!messageId) return Promise.resolve();
+        return fetchImpl(`https://api.telegram.org/bot${botToken}/deleteMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: callerId, message_id: messageId }),
+        }).catch(() => null);
+      };
+
+      const editStatusMsg = (messageId, text) => {
+        if (!messageId) return Promise.resolve();
+        return fetchImpl(`https://api.telegram.org/bot${botToken}/editMessageText`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: callerId, message_id: messageId, text }),
+        }).catch(() => null);
+      };
+
+      // Show immediate live feedback in Telegram chat so the bot never looks dead
+      await sendChatAction();
+      let statusMessageId = null;
+      const statusResp = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: callerId,
+          text: isRu ? '⏳ Подготавливаем видеоурок…' : '⏳ Video dars tayyorlanmoqda…',
+        }),
+      }).catch(() => null);
+      if (statusResp?.ok) {
+        const statusJson = await statusResp.json().catch(() => null);
+        statusMessageId = statusJson?.result?.message_id ?? null;
+      } else if (statusResp?.status === 403) {
+        return res.status(403).json({
+          ok: false,
+          code: 'BOT_NOT_STARTED',
+          error: 'Botga avval /start yuboring',
+        });
+      }
+
       const tgResponse = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendVideo`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -127,11 +175,13 @@ export function createSendLessonVideoHandler({
 
       const data = await tgResponse.json();
       if (data.ok) {
+        await deleteStatusMsg(statusMessageId);
         return res.status(200).json({ ok: true, protected: true });
       }
 
       const desc = String(data.description || '');
       if (tgResponse.status === 403 || /blocked|initiate conversation/i.test(desc)) {
+        await deleteStatusMsg(statusMessageId);
         return res.status(403).json({
           ok: false,
           code: 'BOT_NOT_STARTED',
@@ -140,6 +190,12 @@ export function createSendLessonVideoHandler({
       }
 
       if (isUrl && /wrong file identifier|failed to get HTTP URL content|webpage_curl_failed/i.test(desc)) {
+        await sendChatAction();
+        await editStatusMsg(
+          statusMessageId,
+          isRu ? '⏳ Загружаем видеофайл в Telegram…' : '⏳ Video fayli Telegramga yuklanmoqda…'
+        );
+
         const videoBytes = await safeDownloadVideoStream(videoSource, {
           allowedHosts,
           maxBytes: 48 * 1024 * 1024,
@@ -148,6 +204,7 @@ export function createSendLessonVideoHandler({
           lookupFn,
         });
 
+        await sendChatAction();
         const form = new FormData();
         form.append('chat_id', String(callerId));
         form.append('caption', caption);
@@ -161,9 +218,17 @@ export function createSendLessonVideoHandler({
         });
         const uploadData = await uploadResp.json();
         if (uploadData.ok) {
+          await deleteStatusMsg(statusMessageId);
           return res.status(200).json({ ok: true, protected: true });
         }
       }
+
+      await editStatusMsg(
+        statusMessageId,
+        isRu
+          ? '❌ Не удалось отправить видеофайл. Посмотрите урок в приложении.'
+          : '❌ Video faylini yuborib bo‘lmadi. Darsni ilovada tomosha qiling.'
+      );
 
       return res.status(502).json({
         ok: false,

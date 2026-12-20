@@ -298,11 +298,38 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     });
   };
 
-  const showDownloadNotice = (text, tone = 'info') => {
-    setDownloadToast({ text, tone });
-    setTimeout(() => {
-      setDownloadToast((curr) => (curr?.text === text ? null : curr));
-    }, 3500);
+  const toastTimerRef = useRef(null);
+  const slowUploadTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (slowUploadTimerRef.current) clearTimeout(slowUploadTimerRef.current);
+    };
+  }, []);
+
+  const showDownloadNotice = (text, tone = 'info', { autoHide = true, action = null } = {}) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setDownloadToast({ text, tone, action });
+    if (autoHide) {
+      toastTimerRef.current = setTimeout(() => {
+        setDownloadToast((curr) => (curr?.text === text ? null : curr));
+      }, action ? 6000 : 3500);
+    }
+  };
+
+  const handleOpenBotChat = () => {
+    const botUsername = import.meta.env.VITE_BOT_USERNAME || 'RashidovSchool_bot';
+    const url = `https://t.me/${botUsername}`;
+    if (tg && typeof tg.openTelegramLink === 'function') {
+      tg.openTelegramLink(url);
+    } else {
+      window.open(url, '_blank');
+    }
+    setDownloadToast(null);
   };
 
   const handleDownloadLessonToBot = async (e, lesson) => {
@@ -321,9 +348,31 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     }
 
     setDownloadingLessonId(lesson.id);
+    showDownloadNotice(
+      lang === 'ru'
+        ? 'Отправляем видео в бот… подождите немного'
+        : 'Video botga yuborilmoqda… bir necha soniya kuting',
+      'loading',
+      { autoHide: false }
+    );
 
-    const res = await sendLessonVideoToBot({ lessonId: lesson.id });
+    if (slowUploadTimerRef.current) clearTimeout(slowUploadTimerRef.current);
+    slowUploadTimerRef.current = setTimeout(() => {
+      showDownloadNotice(
+        lang === 'ru'
+          ? 'Файл большой, продолжаем загрузку в бот…'
+          : 'Fayl katta, botga yuklash davom etmoqda…',
+        'loading',
+        { autoHide: false }
+      );
+    }, 5000);
 
+    const res = await sendLessonVideoToBot({ lessonId: lesson.id, lang });
+
+    if (slowUploadTimerRef.current) {
+      clearTimeout(slowUploadTimerRef.current);
+      slowUploadTimerRef.current = null;
+    }
     setDownloadingLessonId(null);
 
     if (res?.ok) {
@@ -332,13 +381,20 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
         lang === 'ru'
           ? 'Видеоурок отправлен вам в бот!'
           : 'Video dars Telegram botga yuborildi!',
-        'success'
+        'success',
+        {
+          action: {
+            label: lang === 'ru' ? 'Открыть бот' : 'Botni ochish',
+            onClick: handleOpenBotChat,
+          },
+        }
       );
       return;
     }
 
     // Fallback inside Telegram Mini App: open bot deep link to receive protected video
     if (tg && tg.initData && lesson.id && (res?.code === 'BOT_TOKEN_MISSING' || res?.code === 'ENDPOINT_UNAVAILABLE' || res?.code === 'BOT_NOT_STARTED')) {
+      setDownloadToast(null);
       const deepLink = `https://t.me/RashidovSchool_bot?start=video_${lesson.id}`;
       if (typeof tg.openTelegramLink === 'function') {
         tg.openTelegramLink(deepLink);
@@ -1553,16 +1609,28 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       {downloadToast && (
         <div
           data-testid="lesson-download-toast"
-          className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl border backdrop-blur-xl flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200 max-w-[90vw] ${
+          className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl border backdrop-blur-xl flex items-center gap-2.5 animate-in fade-in zoom-in-95 duration-200 max-w-[92vw] ${
             downloadToast.tone === 'success'
               ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
               : downloadToast.tone === 'error'
               ? 'bg-red-950/90 border-red-500/40 text-red-200'
+              : downloadToast.tone === 'loading'
+              ? 'bg-[#1C1C1E]/95 border-blue-500/40 text-white'
               : 'bg-[#1C1C1E]/95 border-white/15 text-white'
           }`}
         >
           {downloadToast.tone === 'success' && <Check className="w-4 h-4 text-emerald-400 shrink-0" />}
+          {downloadToast.tone === 'loading' && <Loader2 className="w-4 h-4 text-blue-400 animate-spin shrink-0" />}
           <span>{downloadToast.text}</span>
+          {downloadToast.action && (
+            <button
+              type="button"
+              onClick={downloadToast.action.onClick}
+              className="ml-1 px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-[11px] font-extrabold whitespace-nowrap active:scale-95 transition cursor-pointer shrink-0"
+            >
+              {downloadToast.action.label}
+            </button>
+          )}
         </div>
       )}
 

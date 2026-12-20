@@ -98,7 +98,19 @@ export default function VideoPlayer({
 
   // Error / Loading state
   const [hasError, setHasError] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(true);
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
+
+  useEffect(() => {
+    if (!isBuffering || hasError) {
+      setIsSlowLoad(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsSlowLoad(true);
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [isBuffering, hasError]);
 
   // Checkpoints
   const [answeredCheckpoints, setAnsweredCheckpoints] = useState({});
@@ -972,6 +984,8 @@ export default function VideoPlayer({
             }
           }}
           onEnded={handleEnded}
+          onLoadStart={() => setIsBuffering(true)}
+          onLoadedData={() => setIsBuffering(false)}
           onPause={() => setIsBuffering(false)}
           onWaiting={() => setIsBuffering(true)}
           onPlaying={() => setIsBuffering(false)}
@@ -1012,8 +1026,15 @@ export default function VideoPlayer({
 
         {/* Buffering Indicator */}
         {isBuffering && !hasError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/30 pointer-events-none z-10">
-            <div className="w-10 h-10 border-3 border-white/20 border-t-[#007AFF] rounded-full animate-spin" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-black/40 backdrop-blur-[1px] pointer-events-none z-10 px-4 text-center">
+            <div className="w-10 h-10 border-[3px] border-white/25 border-t-[#007AFF] rounded-full animate-spin" />
+            <span className="text-xs font-semibold text-white/90 drop-shadow">
+              {isSlowLoad
+                ? (lang === 'ru'
+                  ? 'Медленное соединение… продолжаем загрузку'
+                  : 'Internet sekin… yuklanish davom etmoqda')
+                : (lang === 'ru' ? 'Загрузка видео…' : 'Video yuklanmoqda…')}
+            </span>
           </div>
         )}
 

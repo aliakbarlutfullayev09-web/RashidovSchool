@@ -36,6 +36,26 @@ async def start_handler(message: Message, command: CommandObject, db_user: dict,
             except ValueError:
                 pass
         elif args.startswith("video_"):
+            import asyncio
+            import json as _json
+            import logging
+            from aiogram.enums import ChatAction
+
+            user_lang = (db_user or {}).get("language", "uz")
+            is_ru = user_lang == "ru"
+            status_msg = None
+            heartbeat_task = None
+
+            async def _upload_video_heartbeat(bot, chat_id: int):
+                try:
+                    while True:
+                        await bot.send_chat_action(chat_id=chat_id, action=ChatAction.UPLOAD_VIDEO)
+                        await asyncio.sleep(4)
+                except asyncio.CancelledError:
+                    pass
+                except Exception:
+                    pass
+
             try:
                 lesson_id = int(args[6:])
                 user_id = message.from_user.id if message.from_user else 0
@@ -45,29 +65,68 @@ async def start_handler(message: Message, command: CommandObject, db_user: dict,
                         user_id,
                         lesson_id,
                     )
-                    import json as _json
 
                     access = _json.loads(raw) if isinstance(raw, str) else dict(raw)
                     if not access.get("found"):
-                        await message.answer("Видео не найдено.")
+                        await message.answer("Видео не найдено." if is_ru else "Video topilmadi.")
                     elif not access.get("allowed"):
-                        await message.answer("⛔ Ushbu video dars faqat sotib olingan yoki ochilgan kurslar uchun.")
+                        await message.answer(
+                            "⛔ Этот видеоурок доступен только для открытых или купленных курсов."
+                            if is_ru
+                            else "⛔ Ushbu video dars faqat sotib olingan yoki ochilgan kurslar uchun."
+                        )
                     elif access.get("video_url"):
-                        await message.answer("🔄 Загрузка видео...")
+                        status_msg = await message.answer(
+                            "⏳ Подготавливаем видеоурок…" if is_ru else "⏳ Video dars tayyorlanmoqda…"
+                        )
+                        heartbeat_task = asyncio.create_task(_upload_video_heartbeat(message.bot, user_id))
                         try:
                             await message.answer_video(
                                 access["video_url"],
-                                caption=access.get("title") or "Video dars",
+                                caption=access.get("title") or ("Видеоурок" if is_ru else "Video dars"),
                                 supports_streaming=True,
                                 protect_content=True,
                             )
-                        except Exception:
-                            await message.answer("Video faylini yuklab bo'lmadi. Iltimos, platformada tomosha qiling.", protect_content=True)
+                            if status_msg:
+                                try:
+                                    await status_msg.delete()
+                                except Exception:
+                                    pass
+                        except Exception as send_err:
+                            logging.warning("Failed to send video lesson %s: %s", lesson_id, type(send_err).__name__)
+                            err_text = (
+                                "❌ Не удалось отправить видеофайл. Пожалуйста, посмотрите урок в приложении."
+                                if is_ru
+                                else "❌ Video faylini yuklab bo'lmadi. Iltimos, platformada tomosha qiling."
+                            )
+                            if status_msg:
+                                try:
+                                    await status_msg.edit_text(err_text)
+                                except Exception:
+                                    await message.answer(err_text, protect_content=True)
+                            else:
+                                await message.answer(err_text, protect_content=True)
                     else:
-                        await message.answer("Видео не найдено.")
+                        await message.answer("Видео не найдено." if is_ru else "Video topilmadi.")
                 return
-            except Exception:
-                pass
+            except Exception as e:
+                logging.error("Error in video_ deep link: %s", type(e).__name__)
+                err_text = (
+                    "❌ Произошла ошибка при загрузке видео. Попробуйте ещё раз позже."
+                    if is_ru
+                    else "❌ Videoni yuklashda xatolik yuz berdi. Keyinroq qayta urinib ko‘ring."
+                )
+                if status_msg:
+                    try:
+                        await status_msg.edit_text(err_text)
+                    except Exception:
+                        await message.answer(err_text)
+                else:
+                    await message.answer(err_text)
+                return
+            finally:
+                if heartbeat_task:
+                    heartbeat_task.cancel()
         elif args.startswith("msg_"):
             try:
                 target_id = int(args[4:])

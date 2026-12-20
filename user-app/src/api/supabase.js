@@ -619,6 +619,10 @@ export const sendLessonVideoToBot = async (lessonIdOrPayload) => {
     typeof lessonIdOrPayload === 'object' && lessonIdOrPayload !== null
       ? Number(lessonIdOrPayload.lessonId)
       : Number(lessonIdOrPayload);
+  const lang =
+    typeof lessonIdOrPayload === 'object' && lessonIdOrPayload !== null && lessonIdOrPayload.lang === 'ru'
+      ? 'ru'
+      : 'uz';
   const apiUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, '');
   const endpoints = apiUrl
     ? [`${apiUrl}/api/lessons/send-video`, '/api/send-lesson-video']
@@ -641,7 +645,7 @@ export const sendLessonVideoToBot = async (lessonIdOrPayload) => {
       const resp = await fetch(url, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ lessonId })
+        body: JSON.stringify({ lessonId, lang })
       });
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
