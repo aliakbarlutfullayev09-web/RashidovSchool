@@ -107,12 +107,14 @@ function SingleReel({
       lastTimeRef.current = now
 
       const cfg = modeRef.current === 'wheel' ? DATE_REEL.wheelSpring : DATE_REEL.spring
-      const next = stepSpring(springRef.current, targetRef.current, cfg, dt)
-      springRef.current = next
-      posRef.current = next.x
-      setPos(next.x)
+      const s = springRef.current
+      const moving = stepSpring(s, targetRef.current, cfg, dt)
+      posRef.current = s.x
+      setPos(s.x)
 
-      if (Math.abs(next.x - targetRef.current) < 0.002 && Math.abs(next.v) < 0.01) {
+      if (!moving || (Math.abs(s.x - targetRef.current) < 0.002 && Math.abs(s.v) < 0.01)) {
+        s.x = targetRef.current
+        s.v = 0
         posRef.current = targetRef.current
         setPos(targetRef.current)
         rafRef.current = null
@@ -247,13 +249,14 @@ function SingleReel({
 
   const renderRows = (focused: boolean) => {
     const items: React.ReactNode[] = []
-    const base = Math.round(pos)
+    const safePos = Number.isFinite(pos) ? pos : selectedIndex
+    const base = Math.round(safePos)
     for (let d = -SIDE; d <= SIDE; d++) {
       const virtualIdx = base + d
       const realIdx = cyclic ? wrapIndex(virtualIdx, count) : virtualIdx
-      if (realIdx < 0 || realIdx >= count) continue
+      if (realIdx < 0 || realIdx >= count || !options[realIdx]) continue
 
-      const delta = virtualIdx - pos
+      const delta = virtualIdx - safePos
       const angle = delta * DATE_REEL.angle
       if (Math.abs(angle) > Math.PI / 2) continue
 
