@@ -138,16 +138,16 @@ export async function sendRichWithFallback({
   fallbackReplyMarkup,
 }) {
   try {
-    await api.sendRichMessage({
+    const res = await api.sendRichMessage({
       chat_id: chatId,
       rich_message: { html: richHtml },
     });
-    return;
+    return res ?? null;
   } catch (err) {
     console.warn('sendRichMessage failed, falling back to sendMessage:', err?.message || err);
   }
 
-  await api.sendMessage({
+  return await api.sendMessage({
     chat_id: chatId,
     text: fallbackText,
     parse_mode: 'HTML',

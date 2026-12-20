@@ -41,7 +41,46 @@ async function sendTelegramMessage(fetchImpl, botToken, chatId, text, replyMarku
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return resp.ok;
+  const data = await resp.json().catch(() => null);
+  return { ok: resp.ok && data?.ok !== false, messageId: data?.result?.message_id ?? null };
+}
+
+async function editTelegramRequestMessage(fetchImpl, botToken, chatId, messageId, lang, accepted) {
+  const richHtml = accepted
+    ? lang === 'ru'
+      ? `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>Заявка принята!</b> Теперь вы друзья.</p>`
+      : `<p><tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>So'rov qabul qilindi!</b> Endi siz do'stsiz.</p>`
+    : lang === 'ru'
+      ? `<p><tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> <b>Заявка отклонена.</b></p>`
+      : `<p><tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> <b>So'rov rad etildi.</b></p>`;
+
+  const richResp = await fetchImpl(`https://api.telegram.org/bot${botToken}/editMessageText`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      rich_message: { html: richHtml },
+    }),
+  }).catch(() => null);
+
+  if (richResp?.ok) {
+    const richData = await richResp.json().catch(() => null);
+    if (richData?.ok) return true;
+  }
+
+  const fallbackResp = await fetchImpl(`https://api.telegram.org/bot${botToken}/editMessageText`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_id: messageId,
+      text: richHtml.replace(/<\/?p>/g, ''),
+      parse_mode: 'HTML',
+    }),
+  }).catch(() => null);
+
+  return Boolean(fallbackResp?.ok);
 }
 
 export default async function handler(req, res) {
@@ -170,7 +209,7 @@ export default async function handler(req, res) {
 
         const fid = data.friendship_id;
         if (fid) {
-          await sendTelegramMessage(fetch, botToken, targetId, msg, {
+          const sent = await sendTelegramMessage(fetch, botToken, targetId, msg, {
             inline_keyboard: [[
               {
                 text: targetLang === 'ru' ? 'Принять' : 'Qabul qilish',
@@ -184,7 +223,18 @@ export default async function handler(req, res) {
                 callback_data: `friend_decline:${fid}`,
               },
             ]],
-          }).catch(() => {});
+          }).catch(() => null);
+
+          if (sent?.messageId) {
+            await fetch(`${sbUrl}/rest/v1/friendships?id=eq.${fid}`, {
+              method: 'PATCH',
+              headers: sbHeaders,
+              body: JSON.stringify({
+                request_chat_id: targetId,
+                request_message_id: sent.messageId,
+              }),
+            }).catch(() => {});
+          }
         }
       }
 
@@ -197,6 +247,20 @@ export default async function handler(req, res) {
       if (!Number.isInteger(friendshipId) || !['accept', 'decline', 'remove'].includes(decision)) {
         return res.status(400).json({ ok: false, error: 'Invalid parameters' });
       }
+
+      // Fetch stored Telegram message ref before updating/deleting
+      let msgRef = null;
+      if (botToken && (decision === 'accept' || decision === 'decline')) {
+        const refResp = await fetch(
+          `${sbUrl}/rest/v1/friendships?id=eq.${friendshipId}&select=request_chat_id,request_message_id&limit=1`,
+          { headers: sbHeaders }
+        ).catch(() => null);
+        if (refResp?.ok) {
+          const refRows = await refResp.json().catch(() => []);
+          msgRef = refRows?.[0] || null;
+        }
+      }
+
       const resp = await fetch(`${sbUrl}/rest/v1/rpc/respond_friend_request`, {
         method: 'POST',
         headers: sbHeaders,
@@ -207,6 +271,24 @@ export default async function handler(req, res) {
         }),
       });
       const data = resp.ok ? await resp.json() : { ok: false };
+
+      if (data?.ok && botToken && msgRef?.request_chat_id && msgRef?.request_message_id) {
+        const callerResp = await fetch(
+          `${sbUrl}/rest/v1/users?telegram_id=eq.${callerId}&select=language&limit=1`,
+          { headers: sbHeaders }
+        ).catch(() => null);
+        const callerRow = callerResp?.ok ? (await callerResp.json().catch(() => []))?.[0] : null;
+        const callerLang = callerRow?.language === 'ru' ? 'ru' : 'uz';
+        await editTelegramRequestMessage(
+          fetch,
+          botToken,
+          msgRef.request_chat_id,
+          msgRef.request_message_id,
+          callerLang,
+          decision === 'accept'
+        ).catch(() => {});
+      }
+
       return res.status(200).json(data);
     }
 
@@ -264,7 +346,7 @@ export default async function handler(req, res) {
         ]],
       });
 
-      return res.status(200).json({ ok: sent });
+      return res.status(200).json({ ok: Boolean(sent?.ok) });
     }
 
     return res.status(400).json({ ok: false, error: 'Unknown action' });

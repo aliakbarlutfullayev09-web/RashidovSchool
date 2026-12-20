@@ -7,6 +7,7 @@ import {
   getLesson,
   getUser,
   refundStarsPayment,
+  saveFriendshipMessageRef,
   sendFriendRequest,
 } from '../lib/supabase.js';
 import {
@@ -140,12 +141,16 @@ async function handleStart(message, startArg) {
             ]],
           };
 
-          await sendRichWithFallback({
+          const sentMsg = await sendRichWithFallback({
             chatId: friendId,
             richHtml: renderFriendRequestRichHtml(name, tgUser.username, fid, tLang, tgUser.id),
             fallbackText: reqFallback,
             fallbackReplyMarkup: reqMarkup,
           });
+          const msgId = sentMsg?.message_id ?? sentMsg?.result?.message_id;
+          if (msgId) {
+            await saveFriendshipMessageRef(fid, friendId, msgId);
+          }
         }
         return;
       }

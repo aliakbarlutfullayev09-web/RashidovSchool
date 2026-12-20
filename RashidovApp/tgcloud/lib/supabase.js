@@ -180,3 +180,18 @@ export async function respondFriendRequest(friendshipId, action, callerId) {
     }),
   });
 }
+
+export async function saveFriendshipMessageRef(friendshipId, chatId, messageId) {
+  if (!friendshipId || !chatId || !messageId) return;
+  try {
+    await sbRequest(`/friendships?id=eq.${encodeURIComponent(friendshipId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        request_chat_id: Number(chatId),
+        request_message_id: Number(messageId),
+      }),
+    });
+  } catch {
+    // Non-fatal if migration 009 hasn't been applied yet
+  }
+}
