@@ -105,7 +105,6 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
   const [isRunning, setIsRunning] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [phasePrompt, setPhasePrompt] = useState(null); // null | 'start_break' | 'cycle_done'
-  const [confirmExit, setConfirmExit] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(25 * 60);
   const [totalSeconds, setTotalSeconds] = useState(25 * 60);
 
@@ -140,18 +139,57 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
     return () => onFocusActiveChange?.(false);
   }, [isRunning, graceState, phasePrompt, onFocusActiveChange]);
 
+  // Native Telegram confirmation dialog before stopping active focus
+  const requestExitConfirm = useCallback(() => {
+    const title = isRu ? 'Остановить фокус?' : "Fokusni to'xtatish?";
+    const message = isRu
+      ? 'Вы уверены, что хотите выйти? Прогресс текущей сессии не сохранится.'
+      : "Haqiqatan ham to'xtatmoqchimisiz? Joriy sessiya natijasi saqlanmaydi.";
+    const cancelText = isRu ? 'Отмена' : 'Bekor qilish';
+    const stopText = isRu ? 'Остановить' : "To'xtatish";
+
+    const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null;
+    if (tg?.showPopup && tg?.isVersionAtLeast?.('6.2')) {
+      tg.showPopup(
+        {
+          title,
+          message,
+          buttons: [
+            { id: 'stop', type: 'destructive', text: stopText },
+            { id: 'cancel', type: 'cancel', text: cancelText },
+          ],
+        },
+        (btnId) => {
+          if (btnId === 'stop') {
+            handleStopAndReset();
+          }
+        }
+      );
+      return;
+    }
+    if (tg?.showConfirm && tg?.isVersionAtLeast?.('6.2')) {
+      tg.showConfirm(message, (ok) => {
+        if (ok) handleStopAndReset();
+      });
+      return;
+    }
+    if (window.confirm(message)) {
+      handleStopAndReset();
+    }
+  }, [isRu]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Register Back button handler to confirm before aborting active focus
   useEffect(() => {
     if (typeof onRegisterBackAction !== 'function') return;
     if (isRunning || Boolean(graceState)) {
-      onRegisterBackAction(() => setConfirmExit(true));
+      onRegisterBackAction(() => requestExitConfirm());
     } else if (phasePrompt) {
       onRegisterBackAction(() => handleStopAndReset());
     } else {
       onRegisterBackAction(null);
     }
     return () => onRegisterBackAction(null);
-  }, [isRunning, graceState, phasePrompt, onRegisterBackAction]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isRunning, graceState, phasePrompt, onRegisterBackAction, requestExitConfirm]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Exit fullscreen when timer stops
   useEffect(() => {
@@ -715,7 +753,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 </>
               ) : isRunning ? (
                 <button
-                  onClick={() => { impactLight(); setConfirmExit(true); }}
+                  onClick={() => { impactLight(); requestExitConfirm(); }}
                   className={`h-12 px-7 rounded-full font-bold flex items-center gap-2 border transition active:scale-95 ${
                     isLight
                       ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/15'
@@ -875,7 +913,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               </div>
             ) : isRunning ? (
               <button
-                onClick={() => { impactLight(); setConfirmExit(true); }}
+                onClick={() => { impactLight(); requestExitConfirm(); }}
                 className={`w-full h-[58px] rounded-full font-bold text-sm flex items-center justify-center gap-2.5 border backdrop-blur-xl transition active:scale-[0.98] ${
                   isLight
                     ? 'bg-red-500/15 border-red-500/35 text-red-600'
@@ -902,57 +940,6 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           </motion.div>
         </div>
       )}
-
-      {/* Confirm Stop / Back Modal during active focus */}
-      <AnimatePresence>
-        {confirmExit && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm flex items-center justify-center p-5"
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className={`w-full max-w-xs rounded-3xl border p-5 ${
-                isLight
-                  ? 'bg-white border-black/10 text-slate-900'
-                  : 'bg-[#1C1C1E] border-white/10 text-white'
-              }`}
-            >
-              <h3 className="text-base font-extrabold mb-1.5">
-                {isRu ? 'Остановить фокус?' : "Fokusni to'xtatish?"}
-              </h3>
-              <p className={`text-xs mb-4 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                {isRu
-                  ? 'Вы уверены, что хотите выйти? Прогресс текущей сессии не сохранится.'
-                  : "Haqiqatan ham to'xtatmoqchimisiz? Joriy sessiya natijasi saqlanmaydi."}
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  onClick={() => setConfirmExit(false)}
-                  className={`py-2.5 rounded-2xl text-xs font-bold ${
-                    isLight ? 'bg-slate-100 text-slate-700' : 'bg-white/10 text-slate-200'
-                  }`}
-                >
-                  {isRu ? 'Отмена' : 'Bekor qilish'}
-                </button>
-                <button
-                  onClick={() => {
-                    setConfirmExit(false);
-                    handleStopAndReset();
-                  }}
-                  className="py-2.5 rounded-2xl text-xs font-bold bg-red-500 text-white active:scale-95 transition"
-                >
-                  {isRu ? 'Остановить' : "To'xtatish"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

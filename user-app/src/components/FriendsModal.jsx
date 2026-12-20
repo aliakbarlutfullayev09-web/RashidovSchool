@@ -46,7 +46,6 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [invitingId, setInvitingId] = useState(null);
-  const [confirmRemoveFriend, setConfirmRemoveFriend] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = (msg) => {
@@ -116,6 +115,45 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
       loadOverview();
     } else {
       showToast(res?.error || (isRu ? 'Ошибка выполнения действия' : 'Amalni bajarishda xatolik'));
+    }
+  };
+
+  const requestRemoveFriend = (friend) => {
+    impactLight();
+    const title = isRu ? 'Удалить из друзей?' : "Do'stlikdan chiqarish?";
+    const message = isRu
+      ? `Вы уверены, что хотите удалить ${friend.full_name} из списка друзей?`
+      : `${friend.full_name}ni do'stlar ro'yxatidan chiqarishni xohlaysizmi?`;
+    const cancelText = isRu ? 'Отмена' : 'Bekor qilish';
+    const removeText = isRu ? 'Удалить' : "O'chirish";
+
+    const tg = typeof window !== 'undefined' ? window.Telegram?.WebApp : null;
+    if (tg?.showPopup && tg?.isVersionAtLeast?.('6.2')) {
+      tg.showPopup(
+        {
+          title,
+          message,
+          buttons: [
+            { id: 'remove', type: 'destructive', text: removeText },
+            { id: 'cancel', type: 'cancel', text: cancelText },
+          ],
+        },
+        (btnId) => {
+          if (btnId === 'remove') {
+            handleRespond(friend.friendship_id, 'remove');
+          }
+        }
+      );
+      return;
+    }
+    if (tg?.showConfirm && tg?.isVersionAtLeast?.('6.2')) {
+      tg.showConfirm(message, (ok) => {
+        if (ok) handleRespond(friend.friendship_id, 'remove');
+      });
+      return;
+    }
+    if (window.confirm(message)) {
+      handleRespond(friend.friendship_id, 'remove');
     }
   };
 
@@ -405,7 +443,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                     </div>
                   </div>
                   <button
-                    onClick={() => { impactLight(); setConfirmRemoveFriend(friend); }}
+                    onClick={() => requestRemoveFriend(friend)}
                     title={isRu ? 'Удалить из друзей' : "Do'stlikdan chiqarish"}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 transition"
                   >
@@ -548,54 +586,6 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
           </div>
         )}
       </div>
-
-      {/* Confirm Remove Friend Modal */}
-      <AnimatePresence>
-        {confirmRemoveFriend && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 z-30 bg-black/50 backdrop-blur-sm flex items-center justify-center p-5"
-          >
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className={`w-full max-w-xs rounded-3xl border p-5 ${containerBg} ${isLight ? 'border-black/10' : 'border-white/10'}`}
-            >
-              <h3 className="text-base font-extrabold mb-1.5">
-                {isRu ? 'Удалить из друзей?' : "Do'stlikdan chiqarish?"}
-              </h3>
-              <p className={`text-xs mb-4 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                {isRu
-                  ? `Вы уверены, что хотите удалить ${confirmRemoveFriend.full_name} из списка друзей?`
-                  : `${confirmRemoveFriend.full_name}ni do'stlar ro'yxatidan chiqarishni xohlaysizmi?`}
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  onClick={() => setConfirmRemoveFriend(null)}
-                  className={`py-2.5 rounded-2xl text-xs font-bold ${
-                    isLight ? 'bg-slate-100 text-slate-700' : 'bg-white/10 text-slate-200'
-                  }`}
-                >
-                  {isRu ? 'Отмена' : 'Bekor qilish'}
-                </button>
-                <button
-                  onClick={() => {
-                    const target = confirmRemoveFriend;
-                    setConfirmRemoveFriend(null);
-                    handleRespond(target.friendship_id, 'remove');
-                  }}
-                  className="py-2.5 rounded-2xl text-xs font-bold bg-red-500 text-white active:scale-95 transition"
-                >
-                  {isRu ? 'Удалить' : "O'chirish"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 
