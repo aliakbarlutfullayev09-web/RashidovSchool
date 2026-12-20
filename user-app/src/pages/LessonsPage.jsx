@@ -155,6 +155,8 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
   const touchStartXRef = useRef(0);
   const touchStartYRef = useRef(0);
   const savedScrollPositionRef = useRef(0);
+  const loadRequestIdRef = useRef(0);
+  const loadedSubjectIdRef = useRef(null);
 
   // Sync playing state up to App to hide TabBar (and reset on unmount)
   useEffect(() => {
@@ -201,11 +203,21 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
   }, [activeSubject?.id, user]);
 
   const loadData = async () => {
+    const requestId = ++loadRequestIdRef.current;
+    const targetSubjectId = activeSubject.id;
+    const subjectChanged = loadedSubjectIdRef.current !== targetSubjectId;
+    loadedSubjectIdRef.current = targetSubjectId;
+
     setLoading(true);
     setLastWatchedLesson(null);
     setLastWatchedPct(0);
+    if (subjectChanged) {
+      setCourses([]);
+      setLessons([]);
+    }
     try {
-      const { courses: dbCourses, lessons: allLessons } = await getCoursesAndLessons(activeSubject.id);
+      const { courses: dbCourses, lessons: allLessons } = await getCoursesAndLessons(targetSubjectId);
+      if (requestId !== loadRequestIdRef.current) return;
       setCourses(dbCourses || []);
       setLessons(allLessons || []);
 
@@ -214,6 +226,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       const userUid = user?.telegram_id || user?.id;
       if (userUid) {
         const prog = await getProgress(userUid);
+        if (requestId !== loadRequestIdRef.current) return;
         if (prog && prog.length > 0) {
           prog.forEach(p => { pMap[p.lesson_id] = p; });
         }
@@ -225,7 +238,9 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     } catch (err) {
       console.error("Error loading subject data:", err);
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -1068,7 +1083,19 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
           {/* Responsive Grid of Thematic Courses: 3 cols on wide/PC, 2 on tablet, 1 on phone */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 mb-6">
-            {courses.length > 0 ? (
+            {loading ? (
+              [0, 1, 2].map((skeletonIdx) => (
+                <div
+                  key={`course-skeleton-${skeletonIdx}`}
+                  className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border p-4 flex flex-col justify-end ${
+                    isLight ? 'border-black/[0.06] bg-white shadow-sm' : 'border-white/[0.06] bg-[#1C1C1E]'
+                  }`}
+                >
+                  <div className="skeleton-shimmer w-full h-full absolute inset-0 opacity-60" />
+                  <div className="relative z-10 skeleton-shimmer h-6 w-2/3 rounded-lg" />
+                </div>
+              ))
+            ) : courses.length > 0 ? (
               courses.map((course, idx) => (
                 <div
                   key={course.id || idx}
@@ -1216,7 +1243,43 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
           </div>
 
           {/* Lessons: Grid Cards (like Courses) on Tablet/PC, Compact Rows on Phone */}
-          {filteredLessons.length > 0 ? (
+          {loading ? (
+            <>
+              {/* Phone Loading Skeletons */}
+              <div className="space-y-2.5 sm:hidden mb-6">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={`lesson-row-skeleton-${idx}`}
+                    className={`border rounded-2xl p-2.5 flex items-center gap-3 ${
+                      isLight ? 'bg-white border-black/[0.06]' : 'bg-[#1C1C1E] border-white/[0.06]'
+                    }`}
+                  >
+                    <div className="skeleton-shimmer w-28 aspect-video rounded-xl flex-shrink-0" />
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <div className="skeleton-shimmer h-3.5 w-4/5 rounded-md" />
+                      <div className="skeleton-shimmer h-3 w-1/2 rounded-md" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & PC Loading Skeletons */}
+              <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 mb-6">
+                {[0, 1, 2, 3, 4, 5].map((idx) => (
+                  <div
+                    key={`lesson-card-skeleton-${idx}`}
+                    className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border p-4 flex flex-col justify-end gap-2 ${
+                      isLight ? 'border-black/[0.06] bg-white shadow-sm' : 'border-white/[0.06] bg-[#1C1C1E]'
+                    }`}
+                  >
+                    <div className="skeleton-shimmer w-full h-full absolute inset-0 opacity-60" />
+                    <div className="relative z-10 skeleton-shimmer h-5 w-3/4 rounded-lg" />
+                    <div className="relative z-10 skeleton-shimmer h-3.5 w-1/3 rounded-md" />
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : filteredLessons.length > 0 ? (
             <>
               {/* Phone Portrait Compact Row List */}
               <div className="space-y-2.5 sm:hidden mb-6">

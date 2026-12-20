@@ -58,6 +58,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
   // Subjects & Carousel state (seed with mockSubjects to prevent blank frame before fetch completes)
   const [subjects, setSubjects] = useState(mockSubjects);
   const [examPortalData, setExamPortalData] = useState(DEFAULT_EXAM_PORTAL_DATA);
+  const [examLoading, setExamLoading] = useState(true);
   const [activeSubjectIndex, setActiveSubjectIndex] = useState(0);
   const [slideDirection, setSlideDirection] = useState(1);
 
@@ -98,22 +99,31 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
   // Load subjects and admin-configured exam portal data on mount
   useEffect(() => {
+    let cancelled = false;
     async function load() {
+      setExamLoading(true);
       try {
         const dbSubjects = await getSubjects();
         const rows = dbSubjects && dbSubjects.length > 0 ? dbSubjects : [];
-        if (rows.length > 0) {
+        if (!cancelled && rows.length > 0) {
           setSubjects(rows);
         }
         const portal = await getExamPortalData(rows);
-        if (portal) {
+        if (!cancelled && portal) {
           setExamPortalData(portal);
         }
       } catch (e) {
         console.warn("Error loading subjects/tests in Testlar:", e);
+      } finally {
+        if (!cancelled) {
+          setExamLoading(false);
+        }
       }
     }
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [user?.telegram_id]);
 
   const activeSubject = subjects[activeSubjectIndex] || subjects[0] || { 
@@ -209,6 +219,9 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
   // Launch Exam Runner (Screen 4)
   const handleStartExam = (test) => {
+    if (examLoading) {
+      return;
+    }
     if (!test?.questions || test.questions.length === 0) {
       alert(
         lang === 'ru'
@@ -1799,15 +1812,19 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
     >
       {/* Header Info */}
       <div className="flex items-center justify-end pt-1">
-        <span className={`text-[11px] font-bold px-3 py-1 rounded-full border ${
-          isLight
-            ? 'text-blue-700 bg-blue-500/10 border-blue-500/25'
-            : 'text-blue-400 bg-blue-500/10 border-blue-500/20'
-        }`}>
-          {lang === 'ru'
-            ? `Вариантов: ${activeModeTests.length}`
-            : `${activeModeTests.length} ta variant mavjud`}
-        </span>
+        {examLoading ? (
+          <div className="skeleton-shimmer h-6 w-28 rounded-full" aria-label="loading" />
+        ) : (
+          <span className={`text-[11px] font-bold px-3 py-1 rounded-full border ${
+            isLight
+              ? 'text-blue-700 bg-blue-500/10 border-blue-500/25'
+              : 'text-blue-400 bg-blue-500/10 border-blue-500/20'
+          }`}>
+            {lang === 'ru'
+              ? `Вариантов: ${activeModeTests.length}`
+              : `${activeModeTests.length} ta variant mavjud`}
+          </span>
+        )}
       </div>
 
       {/* Section Title */}
@@ -1828,7 +1845,39 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       </div>
 
       {/* Available Tests Grid (1-col Phone, 2-col Tablet, 3-col PC) */}
-      {activeModeTests.length === 0 ? (
+      {examLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2].map((skeletonIdx) => (
+            <div
+              key={`exam-skeleton-${skeletonIdx}`}
+              className={`border rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 ${
+                isLight
+                  ? 'bg-white border-black/[0.06] shadow-sm'
+                  : 'bg-[#1C1C1E] border-white/[0.06] shadow-sm'
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-2 flex-1">
+                    <div className="skeleton-shimmer h-4 w-20 rounded-full" />
+                    <div className="skeleton-shimmer h-5 w-4/5 rounded-lg" />
+                  </div>
+                  <div className="skeleton-shimmer h-8 w-10 rounded-xl shrink-0" />
+                </div>
+                <div className="space-y-1.5">
+                  <div className="skeleton-shimmer h-3.5 w-full rounded-md" />
+                  <div className="skeleton-shimmer h-3.5 w-2/3 rounded-md" />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <div className="skeleton-shimmer h-6 w-20 rounded-xl" />
+                  <div className="skeleton-shimmer h-6 w-20 rounded-xl" />
+                </div>
+              </div>
+              <div className="skeleton-shimmer h-10 w-full rounded-2xl" />
+            </div>
+          ))}
+        </div>
+      ) : activeModeTests.length === 0 ? (
         <div className={`border rounded-3xl p-8 text-center text-xs sm:text-sm ${
           isLight ? 'bg-white border-black/[0.08] text-gray-500' : 'bg-[#1C1C1E] border-white/10 text-[#8E8E93]'
         }`}>
