@@ -442,8 +442,8 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
 
   return (
     <div
-      className={`min-h-full pb-28 pt-4 px-4 ${
-        isDesktop ? 'max-w-4xl mx-auto pt-8 pb-10' : 'max-w-md mx-auto'
+      className={`min-h-full pt-4 px-4 ${
+        isDesktop ? 'max-w-4xl mx-auto pt-8 pb-10' : 'max-w-md mx-auto pb-44'
       }`}
     >
 
@@ -644,35 +644,37 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             </div>
           </div>
 
-          {/* Controls: No Pause and no idle Reset! */}
-          <div className="flex items-center justify-center gap-3 mt-4">
-            {isRunning ? (
-              <button
-                onClick={handleStopAndReset}
-                className={`h-12 px-7 rounded-2xl font-bold flex items-center gap-2 border transition active:scale-95 ${
-                  isLight
-                    ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/15'
-                    : 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/20'
-                }`}
-              >
-                <Square className="w-4 h-4 fill-current" />
-                <span>{isRu ? 'Сбросить цикл' : "Tsiklni to'xtatish"}</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleStart}
-                className="h-12 px-9 rounded-2xl font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
-                style={{ backgroundColor: accentColor }}
-              >
-                <Play className="w-5 h-5 fill-current" />
-                <span>
-                  {graceState
-                    ? (isRu ? 'Продолжить' : 'Davom etish')
-                    : (isRu ? 'Начать цикл' : 'Tsiklni boshlash')}
-                </span>
-              </button>
-            )}
-          </div>
+          {/* Controls on Desktop (on mobile it's a floating dock-sized pill button below) */}
+          {isDesktop && (
+            <div className="flex items-center justify-center gap-3 mt-4">
+              {isRunning ? (
+                <button
+                  onClick={handleStopAndReset}
+                  className={`h-12 px-7 rounded-2xl font-bold flex items-center gap-2 border transition active:scale-95 ${
+                    isLight
+                      ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/15'
+                      : 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/20'
+                  }`}
+                >
+                  <Square className="w-4 h-4 fill-current" />
+                  <span>{isRu ? 'Сбросить цикл' : "Tsiklni to'xtatish"}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={handleStart}
+                  className="h-12 px-9 rounded-2xl font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  <Play className="w-5 h-5 fill-current" />
+                  <span>
+                    {graceState
+                      ? (isRu ? 'Продолжить' : 'Davom etish')
+                      : (isRu ? 'Начать цикл' : 'Tsiklni boshlash')}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
         </motion.div>
 
         {/* Right Column (or bottom on mobile): Settings + Stats — hidden when cycle is active */}
@@ -761,6 +763,50 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           )}
         </AnimatePresence>
       </div>
+
+      {/* Mobile Floating Dock-Sized Action Button: sits above dock when idle, glides down into dock's spot when active */}
+      {!isDesktop && (
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 w-[92%] max-w-[420px] ${
+            isFullscreen ? 'z-[60]' : 'z-40'
+          }`}
+          style={{
+            bottom: 'calc(var(--safe-area-bottom, 0px) + 86px)',
+          }}
+        >
+          <motion.div
+            animate={{ y: isCycleActive ? 74 : 0 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {isRunning ? (
+              <button
+                onClick={handleStopAndReset}
+                className={`w-full h-[58px] rounded-full font-bold text-sm flex items-center justify-center gap-2.5 border backdrop-blur-xl transition active:scale-[0.98] ${
+                  isLight
+                    ? 'bg-red-500/15 border-red-500/35 text-red-600'
+                    : 'bg-red-500/20 border-red-500/35 text-red-300'
+                }`}
+              >
+                <Square className="w-4 h-4 fill-current" />
+                <span>{isRu ? 'Сбросить цикл' : "Tsiklni to'xtatish"}</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleStart}
+                className="w-full h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition active:scale-[0.98]"
+                style={{ backgroundColor: accentColor }}
+              >
+                <Play className="w-5 h-5 fill-current" />
+                <span>
+                  {graceState
+                    ? (isRu ? 'Продолжить' : 'Davom etish')
+                    : (isRu ? 'Начать цикл' : 'Tsiklni boshlash')}
+                </span>
+              </button>
+            )}
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }
