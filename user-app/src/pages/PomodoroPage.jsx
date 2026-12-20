@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Play, Square, Flame, Clock,
-  BookOpen, SlidersHorizontal, CheckCircle2, AlertTriangle, Maximize2, Minimize2
+  SlidersHorizontal, CheckCircle2, AlertTriangle, Maximize2, Minimize2
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -636,10 +636,10 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   isLight ? 'text-slate-900' : 'text-white'
                 }`}
               />
-              <span className={`text-xs font-semibold mt-1.5 max-w-[180px] truncate text-center ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+              <span className={`text-xs font-semibold mt-1.5 text-center ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
                 {phase === 'focus'
-                  ? `${selectedSubject}${taskTitle ? ` • ${taskTitle}` : ''}`
-                  : (isRu ? 'Отдых перед следующим циклом' : 'Dam olish vaqti')}
+                  ? (isRu ? 'Учёба' : "O'qish")
+                  : (isRu ? 'Отдых' : 'Dam olish')}
               </span>
             </div>
           </div>
@@ -686,85 +686,53 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className={`${isDesktop ? 'col-span-5' : ''} space-y-4`}
             >
-              {/* Presets & Subject Card (Liquid Glass Date-Reel style drum picker) */}
+              {/* Cycle Picker Card (Liquid Glass Date-Reel style drum picker) */}
               <div className={`rounded-3xl border p-4 backdrop-blur-xl ${cardBg}`}>
             <div className="flex items-center justify-between mb-2">
               <span className={`text-xs font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                {isRu ? 'Цикл и предмет' : 'Tsikl va fan'}
+                {isRu ? 'Цикл (учёба / отдых)' : "Tsikl (o'qish / dam)"}
               </span>
             </div>
 
-            <div className="mb-3">
-              <GlassReelPicker
-                isLight={isLight}
-                onSelectTick={() => impactLight()}
-                reels={[
-                  {
-                    id: 'cycle',
-                    'aria-label': isRu ? 'Цикл' : 'Tsikl',
-                    value: presetId,
-                    onChange: (val) => applyPreset(val),
-                    options: PRESETS.map((p) => ({
-                      value: p.id,
-                      label: p.label || (isRu ? p.labelRu : p.labelUz),
-                    })),
-                  },
-                  ...(presetId === 'custom'
-                    ? [
-                        {
-                          id: 'custom-duration',
-                          'aria-label': isRu ? 'Своё время (5:1)' : 'Maxsus vaqt (5:1)',
-                          value: String(Math.round(customFocus / 5) * 5),
-                          onChange: (val) => {
-                            const f = Math.min(120, Math.max(5, Number(val) || 25));
-                            setCustomFocus(f);
-                            if (phase === 'focus') {
-                              setTotalSeconds(f * 60);
-                              setRemainingSeconds(f * 60);
-                            }
-                          },
-                          options: Array.from({ length: 24 }, (_, idx) => {
-                            const f = (idx + 1) * 5;
-                            const b = idx + 1;
-                            return { value: String(f), label: `${f} / ${b}` };
-                          }),
+            <GlassReelPicker
+              isLight={isLight}
+              onSelectTick={() => impactLight()}
+              reels={[
+                {
+                  id: 'cycle',
+                  'aria-label': isRu ? 'Цикл' : 'Tsikl',
+                  value: presetId,
+                  onChange: (val) => applyPreset(val),
+                  options: PRESETS.map((p) => ({
+                    value: p.id,
+                    label: p.label || (isRu ? p.labelRu : p.labelUz),
+                  })),
+                },
+                ...(presetId === 'custom'
+                  ? [
+                      {
+                        id: 'custom-duration',
+                        'aria-label': isRu ? 'Своё время (5:1)' : 'Maxsus vaqt (5:1)',
+                        value: String(Math.round(customFocus / 5) * 5),
+                        onChange: (val) => {
+                          const f = Math.min(120, Math.max(5, Number(val) || 25));
+                          setCustomFocus(f);
+                          if (phase === 'focus') {
+                            setTotalSeconds(f * 60);
+                            setRemainingSeconds(f * 60);
+                          }
                         },
-                      ]
-                    : []),
-                  {
-                    id: 'subject',
-                    'aria-label': isRu ? 'Предмет' : 'Fan',
-                    value: selectedSubject,
-                    onChange: (val) => setSelectedSubject(val),
-                    options: SUBJECTS.map((s) => ({
-                      value: s.id,
-                      label: isRu ? s.ru : s.uz,
-                    })),
-                  },
-                ]}
-              />
-            </div>
-
-            {/* Task Goal */}
-            <div>
-              <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-                <BookOpen className="w-3.5 h-3.5" />
-                {isRu ? 'Цель' : 'Maqsad'}
-              </span>
-              <input
-                type="text"
-                maxLength={80}
-                value={taskTitle}
-                onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder={isRu ? 'Например: Генетика, глава 4...' : 'Masalan: Genetika, 4-bob...'}
-                className={`w-full px-3.5 py-2.5 rounded-xl text-xs border outline-none transition ${
-                  isLight
-                    ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-orange-400'
-                    : 'bg-white/5 border-white/10 text-white placeholder:text-slate-500 focus:border-orange-400'
-                }`}
-              />
-            </div>
+                        options: Array.from({ length: 24 }, (_, idx) => {
+                          const f = (idx + 1) * 5;
+                          const b = idx + 1;
+                          return { value: String(f), label: `${f} / ${b}` };
+                        }),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
 
           {/* Stats Summary */}
