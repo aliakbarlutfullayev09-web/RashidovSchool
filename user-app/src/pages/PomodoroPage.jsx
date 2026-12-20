@@ -104,6 +104,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
 
   const [isRunning, setIsRunning] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [phasePrompt, setPhasePrompt] = useState(null); // null | 'start_break' | 'cycle_done'
   const [remainingSeconds, setRemainingSeconds] = useState(25 * 60);
   const [totalSeconds, setTotalSeconds] = useState(25 * 60);
 
@@ -365,17 +366,19 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
     }
 
     if (finishedPhase === 'focus') {
-      // Seamlessly transition into Break inside the same cycle!
-      setCompletedBanner('focus');
+      // Wait for user to explicitly start the break after chime
+      setIsRunning(false);
       setPhase('break');
+      setPhasePrompt('start_break');
       setTotalSeconds(breakMin * 60);
       setRemainingSeconds(breakMin * 60);
-      setIsRunning(true);
+      setCompletedBanner('focus');
     } else {
-      // Full cycle (Focus + Break) completed!
+      // Full cycle (Focus + Break) completed! Show Restart / Exit buttons
       setIsRunning(false);
       setGraceState(null);
       try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      setPhasePrompt('cycle_done');
       setCompletedBanner('cycle');
       setPhase('focus');
       setTotalSeconds(focus * 60);
@@ -388,6 +391,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
     setExpiredNotice(false);
     setCompletedBanner(null);
     setGraceState(null);
+    setPhasePrompt(null);
     minimizeNotifiedRef.current = false;
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
 
@@ -397,12 +401,43 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
     }
   };
 
+  const handleStartBreak = () => {
+    impactMedium();
+    const { breakMin } = getCurrentPresetDurations();
+    setExpiredNotice(false);
+    setCompletedBanner(null);
+    setGraceState(null);
+    setPhasePrompt(null);
+    minimizeNotifiedRef.current = false;
+    setPhase('break');
+    setTotalSeconds(breakMin * 60);
+    setRemainingSeconds(breakMin * 60);
+    setIsRunning(true);
+  };
+
+  const handleRestartCycle = () => {
+    impactMedium();
+    const { focus } = getCurrentPresetDurations();
+    setExpiredNotice(false);
+    setCompletedBanner(null);
+    setGraceState(null);
+    setPhasePrompt(null);
+    minimizeNotifiedRef.current = false;
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    setPhase('focus');
+    setTotalSeconds(focus * 60);
+    setRemainingSeconds(focus * 60);
+    setIsRunning(true);
+    pomodoroApi.setFocusStatus(true, selectedSubject, focus * 60);
+  };
+
   const handleStopAndReset = () => {
     impactLight();
     setIsRunning(false);
     setGraceState(null);
     setExpiredNotice(false);
     setCompletedBanner(null);
+    setPhasePrompt(null);
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     const { focus } = getCurrentPresetDurations();
     setPhase('focus');
@@ -418,27 +453,27 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
   const center = viewBoxSize / 2;
   const circumference = 2 * Math.PI * radius;
 
-  // Dual-arc 5:1 geometry (Focus = 5/6 = 300deg, Break = 1/6 = 60deg)
-  const capGap = 8;
+  // Static Dual-arc 5:1 geometry (Focus = right 300deg, Break = left 60deg ending at 12 o'clock)
+  // Square ends ("butt") when idle, rounded ends ("round") only when running!
+  const arcLinecap = isRunning ? 'round' : 'butt';
+  const capGap = isRunning ? 6 : 0;
   const focusArcMax = Math.max(0, circumference * (5 / 6) - capGap);
   const breakArcMax = Math.max(0, circumference * (1 / 6) - capGap);
 
   const focusRemainingLen = phase === 'focus' ? focusArcMax * (1 - progress) : 0;
   const breakRemainingLen = phase === 'break' ? breakArcMax * (1 - progress) : breakArcMax;
 
-  // Focus arc starts at 12 o'clock (-90deg) + consumed degrees
-  const focusStartDeg = -90 + (phase === 'focus' ? 300 * progress : 300) + 2;
-  // Break arc base is left of 12 o'clock (210deg = -90 + 300).
-  // Outer <g> smoothly slides +60deg onto the right side when phase becomes 'break'.
-  const breakSlideDeg = phase === 'break' ? 60 : 0;
-  const breakConsumeDeg = phase === 'break' ? 60 * progress : 0;
+  // Focus shrinks clockwise from 12 o'clock (-90deg)
+  const focusStartDeg = -90 + (phase === 'focus' ? 300 * progress : 300);
+  // Break stays on the LEFT side (210deg..270deg, i.e. 300deg..360deg from 12 o'clock) and shrinks clockwise toward 12 o'clock
+  const breakStartDeg = -90 + 300 + (phase === 'break' ? 60 * progress : 0);
 
   const accentColor = phase === 'focus' ? '#FF5722' : '#10B981';
   const cardBg = isLight
     ? 'bg-white/85 border-black/[0.06]'
     : 'bg-white/[0.06] border-white/10';
 
-  const isCycleActive = isRunning || Boolean(graceState);
+  const isCycleActive = isRunning || Boolean(graceState) || Boolean(phasePrompt);
 
   return (
     <div
@@ -576,7 +611,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   fill="none"
                   stroke="#FF5722"
                   strokeWidth="12"
-                  strokeLinecap="round"
+                  strokeLinecap={arcLinecap}
                   strokeDasharray={`${focusRemainingLen} ${circumference}`}
                   style={{
                     transformOrigin: `${center}px ${center}px`,
@@ -588,33 +623,25 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 />
               )}
 
-              {/* Green Break Arc: outer <g> slides +60deg onto right side when break starts */}
+              {/* Green Break Arc (stays on left side, shrinks clockwise toward 12 o'clock) */}
               {breakRemainingLen > 0.5 && (
-                <g
+                <circle
+                  cx={center}
+                  cy={center}
+                  r={radius}
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="12"
+                  strokeLinecap={arcLinecap}
+                  strokeDasharray={`${breakRemainingLen} ${circumference}`}
                   style={{
                     transformOrigin: `${center}px ${center}px`,
-                    transform: `rotate(${breakSlideDeg}deg)`,
-                    transition: 'transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)',
+                    transform: `rotate(${breakStartDeg}deg)`,
+                    transition: isRunning
+                      ? 'transform 1s linear, stroke-dasharray 1s linear'
+                      : 'transform 0.3s ease, stroke-dasharray 0.3s ease',
                   }}
-                >
-                  <circle
-                    cx={center}
-                    cy={center}
-                    r={radius}
-                    fill="none"
-                    stroke="#10B981"
-                    strokeWidth="12"
-                    strokeLinecap="round"
-                    strokeDasharray={`${breakRemainingLen} ${circumference}`}
-                    style={{
-                      transformOrigin: `${center}px ${center}px`,
-                      transform: `rotate(${-90 + 300 + 2 + breakConsumeDeg}deg)`,
-                      transition: isRunning
-                        ? 'transform 1s linear, stroke-dasharray 1s linear'
-                        : 'transform 0.3s ease, stroke-dasharray 0.3s ease',
-                    }}
-                  />
-                </g>
+                />
               )}
 
               {/* Top-center 12 o'clock transition marker line */}
@@ -636,18 +663,42 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   isLight ? 'text-slate-900' : 'text-white'
                 }`}
               />
-              <span className={`text-xs font-semibold mt-1.5 text-center ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                {phase === 'focus'
-                  ? (isRu ? 'Учёба' : "O'qish")
-                  : (isRu ? 'Отдых' : 'Dam olish')}
-              </span>
             </div>
           </div>
 
           {/* Controls on Desktop (on mobile it's a floating dock-sized pill button below) */}
           {isDesktop && (
             <div className="flex items-center justify-center gap-3 mt-4">
-              {isRunning ? (
+              {phasePrompt === 'start_break' ? (
+                <button
+                  onClick={handleStartBreak}
+                  className="h-12 px-9 rounded-2xl font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  style={{ backgroundColor: '#10B981' }}
+                >
+                  <Play className="w-5 h-5 fill-current" />
+                  <span>{isRu ? 'Начать отдых' : 'Dam olishni boshlash'}</span>
+                </button>
+              ) : phasePrompt === 'cycle_done' ? (
+                <>
+                  <button
+                    onClick={handleStopAndReset}
+                    className={`h-12 px-7 rounded-2xl font-bold border transition active:scale-95 ${
+                      isLight
+                        ? 'bg-slate-100 border-slate-200 text-slate-700'
+                        : 'bg-white/10 border-white/15 text-slate-200'
+                    }`}
+                  >
+                    {isRu ? 'Выйти' : 'Chiqish'}
+                  </button>
+                  <button
+                    onClick={handleRestartCycle}
+                    className="h-12 px-8 rounded-2xl font-bold text-white active:scale-95 transition"
+                    style={{ backgroundColor: '#FF5722' }}
+                  >
+                    {isRu ? 'Заново' : 'Qaytadan'}
+                  </button>
+                </>
+              ) : isRunning ? (
                 <button
                   onClick={handleStopAndReset}
                   className={`h-12 px-7 rounded-2xl font-bold flex items-center gap-2 border transition active:scale-95 ${
@@ -657,7 +708,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   }`}
                 >
                   <Square className="w-4 h-4 fill-current" />
-                  <span>{isRu ? 'Сбросить цикл' : "Tsiklni to'xtatish"}</span>
+                  <span>{isRu ? 'Сбросить' : "To'xtatish"}</span>
                 </button>
               ) : (
                 <button
@@ -669,7 +720,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   <span>
                     {graceState
                       ? (isRu ? 'Продолжить' : 'Davom etish')
-                      : (isRu ? 'Начать цикл' : 'Tsiklni boshlash')}
+                      : (isRu ? 'Начать фокус' : 'Fokusni boshlash')}
                   </span>
                 </button>
               )}
@@ -693,7 +744,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             <div className="flex items-center justify-between mb-2">
               <span className={`text-xs font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                {isRu ? 'Цикл (учёба / отдых)' : "Tsikl (o'qish / dam)"}
+                {isRu ? 'Длительность' : 'Davomiyligi'}
               </span>
             </div>
 
@@ -778,7 +829,36 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             animate={{ y: isCycleActive ? 74 : 0 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
           >
-            {isRunning ? (
+            {phasePrompt === 'start_break' ? (
+              <button
+                onClick={handleStartBreak}
+                className="w-full h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition active:scale-[0.98]"
+                style={{ backgroundColor: '#10B981' }}
+              >
+                <Play className="w-5 h-5 fill-current" />
+                <span>{isRu ? 'Начать отдых' : 'Dam olishni boshlash'}</span>
+              </button>
+            ) : phasePrompt === 'cycle_done' ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  onClick={handleStopAndReset}
+                  className={`h-[58px] rounded-full font-bold text-sm border backdrop-blur-xl transition active:scale-[0.98] ${
+                    isLight
+                      ? 'bg-white/90 border-black/10 text-slate-700'
+                      : 'bg-white/10 border-white/15 text-slate-200'
+                  }`}
+                >
+                  {isRu ? 'Выйти' : 'Chiqish'}
+                </button>
+                <button
+                  onClick={handleRestartCycle}
+                  className="h-[58px] rounded-full font-bold text-sm text-white transition active:scale-[0.98]"
+                  style={{ backgroundColor: '#FF5722' }}
+                >
+                  {isRu ? 'Заново' : 'Qaytadan'}
+                </button>
+              </div>
+            ) : isRunning ? (
               <button
                 onClick={handleStopAndReset}
                 className={`w-full h-[58px] rounded-full font-bold text-sm flex items-center justify-center gap-2.5 border backdrop-blur-xl transition active:scale-[0.98] ${
@@ -788,7 +868,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 }`}
               >
                 <Square className="w-4 h-4 fill-current" />
-                <span>{isRu ? 'Сбросить цикл' : "Tsiklni to'xtatish"}</span>
+                <span>{isRu ? 'Сбросить' : "To'xtatish"}</span>
               </button>
             ) : (
               <button
@@ -800,7 +880,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                 <span>
                   {graceState
                     ? (isRu ? 'Продолжить' : 'Davom etish')
-                    : (isRu ? 'Начать цикл' : 'Tsiklni boshlash')}
+                    : (isRu ? 'Начать фокус' : 'Fokusni boshlash')}
                 </span>
               </button>
             )}
