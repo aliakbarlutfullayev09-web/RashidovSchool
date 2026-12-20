@@ -147,7 +147,7 @@ export default async function handler(req, res) {
         const targetRow = targetResp.ok ? (await targetResp.json())?.[0] : null;
         const callerName = callerRow?.full_name || 'Student';
         const targetLang = targetRow?.language === 'ru' ? 'ru' : 'uz';
-        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-biologiya.vercel.app';
+        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app';
 
         const msg = targetLang === 'ru'
           ? `👋 <b>Новая заявка в друзья!</b>\nПользователь <b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} хочет добавить вас в друзья.`

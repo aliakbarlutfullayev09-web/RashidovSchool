@@ -105,7 +105,7 @@ export default async function handler(req, res) {
           ? `⏸ <b>Вы свернули Помодоро таймер${remainingText}!</b>\n${subject ? `📚 Предмет: <b>${subject}</b>\n` : ''}⏳ Таймер поставлен на паузу. У вас есть <b>30 секунд</b>, чтобы вернуться в приложение и продолжить сессию!`
           : `⏸ <b>Pomodoro taymerni yig'ib qo'ydingiz${remainingText}!</b>\n${subject ? `📚 Fan: <b>${subject}</b>\n` : ''}⏳ Taymer to'xtatildi. Sessiyani davom ettirish uchun <b>30 soniya</b> ichida ilovaga qayting!`;
 
-        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-biologiya.vercel.app';
+        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app';
         const replyMarkup = {
           inline_keyboard: [[
             {
