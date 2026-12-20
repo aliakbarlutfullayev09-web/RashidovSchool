@@ -9,6 +9,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { pomodoroApi } from '../api/supabase';
+import { GlassReelPicker } from '../components/liquid-glass/glass-reel-picker';
 
 const STORAGE_KEY = 'rb_pomodoro_active_v1';
 const GRACE_PERIOD_MS = 30000;
@@ -685,33 +686,42 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className={`${isDesktop ? 'col-span-5' : ''} space-y-4`}
             >
-              {/* Presets & Subject Card */}
+              {/* Presets & Subject Card (Liquid Glass Date-Reel style drum picker) */}
               <div className={`rounded-3xl border p-4 backdrop-blur-xl ${cardBg}`}>
-            <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center justify-between mb-2">
               <span className={`text-xs font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                {isRu ? 'Цикл (учёба / отдых)' : "Tsikl (o'qish / dam)"}
+                {isRu ? 'Цикл и предмет' : 'Tsikl va fan'}
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2 mb-3.5">
-              {PRESETS.map((p) => {
-                const active = presetId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => applyPreset(p.id)}
-                    className={`py-2 px-1.5 rounded-xl text-xs font-bold border transition ${
-                      active
-                        ? 'bg-orange-500/15 border-orange-500 text-orange-500'
-                        : isLight
-                          ? 'bg-slate-50 border-slate-200 text-slate-600'
-                          : 'bg-white/5 border-white/10 text-slate-300'
-                    }`}
-                  >
-                    {p.label || (isRu ? p.labelRu : p.labelUz)}
-                  </button>
-                );
-              })}
+
+            <div className="mb-3">
+              <GlassReelPicker
+                isLight={isLight}
+                onSelectTick={() => impactLight()}
+                reels={[
+                  {
+                    id: 'cycle',
+                    'aria-label': isRu ? 'Цикл' : 'Tsikl',
+                    value: presetId,
+                    onChange: (val) => applyPreset(val),
+                    options: PRESETS.map((p) => ({
+                      value: p.id,
+                      label: p.label || (isRu ? p.labelRu : p.labelUz),
+                    })),
+                  },
+                  {
+                    id: 'subject',
+                    'aria-label': isRu ? 'Предмет' : 'Fan',
+                    value: selectedSubject,
+                    onChange: (val) => setSelectedSubject(val),
+                    options: SUBJECTS.map((s) => ({
+                      value: s.id,
+                      label: isRu ? s.ru : s.uz,
+                    })),
+                  },
+                ]}
+              />
             </div>
 
             {presetId === 'custom' && (
@@ -756,32 +766,12 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               </div>
             )}
 
-            {/* Subject & Task */}
+            {/* Task Goal */}
             <div>
               <span className={`text-xs font-bold flex items-center gap-1.5 mb-2 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                 <BookOpen className="w-3.5 h-3.5" />
-                {isRu ? 'Предмет и цель' : 'Fan va maqsad'}
+                {isRu ? 'Цель' : 'Maqsad'}
               </span>
-              <div className="flex gap-2 mb-2.5">
-                {SUBJECTS.map((s) => {
-                  const active = selectedSubject === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      onClick={() => { impactLight(); setSelectedSubject(s.id); }}
-                      className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-bold border transition ${
-                        active
-                          ? 'bg-emerald-500/15 border-emerald-500 text-emerald-500'
-                          : isLight
-                            ? 'bg-slate-50 border-slate-200 text-slate-600'
-                            : 'bg-white/5 border-white/10 text-slate-300'
-                      }`}
-                    >
-                      {isRu ? s.ru : s.uz}
-                    </button>
-                  );
-                })}
-              </div>
               <input
                 type="text"
                 maxLength={80}
