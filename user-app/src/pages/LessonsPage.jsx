@@ -139,9 +139,8 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     }
   });
 
-  // Last watched lesson for "Ko'rishni davom ettirish" card
-  const [lastWatchedLesson, setLastWatchedLesson] = useState(null);
-  const [lastWatchedPct, setLastWatchedPct] = useState(0);
+  // Unfinished lessons for "Ko'rishni davom ettirish" carousel/grid (up to 3 most recent)
+  const [continueLessons, setContinueLessons] = useState([]);
 
   // Video playback & bot download state
   const [playingLesson, setPlayingLesson] = useState(null);
@@ -209,8 +208,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     loadedSubjectIdRef.current = targetSubjectId;
 
     setLoading(true);
-    setLastWatchedLesson(null);
-    setLastWatchedPct(0);
+    setContinueLessons([]);
     if (subjectChanged) {
       setCourses([]);
       setLessons([]);
@@ -246,29 +244,25 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
   const findLastWatchedLesson = (allLessons, pMap = progressMap, dMap = durationsById) => {
     if (!allLessons || allLessons.length === 0) {
-      setLastWatchedLesson(null);
-      setLastWatchedPct(0);
+      setContinueLessons([]);
       return;
     }
 
     const uid = user?.telegram_id || user?.id || 'guest';
-    let latestCandidate = null;
+    const inProgress = [];
 
     for (const l of allLessons) {
       const state = getLessonWatchState(l, uid, pMap, dMap);
       if (!state.isInProgress) continue;
-      if (!latestCandidate || state.updatedAtMs >= latestCandidate.updatedAtMs) {
-        latestCandidate = state;
-      }
+      inProgress.push({
+        lesson: state.lesson,
+        pct: state.pct,
+        updatedAtMs: state.updatedAtMs,
+      });
     }
 
-    if (latestCandidate) {
-      setLastWatchedLesson(latestCandidate.lesson);
-      setLastWatchedPct(latestCandidate.pct);
-    } else {
-      setLastWatchedLesson(null);
-      setLastWatchedPct(0);
-    }
+    inProgress.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
+    setContinueLessons(inProgress.slice(0, 3));
   };
 
   // Re-evaluate continue-watching card whenever durations/progress resolve or after returning from video/quiz
@@ -1141,52 +1135,81 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
             )}
           </div>
 
-          {/* "Ko'rishni davom ettirish" (Continue Watching Section) */}
-          {lastWatchedLesson && (
+          {/* "Ko'rishni davom ettirish" (Continue Watching Section — carousel on phone, grid on tablet/PC) */}
+          {continueLessons.length > 0 && (
             <div className="mb-4">
-              <span className={`text-xs font-bold block mb-2 px-1 ${isLight ? 'text-gray-600' : 'text-[#8E8E93]'}`}>
-                {lang === 'ru' ? 'Продолжить просмотр' : 'Ko‘rishni davom ettirish'}
-              </span>
+              <div className="flex items-center justify-between mb-2 px-1">
+                <span className={`text-xs font-bold ${isLight ? 'text-gray-600' : 'text-[#8E8E93]'}`}>
+                  {lang === 'ru' ? 'Продолжить просмотр' : 'Ko‘rishni davom ettirish'}
+                </span>
+                {continueLessons.length > 1 && (
+                  <span className={`text-[11px] font-semibold ${isLight ? 'text-gray-400' : 'text-[#8E8E93]/70'}`}>
+                    {continueLessons.length}
+                  </span>
+                )}
+              </div>
 
               <div
-                onClick={() => handleStartLesson(lastWatchedLesson)}
-                className={`border rounded-2xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-all shadow-md ${
-                  isLight
-                    ? 'bg-white border-black/[0.08] hover:border-black/15'
-                    : 'bg-[#1C1C1E] border-white/5 hover:border-white/10'
-                }`}
+                className={
+                  continueLessons.length === 1
+                    ? 'flex flex-col'
+                    : continueLessons.length === 2
+                    ? 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 sm:overflow-visible'
+                    : 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible'
+                }
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={`relative w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 ${
-                    isLight ? 'bg-gray-200' : 'bg-[#2C2C2E]'
-                  }`}>
-                    <img 
-                      src={getLessonCover(lastWatchedLesson)} 
-                      alt="" 
-                      className="w-full h-full object-cover" 
-                    />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <Play className="w-4 h-4 fill-white text-white ml-0.5" />
+                {continueLessons.map(({ lesson: item, pct }) => (
+                  <div
+                    key={item.id}
+                    onClick={() => handleStartLesson(item)}
+                    className={`border rounded-2xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-all shadow-md ${
+                      continueLessons.length > 1 ? 'w-[84%] shrink-0 snap-start sm:w-auto sm:shrink' : 'w-full'
+                    } ${
+                      isLight
+                        ? 'bg-white border-black/[0.08] hover:border-black/15'
+                        : 'bg-[#1C1C1E] border-white/5 hover:border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className={`relative w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 ${
+                        isLight ? 'bg-gray-200' : 'bg-[#2C2C2E]'
+                      }`}>
+                        <img 
+                          src={getLessonCover(item)} 
+                          alt="" 
+                          className="w-full h-full object-cover" 
+                        />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <Play className="w-4 h-4 fill-white text-white ml-0.5" />
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <h5 className={`font-bold text-xs truncate leading-snug ${
+                            isLight ? 'text-[#1C1C1E]' : 'text-white'
+                          }`}>
+                            {item.title}
+                          </h5>
+                          <span className={`text-[10px] font-bold shrink-0 ${
+                            isLight ? 'text-emerald-600' : 'text-emerald-400'
+                          }`}>
+                            {pct}%
+                          </span>
+                        </div>
+
+                        <div className={`w-full h-1 rounded-full overflow-hidden ${isLight ? 'bg-black/10' : 'bg-white/10'}`}>
+                          <div 
+                            className="h-full bg-emerald-500 rounded-full transition-all duration-300" 
+                            style={{ width: `${pct}%` }} 
+                          />
+                        </div>
+                      </div>
                     </div>
+
+                    <ChevronRight className="w-4 h-4 text-[#8E8E93] flex-shrink-0 ml-2" />
                   </div>
-
-                  <div className="min-w-0 flex-1">
-                    <h5 className={`font-bold text-xs truncate leading-snug mb-1 ${
-                      isLight ? 'text-[#1C1C1E]' : 'text-white'
-                    }`}>
-                      {lastWatchedLesson.title}
-                    </h5>
-
-                    <div className={`w-full h-1 rounded-full overflow-hidden ${isLight ? 'bg-black/10' : 'bg-white/10'}`}>
-                      <div 
-                        className="h-full bg-emerald-500 rounded-full transition-all duration-300" 
-                        style={{ width: `${lastWatchedPct}%` }} 
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <ChevronRight className="w-4 h-4 text-[#8E8E93] flex-shrink-0 ml-2" />
+                ))}
               </div>
             </div>
           )}
