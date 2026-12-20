@@ -88,6 +88,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   const [isFriendsOpen, setIsFriendsOpen] = useState(false);
   const [previewProfileColor, setPreviewProfileColor] = useState(null);
   const [focusStats, setFocusStats] = useState({ rank: null, weekly_minutes: 0 });
+  const [focusStatsLoading, setFocusStatsLoading] = useState(true);
 
   useEffect(() => {
     if (!isEditProfileOpen) {
@@ -180,11 +181,16 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       }
     }).catch(() => {});
 
-    pomodoroApi.getStats().then(res => {
-      if (mounted && res?.ok && res.stats) {
-        setFocusStats(res.stats);
-      }
-    }).catch(() => {});
+    pomodoroApi.getStats()
+      .then(res => {
+        if (mounted && res?.ok && res.stats) {
+          setFocusStats(res.stats);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setFocusStatsLoading(false);
+      });
 
     return () => { mounted = false; };
   }, []);
@@ -372,9 +378,18 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                 : 'bg-[#2C2C2E] border-white/5 hover:border-white/10 active:scale-95'
             }`}
           >
-            <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/90'}`}>
-              {focusStats.rank ? focusStats.rank : '—'}
-            </span>
+            {focusStatsLoading ? (
+              <span
+                aria-hidden="true"
+                className={`inline-block w-8 h-5 mb-1.5 rounded-full animate-pulse ${
+                  isLight ? 'bg-slate-300/80' : 'bg-white/15'
+                }`}
+              />
+            ) : (
+              <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/90'}`}>
+                {focusStats.rank ? focusStats.rank : '—'}
+              </span>
+            )}
             <span className={`text-xs font-bold transition-colors ${
               isRankGrayed
                 ? 'text-[#8E8E93]'
