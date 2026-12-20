@@ -1057,7 +1057,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             pull={false}
             onClick={() => setCurrentQIndex(prev => Math.max(0, prev - 1))}
             disabled={currentQIndex === 0}
-            className={`flex-1 !h-auto border disabled:opacity-40 !py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform ${
+            className={`flex-1 !h-auto border disabled:opacity-40 !py-3.5 rounded-full font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform ${
               isLight ? 'bg-white border-black/[0.08] text-[#1C1C1E] shadow-sm' : 'bg-[#1C1C1E] border-white/5 text-white'
             }`}
           >
@@ -1074,7 +1074,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 handleFinishExam();
               }
             }}
-            className="flex-1 !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white !py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform"
+            className="flex-1 !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white !py-3.5 rounded-full font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform"
           >
             {currentQIndex === activeQuestions.length - 1 ? (
               <>
@@ -1240,7 +1240,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               material="tinted"
               pull={false}
               onClick={() => handleStartExam(selectedTest)}
-              className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold !py-3.5 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold !py-3.5 !px-3 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <RotateCcw className="!w-4 !h-4" />
               <span>{lang === 'ru' ? 'Пройти заново' : 'Qayta topshirish'}</span>
@@ -1254,7 +1254,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               setExamFinished(false);
               setCurrentView('test_list');
             }}
-            className={`w-full max-w-xl mx-auto !h-auto border font-bold !py-3 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`w-full max-w-xl mx-auto !h-auto border font-bold !py-3 !px-3 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               isLight
                 ? 'bg-white hover:bg-gray-100 border-black/10 text-[#1C1C1E]'
                 : 'bg-[#2C2C2E] border-white/10 hover:bg-[#3A3A3C] text-white/90'

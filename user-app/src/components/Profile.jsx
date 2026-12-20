@@ -6,6 +6,7 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
+import AppGlassButton from './AppGlassButton';
 import {
   PROFILE_BG_COLORS,
   getSavedProfileColor,
@@ -105,16 +106,18 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
           : 'rounded-[28px] p-6 w-full max-w-sm shadow-2xl'
       }`}
     >
-      <button
+      <AppGlassButton
+        material="clear"
+        pull={false}
         type="button"
         onClick={onClose}
         aria-label={lang === 'ru' ? 'Закрыть' : 'Yopish'}
-        className={`absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+        className={`!absolute top-4 right-4 !w-8 !h-8 !p-0 rounded-full flex items-center justify-center transition-colors ${
           isLight ? 'bg-black/5 hover:bg-black/10 text-gray-600' : 'bg-white/5 hover:bg-white/10 text-white/70'
         }`}
       >
-        <X className="w-5 h-5" />
-      </button>
+        <X className="!w-5 !h-5" />
+      </AppGlassButton>
 
       <h2 className={`text-xl font-bold mb-6 text-center ${isLight ? 'text-[#1C1C1E]' : 'text-white'}`}>
         {lang === 'ru' ? 'Редактировать профиль' : 'Profilni tahrirlash'}
@@ -201,24 +204,28 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
       </div>
 
       <div className="flex gap-2.5 mt-7">
-        <button 
+        <AppGlassButton
+          material="tinted"
+          pull={false}
           type="button"
           onClick={onClose}
-          className={`flex-1 py-3.5 rounded-2xl font-bold text-sm transition-colors ${
-            isLight ? 'bg-[#F2F2F7] hover:bg-gray-200 text-[#1C1C1E]' : 'bg-[#2C2C2E] text-white'
+          className={`flex-1 !h-auto !py-3.5 rounded-full font-bold text-sm border transition-colors ${
+            isLight ? 'bg-white hover:bg-gray-50 border-black/5 text-[#1C1C1E]' : 'bg-[#2C2C2E] border-white/5 text-white'
           }`}
         >
           {lang === 'ru' ? 'Отмена' : 'Bekor qilish'}
-        </button>
-        <button 
+        </AppGlassButton>
+        <AppGlassButton
+          material="tinted"
+          pull={false}
           type="button"
           onClick={handleSave}
           disabled={loading || !fullName.trim()}
-          className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-500/20"
+          className="flex-1 !h-auto bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white !py-3.5 rounded-full font-bold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-blue-500/20"
         >
           {saved ? (
             <>
-              <Check className="w-4 h-4 text-emerald-300" />
+              <Check className="!w-4 !h-4 text-emerald-300" />
               <span>{lang === 'ru' ? 'Сохранено' : 'Saqlandi'}</span>
             </>
           ) : loading ? (
@@ -226,7 +233,7 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
           ) : (
             (lang === 'ru' ? 'Сохранить' : 'Saqlash')
           )}
-        </button>
+        </AppGlassButton>
       </div>
     </motion.div>
   );

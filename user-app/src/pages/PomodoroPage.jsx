@@ -85,65 +85,6 @@ function AnimatedTimerDigits({ formatted, className }) {
           </span>
         );
       })}
-      {/* In-app confirmation modal fallback (when Telegram native popup isn't available, e.g. browser / webview) */}
-      <AnimatePresence>
-        {showStopConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowStopConfirm(false)}
-            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 8 }}
-              transition={{ duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-[320px] rounded-[28px] p-5 border shadow-2xl text-center ${
-                isLight
-                  ? 'bg-white/95 border-black/10 text-slate-900'
-                  : 'bg-[#1C1C1E]/95 border-white/10 text-white'
-              }`}
-            >
-              <h3 className="font-extrabold text-base mb-1.5">
-                {isRu ? 'Остановить фокус?' : "Fokusni to'xtatish?"}
-              </h3>
-              <p className={`text-xs leading-relaxed mb-5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                {isRu
-                  ? 'Вы уверены, что хотите выйти? Прогресс текущей сессии не сохранится.'
-                  : "Haqiqatan ham to'xtatmoqchimisiz? Joriy sessiya natijasi saqlanmaydi."}
-              </p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <AppGlassButton
-                  material="tinted"
-                  pull={false}
-                  onClick={() => setShowStopConfirm(false)}
-                  className={`!h-11 w-full rounded-2xl border font-bold text-xs ${
-                    isLight
-                      ? 'bg-[#F2F2F7] border-black/5 text-slate-700'
-                      : 'bg-white/10 border-white/10 text-slate-200'
-                  }`}
-                >
-                  {isRu ? 'Отмена' : 'Bekor qilish'}
-                </AppGlassButton>
-                <AppGlassButton
-                  material="tinted"
-                  pull={false}
-                  onClick={() => {
-                    setShowStopConfirm(false);
-                    handleStopAndReset();
-                  }}
-                  className="!h-11 w-full rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
-                >
-                  {isRu ? 'Остановить' : "To'xtatish"}
-                </AppGlassButton>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -676,7 +617,9 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
         >
           {/* Fullscreen Toggle Button (visible when timer is active) */}
           {isRunning && (
-            <button
+            <AppGlassButton
+              material="clear"
+              pull={false}
               onClick={toggleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
               style={
@@ -684,14 +627,14 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   ? { top: 'max(calc(var(--safe-area-top, 0px) + 52px), 60px)' }
                   : undefined
               }
-              className={`absolute top-4 right-4 w-9 h-9 rounded-xl flex items-center justify-center border transition active:scale-95 ${
+              className={`!absolute top-4 right-4 !w-9 !h-9 !p-0 rounded-full flex items-center justify-center border transition ${
                 isLight
                   ? 'bg-black/[0.04] border-black/[0.06] text-slate-600 hover:bg-black/[0.08]'
                   : 'bg-white/[0.08] border-white/10 text-slate-300 hover:bg-white/[0.14]'
               }`}
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
+              {isFullscreen ? <Minimize2 className="!w-4 !h-4" /> : <Maximize2 className="!w-4 !h-4" />}
+            </AppGlassButton>
           )}
 
           {/* Circular Dual-Arc Progress Timer */}
@@ -1060,7 +1003,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   material="tinted"
                   pull={false}
                   onClick={() => setShowStopConfirm(false)}
-                  className={`!h-11 w-full rounded-2xl border font-bold text-xs ${
+                  className={`!h-11 w-full rounded-full border font-bold text-xs ${
                     isLight
                       ? 'bg-[#F2F2F7] border-black/5 text-slate-700'
                       : 'bg-white/10 border-white/10 text-slate-200'
@@ -1075,7 +1018,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                     setShowStopConfirm(false);
                     handleStopAndReset();
                   }}
-                  className="!h-11 w-full rounded-2xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
+                  className="!h-11 w-full rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
                 >
                   {isRu ? 'Остановить' : "To'xtatish"}
                 </AppGlassButton>

@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { friendsApi } from '../api/supabase';
+import AppGlassButton from './AppGlassButton';
 
 function formatLastFocus(isoStr, isRu) {
   if (!isoStr) return null;
@@ -225,15 +226,17 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
         </div>
 
         {(inlineDesktop || !isTelegramWebApp) && (
-          <button
+          <AppGlassButton
+            material="clear"
+            pull={false}
             onClick={onClose}
             aria-label="Close"
-            className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center ${
+            className={`!absolute right-4 top-1/2 -translate-y-1/2 !w-8 !h-8 !p-0 rounded-full flex items-center justify-center ${
               isLight ? 'bg-slate-100 text-slate-600' : 'bg-white/10 text-slate-300'
             }`}
           >
-            <X className="w-4 h-4" />
-          </button>
+            <X className="!w-4 !h-4" />
+          </AppGlassButton>
         )}
       </div>
 

@@ -18,6 +18,7 @@ import {
 import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
+import AppGlassButton from '../components/AppGlassButton';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { getSupportContacts, pomodoroApi } from '../api/supabase';
 
@@ -294,9 +295,11 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
         </div>
 
         {/* Edit Button Top-Right */}
-        <button
+        <AppGlassButton
+          material="clear"
+          pull={false}
           onClick={() => toggleModal('profile')}
-          className={`absolute top-4 right-4 z-20 w-9 h-9 rounded-full backdrop-blur-md border flex items-center justify-center active:scale-95 transition-all ${
+          className={`!absolute top-4 right-4 z-20 !w-9 !h-9 !p-0 rounded-full backdrop-blur-md border flex items-center justify-center transition-all ${
             isDesktop && isEditProfileOpen
               ? 'border-[#007AFF] ring-2 ring-blue-500/30 bg-blue-500/15 text-[#007AFF]'
               : isLight
@@ -305,8 +308,8 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
           }`}
           title={lang === 'ru' ? 'Редактировать' : 'Tahrirlash'}
         >
-          <Edit3 className="w-4 h-4" />
-        </button>
+          <Edit3 className="!w-4 !h-4" />
+        </AppGlassButton>
 
         {/* Avatar (Clean Telegram Photo or First Letter + Random Background, No Rainbow Ring) */}
         <div className="relative z-10 mb-3 mt-1">

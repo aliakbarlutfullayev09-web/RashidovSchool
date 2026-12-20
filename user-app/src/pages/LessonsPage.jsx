@@ -607,7 +607,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                       isGrading: false,
                     })
                   }
-                  className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-white font-bold !py-3.5 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-white font-bold !py-3.5 !px-3 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   <RotateCcw className="!w-4 !h-4" />
                   <span>{lang === 'ru' ? 'Пройти заново' : 'Qayta topshirish'}</span>
@@ -621,7 +621,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                     setLessonQuiz(null);
                     setPlayingLesson(null);
                   }}
-                  className={`w-full !h-auto border font-bold !py-3 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`w-full !h-auto border font-bold !py-3 !px-3 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     isLight
                       ? 'bg-white hover:bg-gray-100 border-black/10 text-[#1C1C1E]'
                       : 'bg-[#2C2C2E] border-white/10 hover:bg-[#3A3A3C] text-white/90'

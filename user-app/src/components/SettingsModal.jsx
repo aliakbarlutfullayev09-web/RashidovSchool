@@ -256,18 +256,20 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
 
             {/* Close Button (Desktop and Mobile Web browsers) */}
             {(isDesktop || (typeof window !== 'undefined' && !window.Telegram?.WebApp?.initData)) && (
-              <button
+              <AppGlassButton
+                material="clear"
+                pull={false}
                 type="button"
                 onClick={onClose}
                 aria-label={t('yopish')}
-                className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                className={`!absolute right-4 top-1/2 -translate-y-1/2 !w-8 !h-8 !p-0 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                   isLight
                     ? 'bg-black/5 hover:bg-black/10 text-gray-700'
                     : 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white'
                 }`}
               >
-                <X className="w-4 h-4" />
-              </button>
+                <X className="!w-4 !h-4" />
+              </AppGlassButton>
             )}
           </div>
 
@@ -293,7 +295,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 material="tinted"
                 pull={false}
                 onClick={() => handleThemeChange('dark')}
-                className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
+                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
                   theme === 'dark'
                     ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
                     : isLight
@@ -305,7 +307,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <Moon className="w-5 h-5" />
                   <span className="text-xs font-bold leading-tight">{t('mavzu_qorongu')}</span>
                   {theme === 'dark' && (
-                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
+                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
               </AppGlassButton>
@@ -315,7 +317,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 material="tinted"
                 pull={false}
                 onClick={() => handleThemeChange('light')}
-                className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
+                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
                   theme === 'light'
                     ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
                     : isLight
@@ -327,7 +329,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <Sun className="w-5 h-5" />
                   <span className="text-xs font-bold leading-tight">{t('mavzu_yorug')}</span>
                   {theme === 'light' && (
-                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
+                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
               </AppGlassButton>
@@ -337,7 +339,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 material="tinted"
                 pull={false}
                 onClick={() => handleThemeChange('system')}
-                className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
+                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
                   theme === 'system'
                     ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
                     : isLight
@@ -349,7 +351,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <Monitor className="w-5 h-5" />
                   <span className="text-xs font-bold leading-tight">{t('mavzu_tizim')}</span>
                   {theme === 'system' && (
-                    <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
+                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
               </AppGlassButton>
@@ -370,7 +372,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 material="tinted"
                 pull={false}
                 onClick={() => handleLangChange('uz')}
-                className={`!h-auto w-full !p-3 rounded-2xl border flex items-center !justify-between transition-all ${
+                className={`!h-auto w-full !p-3 rounded-full border flex items-center !justify-between transition-all ${
                   lang === 'uz'
                     ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/20'
                     : isLight
@@ -390,7 +392,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                 material="tinted"
                 pull={false}
                 onClick={() => handleLangChange('ru')}
-                className={`!h-auto w-full !p-3 rounded-2xl border flex items-center !justify-between transition-all ${
+                className={`!h-auto w-full !p-3 rounded-full border flex items-center !justify-between transition-all ${
                   lang === 'ru'
                     ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/20'
                     : isLight

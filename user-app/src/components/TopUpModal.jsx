@@ -270,18 +270,20 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
 
         {/* Close Button (Desktop and Mobile Web; Telegram native BackButton handles inside Mini App) */}
         {(isDesktop || (typeof window !== 'undefined' && !window.Telegram?.WebApp?.initData)) && (
-          <button
+          <AppGlassButton
+            material="clear"
+            pull={false}
             type="button"
             onClick={onClose}
             aria-label={lang === 'ru' ? 'Закрыть' : 'Yopish'}
-            className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+            className={`!absolute right-4 top-1/2 -translate-y-1/2 !w-8 !h-8 !p-0 rounded-full flex items-center justify-center transition-all cursor-pointer ${
               isLight
                 ? 'bg-black/5 hover:bg-black/10 text-gray-700'
                 : 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white'
             }`}
           >
-            <X className="w-4 h-4" />
-          </button>
+            <X className="!w-4 !h-4" />
+          </AppGlassButton>
         )}
       </div>
 
@@ -442,7 +444,7 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
                 value={promoInput}
                 onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                 placeholder={lang === 'ru' ? 'ПРОМО КОД' : 'PROMO KOD'}
-                className={`w-full border rounded-xl p-3.5 font-bold tracking-wider text-center text-lg outline-none focus:border-[#007AFF] ${
+                className={`w-full border rounded-full p-3.5 font-bold tracking-wider text-center text-lg outline-none focus:border-[#007AFF] ${
                   isLight
                     ? 'bg-gray-100 border-black/10 text-gray-900 placeholder-gray-400'
                     : 'bg-[#2C2C2E] border-white/10 text-white placeholder-[#636366]'
@@ -465,7 +467,7 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
                 type="button"
                 onClick={handleApplyPromo}
                 disabled={promoLoading || !promoInput.trim()}
-                className="w-full !h-auto bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold !py-3.5 rounded-xl transition-all"
+                className="w-full !h-auto bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold !py-3.5 rounded-full transition-all"
               >
                 {promoLoading
                   ? (lang === 'ru' ? 'Проверка...' : 'Tekshirilmoqda...')

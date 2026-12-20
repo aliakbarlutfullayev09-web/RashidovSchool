@@ -199,18 +199,20 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
 
             {/* Close Button (Desktop and Mobile Web browsers) */}
             {(isDesktop || (typeof window !== 'undefined' && !window.Telegram?.WebApp?.initData)) && (
-              <button
+              <AppGlassButton
+                material="clear"
+                pull={false}
                 type="button"
                 onClick={onClose}
                 aria-label={lang === 'ru' ? 'Закрыть' : 'Yopish'}
-                className={`absolute right-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                className={`!absolute right-4 top-1/2 -translate-y-1/2 !w-8 !h-8 !p-0 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                   isLight
                     ? 'bg-black/5 hover:bg-black/10 text-gray-700'
                     : 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white'
                 }`}
               >
-                <X className="w-4 h-4" />
-              </button>
+                <X className="!w-4 !h-4" />
+              </AppGlassButton>
             )}
           </div>
 
@@ -271,7 +273,7 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
                     material="tinted"
                     pull={false}
                     onClick={() => handleCallPhone(phoneNum)}
-                    className={`flex-1 !h-auto !py-2.5 !px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 flex items-center justify-center gap-2 font-bold text-xs transition-all min-w-0 ${
+                    className={`flex-1 !h-auto !py-2.5 !px-3 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 flex items-center justify-center gap-2 font-bold text-xs transition-all min-w-0 ${
                       isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                     title={phoneNum}
@@ -285,7 +287,7 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
                     material="tinted"
                     pull={false}
                     onClick={() => handleOpenTelegram(tgHandle)}
-                    className="!h-auto !py-2.5 !px-4 rounded-xl bg-[#229ED9]/15 hover:bg-[#229ED9]/25 border border-[#229ED9]/30 flex items-center justify-center gap-2 text-[#229ED9] transition-all group shrink-0"
+                    className="!h-auto !py-2.5 !px-4 rounded-full bg-[#229ED9]/15 hover:bg-[#229ED9]/25 border border-[#229ED9]/30 flex items-center justify-center gap-2 text-[#229ED9] transition-all group shrink-0"
                   >
                     <TelegramIcon className="!w-4 !h-4 shrink-0 text-[#229ED9]" />
                     <span className="font-bold text-xs shrink-0">Telegram</span>
