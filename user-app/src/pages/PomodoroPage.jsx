@@ -441,23 +441,10 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
 
   return (
     <div
-      className={`min-h-full pb-28 pt-3 px-4 ${
-        isDesktop ? 'max-w-4xl mx-auto pt-6 pb-10' : 'max-w-md mx-auto'
+      className={`min-h-full pb-28 pt-4 px-4 ${
+        isDesktop ? 'max-w-4xl mx-auto pt-8 pb-10' : 'max-w-md mx-auto'
       }`}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            {isRu ? 'Помодоро' : 'Pomodoro'}
-          </h1>
-          <p className={`text-xs mt-0.5 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-            {isRunning
-              ? (isRu ? 'Цикл активен — пауза отключена' : "Tsikl faol — pauza o'chirilgan")
-              : (isRu ? `Цикл: ${activeFocusMin} мин учёбы + ${activeBreakMin} мин отдыха` : `Tsikl: ${activeFocusMin} daq o'qish + ${activeBreakMin} daq dam`)}
-          </p>
-        </div>
-      </div>
 
       {/* Grace Period / Expired / Completed Banners */}
       <AnimatePresence>
@@ -692,10 +679,10 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           {!isCycleActive && (
             <motion.div
               key="pomodoro-side-panel"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              initial={isDesktop ? { opacity: 0, y: 60 } : { opacity: 0, x: -120 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              exit={isDesktop ? { opacity: 0, y: 60 } : { opacity: 0, x: -120 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className={`${isDesktop ? 'col-span-5' : ''} space-y-4`}
             >
               {/* Presets & Subject Card */}
