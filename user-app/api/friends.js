@@ -224,7 +224,7 @@ export default async function handler(req, res) {
       const callerName = callerRow?.full_name || 'Student';
       const friendLang = friendRow?.language === 'ru' ? 'ru' : 'uz';
       const subject = body.subject ? String(body.subject).slice(0, 60) : '';
-      const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-biologiya.vercel.app';
+      const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app';
 
       const msg = friendLang === 'ru'
         ? `🍅 <b>${callerName} зовёт тебя учиться вместе!</b>\n${subject ? `📚 Предмет: <b>${subject}</b>\n` : ''}Запускай Помодоро таймер и держите фокус вместе 🔥`
