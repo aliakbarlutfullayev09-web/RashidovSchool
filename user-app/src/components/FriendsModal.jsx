@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Users, UserPlus, Search, Check, UserCheck,
-  Flame, Clock, Share2, Send, Loader2, Sparkles, UserMinus
+  Flame, Clock, Share2, Loader2, UserMinus
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -462,21 +462,15 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                       <Clock className="w-3.5 h-3.5" />
                       {friend.today_minutes || 0} {isRu ? 'м сег.' : 'd bugun'}
                     </span>
-                    <span className="flex items-center gap-1 text-blue-500">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      {friend.weekly_minutes || 0} {isRu ? 'м нед.' : 'd hafta'}
-                    </span>
                   </div>
 
                   <button
                     disabled={invitingId === friend.telegram_id}
                     onClick={() => handleInviteToStudy(friend)}
-                    className="px-2.5 py-1.5 rounded-xl bg-orange-500/15 text-orange-500 hover:bg-orange-500 hover:text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95"
+                    className="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-500 hover:bg-orange-500 hover:text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95"
                   >
-                    {invitingId === friend.telegram_id ? (
+                    {invitingId === friend.telegram_id && (
                       <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Send className="w-3 h-3" />
                     )}
                     <span>{isRu ? 'Позвать' : 'Chaqirish'}</span>
                   </button>
