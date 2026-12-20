@@ -303,7 +303,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
 
       {/* Sub-tabs */}
       <div className="px-4 pt-3">
-        <div className={`grid grid-cols-3 p-1 rounded-2xl ${isLight ? 'bg-slate-100' : 'bg-white/5'}`}>
+        <div className={`relative grid grid-cols-3 p-1 rounded-2xl ${isLight ? 'bg-slate-100' : 'bg-white/5'}`}>
           {[
             { id: 'friends', label: isRu ? 'Друзья' : "Do'stlar" },
             { id: 'leaderboard', label: isRu ? 'Топ недели' : 'Hafta topi' },
@@ -314,15 +314,24 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
               <button
                 key={tab.id}
                 onClick={() => { impactLight(); setActiveSubTab(tab.id); }}
-                className={`py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                className={`relative py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                   active
-                    ? isLight ? 'bg-white text-slate-900 shadow-sm' : 'bg-white/15 text-white'
+                    ? isLight ? 'text-slate-900' : 'text-white'
                     : 'text-slate-400'
                 }`}
               >
-                <span>{tab.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="friendsSubTabPill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                    className={`absolute inset-0 rounded-xl ${
+                      isLight ? 'bg-white shadow-sm' : 'bg-white/15'
+                    }`}
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
                 {tab.badge > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">
+                  <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">
                     {tab.badge}
                   </span>
                 )}
