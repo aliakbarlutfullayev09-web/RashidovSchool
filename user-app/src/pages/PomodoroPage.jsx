@@ -462,17 +462,18 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
 
   const { focus: activeFocusMin, breakMin: activeBreakMin } = getCurrentPresetDurations();
   const progress = totalSeconds > 0 ? Math.min(1, Math.max(0, (totalSeconds - remainingSeconds) / totalSeconds)) : 0;
-  const radius = isFullscreen ? (isDesktop ? 140 : 124) : (isDesktop ? 116 : 98);
-  const viewBoxSize = isFullscreen ? (isDesktop ? 320 : 284) : (isDesktop ? 270 : 230);
-  const center = viewBoxSize / 2;
+
+  // Fixed SVG coordinate system so fullscreen toggling never warps or animates radius/circumference
+  const viewBoxSize = 280;
+  const center = 140;
+  const radius = 116;
   const circumference = 2 * Math.PI * radius;
 
   // Static Dual-arc 5:1 geometry (Focus = right 300deg, Break = left 60deg ending at 12 o'clock)
-  // Square ends ("butt") when idle, rounded ends ("round") only when running!
+  // Square ends ("butt") when idle, rounded ends ("round") only when running; constant arc lengths prevent jump on start
   const arcLinecap = isRunning ? 'round' : 'butt';
-  const capGap = isRunning ? 6 : 0;
-  const focusArcMax = Math.max(0, circumference * (5 / 6) - capGap);
-  const breakArcMax = Math.max(0, circumference * (1 / 6) - capGap);
+  const focusArcMax = circumference * (5 / 6);
+  const breakArcMax = circumference * (1 / 6);
 
   const focusRemainingLen = phase === 'focus' ? focusArcMax * (1 - progress) : 0;
   const breakRemainingLen = phase === 'break' ? breakArcMax * (1 - progress) : breakArcMax;
@@ -566,8 +567,8 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
       <div className={isDesktop && !isCycleActive ? 'grid grid-cols-12 gap-5 items-start' : 'space-y-4'}>
         {/* Left Column: Timer Card (or Fullscreen Overlay when active & fullscreen) */}
         <motion.div
-          layout
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          layout={!isFullscreen}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           className={
             isFullscreen && isRunning
               ? `fixed inset-0 z-50 flex flex-col items-center justify-center p-6 ${
@@ -630,9 +631,9 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   style={{
                     transformOrigin: `${center}px ${center}px`,
                     transform: `rotate(${focusStartDeg}deg)`,
-                    transition: isRunning
-                      ? 'transform 1s linear, stroke-dasharray 1s linear'
-                      : 'transform 0.3s ease, stroke-dasharray 0.3s ease',
+                    transition: isRunning && progress > 0
+                      ? 'transform 0.98s linear, stroke-dasharray 0.98s linear'
+                      : 'none',
                   }}
                 />
               )}
@@ -651,9 +652,9 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
                   style={{
                     transformOrigin: `${center}px ${center}px`,
                     transform: `rotate(${breakStartDeg}deg)`,
-                    transition: isRunning
-                      ? 'transform 1s linear, stroke-dasharray 1s linear'
-                      : 'transform 0.3s ease, stroke-dasharray 0.3s ease',
+                    transition: isRunning && progress > 0
+                      ? 'transform 0.98s linear, stroke-dasharray 0.98s linear'
+                      : 'none',
                   }}
                 />
               )}
