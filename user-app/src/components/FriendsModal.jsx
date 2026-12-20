@@ -136,7 +136,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
 
   const handleShareInviteLink = () => {
     impactLight();
-    const botUsername = import.meta.env.VITE_BOT_USERNAME || 'rashidov_biologiya_bot';
+    const botUsername = import.meta.env.VITE_BOT_USERNAME || 'Rashidovschool_bot';
     const uid = user?.telegram_id;
     const link = `https://t.me/${botUsername}?startapp=friend_${uid}`;
     const text = isRu
