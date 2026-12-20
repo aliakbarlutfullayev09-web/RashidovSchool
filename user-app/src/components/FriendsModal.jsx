@@ -527,8 +527,9 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                   <p className="text-xs font-bold truncate">
                     {entry.full_name} {entry.isMe ? (isRu ? '(Вы)' : '(Siz)') : ''}
                   </p>
-                  <p className="text-[11px] text-slate-400">
-                    🔥 {entry.streak_days || 0} {isRu ? 'дн.' : 'kun'}
+                  <p className="text-[11px] text-amber-500 font-semibold flex items-center gap-1">
+                    <Flame className="w-3 h-3" />
+                    <span>{entry.streak_days || 0} {isRu ? 'дн.' : 'kun'}</span>
                   </p>
                 </div>
               </div>
