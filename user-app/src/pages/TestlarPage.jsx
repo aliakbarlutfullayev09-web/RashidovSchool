@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import SubjectBannerEffects from '../components/SubjectBannerEffects';
 import ConfettiBurst from '../components/ConfettiBurst';
+import AppGlassButton from '../components/AppGlassButton';
 import ExamMistakeReview, {
   buildExamResultKey,
   calculateExamMetrics,
@@ -1051,17 +1052,21 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
         {/* Navigation Arrows */}
         <div className="flex items-center justify-between gap-3">
-          <button
+          <AppGlassButton
+            material="tinted"
+            pull={false}
             onClick={() => setCurrentQIndex(prev => Math.max(0, prev - 1))}
             disabled={currentQIndex === 0}
-            className={`flex-1 border disabled:opacity-40 py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform ${
+            className={`flex-1 !h-auto border disabled:opacity-40 !py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform ${
               isLight ? 'bg-white border-black/[0.08] text-[#1C1C1E] shadow-sm' : 'bg-[#1C1C1E] border-white/5 text-white'
             }`}
           >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <ArrowLeft className="!w-4 !h-4 shrink-0" />
             <span>{lang === 'ru' ? 'Предыдущий' : 'Oldingi'}</span>
-          </button>
-          <button
+          </AppGlassButton>
+          <AppGlassButton
+            material="tinted"
+            pull={false}
             onClick={() => {
               if (currentQIndex < activeQuestions.length - 1) {
                 setCurrentQIndex(prev => prev + 1);
@@ -1069,20 +1074,20 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 handleFinishExam();
               }
             }}
-            className="flex-1 bg-[#007AFF] hover:bg-[#0066D6] text-white py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+            className="flex-1 !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white !py-3.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-transform"
           >
             {currentQIndex === activeQuestions.length - 1 ? (
               <>
                 <span>{lang === 'ru' ? 'Завершить' : 'Yakunlash'}</span>
-                <Check className="w-4 h-4 shrink-0" />
+                <Check className="!w-4 !h-4 shrink-0" />
               </>
             ) : (
               <>
                 <span>{lang === 'ru' ? 'Следующий' : 'Keyingi'}</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="!w-4 !h-4 shrink-0" />
               </>
             )}
-          </button>
+          </AppGlassButton>
         </div>
 
         {/* Anti-cheat Warning Modal */}
@@ -1231,28 +1236,32 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
           )}
 
           <div className="pt-2 max-w-xl mx-auto">
-            <button
+            <AppGlassButton
+              material="tinted"
+              pull={false}
               onClick={() => handleStartExam(selectedTest)}
-              className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold !py-3.5 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="!w-4 !h-4" />
               <span>{lang === 'ru' ? 'Пройти заново' : 'Qayta topshirish'}</span>
-            </button>
+            </AppGlassButton>
           </div>
 
-          <button
+          <AppGlassButton
+            material="tinted"
+            pull={false}
             onClick={() => {
               setExamFinished(false);
               setCurrentView('test_list');
             }}
-            className={`w-full max-w-xl mx-auto border font-bold py-3 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`w-full max-w-xl mx-auto !h-auto border font-bold !py-3 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               isLight
-                ? 'bg-[#F2F2F7] hover:bg-gray-200 border-black/10 text-[#1C1C1E]'
+                ? 'bg-white hover:bg-gray-100 border-black/10 text-[#1C1C1E]'
                 : 'bg-[#2C2C2E] border-white/10 hover:bg-[#3A3A3C] text-white/90'
             }`}
           >
             <span>{lang === 'ru' ? 'Смотреть другие варианты' : "Boshqa variantlarni ko'rish"}</span>
-          </button>
+          </AppGlassButton>
         </div>
 
         {/* Mistake Review / Xatolar tahlili */}

@@ -10,6 +10,7 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { pomodoroApi } from '../api/supabase';
 import { GlassReelPicker } from '../components/liquid-glass/glass-reel-picker';
+import AppGlassButton from '../components/AppGlassButton';
 
 const STORAGE_KEY = 'rb_pomodoro_active_v1';
 const GRACE_PERIOD_MS = 30000;
@@ -723,59 +724,69 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
           {isDesktop && (
             <div className="flex items-center justify-center gap-3 mt-4">
               {phasePrompt === 'start_break' ? (
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   onClick={handleStartBreak}
-                  className="h-12 px-9 rounded-full font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  className="!h-12 !px-9 rounded-full font-bold text-white flex items-center gap-2.5 transition"
                   style={{ backgroundColor: '#10B981' }}
                 >
-                  <Play className="w-5 h-5 fill-current" />
+                  <Play className="!w-5 !h-5 fill-current" />
                   <span>{isRu ? 'Начать отдых' : 'Dam olishni boshlash'}</span>
-                </button>
+                </AppGlassButton>
               ) : phasePrompt === 'cycle_done' ? (
                 <>
-                  <button
+                  <AppGlassButton
+                    material="tinted"
+                    pull={false}
                     onClick={handleStopAndReset}
-                    className={`h-12 px-7 rounded-full font-bold border transition active:scale-95 ${
+                    className={`!h-12 !px-7 rounded-full font-bold border transition ${
                       isLight
-                        ? 'bg-slate-100 border-slate-200 text-slate-700'
+                        ? 'bg-white border-slate-200 text-slate-700'
                         : 'bg-white/10 border-white/15 text-slate-200'
                     }`}
                   >
                     {isRu ? 'Выйти' : 'Chiqish'}
-                  </button>
-                  <button
+                  </AppGlassButton>
+                  <AppGlassButton
+                    material="tinted"
+                    pull={false}
                     onClick={handleRestartCycle}
-                    className="h-12 px-8 rounded-full font-bold text-white active:scale-95 transition"
+                    className="!h-12 !px-8 rounded-full font-bold text-white transition"
                     style={{ backgroundColor: '#FF5722' }}
                   >
                     {isRu ? 'Заново' : 'Qaytadan'}
-                  </button>
+                  </AppGlassButton>
                 </>
               ) : isRunning ? (
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   onClick={() => { impactLight(); requestExitConfirm(); }}
-                  className={`h-12 px-7 rounded-full font-bold flex items-center gap-2 border transition active:scale-95 ${
+                  className={`!h-12 !px-7 rounded-full font-bold flex items-center gap-2 border transition ${
                     isLight
                       ? 'bg-red-500/10 border-red-500/30 text-red-600 hover:bg-red-500/15'
                       : 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/20'
                   }`}
                 >
-                  <Square className="w-4 h-4 fill-current" />
+                  <Square className="!w-4 !h-4 fill-current" />
                   <span>{isRu ? 'Сбросить' : "To'xtatish"}</span>
-                </button>
+                </AppGlassButton>
               ) : (
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   onClick={handleStart}
-                  className="h-12 px-9 rounded-full font-bold text-white flex items-center gap-2.5 active:scale-95 transition"
+                  className="!h-12 !px-9 rounded-full font-bold text-white flex items-center gap-2.5 transition"
                   style={{ backgroundColor: accentColor }}
                 >
-                  <Play className="w-5 h-5 fill-current" />
+                  <Play className="!w-5 !h-5 fill-current" />
                   <span>
                     {graceState
                       ? (isRu ? 'Продолжить' : 'Davom etish')
                       : (isRu ? 'Начать фокус' : 'Fokusni boshlash')}
                   </span>
-                </button>
+                </AppGlassButton>
               )}
             </div>
           )}
@@ -883,59 +894,69 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
           >
             {phasePrompt === 'start_break' ? (
-              <button
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={handleStartBreak}
-                className="w-full h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition active:scale-[0.98]"
+                className="w-full !h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition"
                 style={{ backgroundColor: '#10B981' }}
               >
-                <Play className="w-5 h-5 fill-current" />
+                <Play className="!w-5 !h-5 fill-current" />
                 <span>{isRu ? 'Начать отдых' : 'Dam olishni boshlash'}</span>
-              </button>
+              </AppGlassButton>
             ) : phasePrompt === 'cycle_done' ? (
               <div className="grid grid-cols-2 gap-2.5">
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   onClick={handleStopAndReset}
-                  className={`h-[58px] rounded-full font-bold text-sm border backdrop-blur-xl transition active:scale-[0.98] ${
+                  className={`!h-[58px] w-full rounded-full font-bold text-sm border transition ${
                     isLight
-                      ? 'bg-white/90 border-black/10 text-slate-700'
+                      ? 'bg-white border-black/10 text-slate-700'
                       : 'bg-white/10 border-white/15 text-slate-200'
                   }`}
                 >
                   {isRu ? 'Выйти' : 'Chiqish'}
-                </button>
-                <button
+                </AppGlassButton>
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   onClick={handleRestartCycle}
-                  className="h-[58px] rounded-full font-bold text-sm text-white transition active:scale-[0.98]"
+                  className="!h-[58px] w-full rounded-full font-bold text-sm text-white transition"
                   style={{ backgroundColor: '#FF5722' }}
                 >
                   {isRu ? 'Заново' : 'Qaytadan'}
-                </button>
+                </AppGlassButton>
               </div>
             ) : isRunning ? (
-              <button
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => { impactLight(); requestExitConfirm(); }}
-                className={`w-full h-[58px] rounded-full font-bold text-sm flex items-center justify-center gap-2.5 border backdrop-blur-xl transition active:scale-[0.98] ${
+                className={`w-full !h-[58px] rounded-full font-bold text-sm flex items-center justify-center gap-2.5 border transition ${
                   isLight
                     ? 'bg-red-500/15 border-red-500/35 text-red-600'
                     : 'bg-red-500/20 border-red-500/35 text-red-300'
                 }`}
               >
-                <Square className="w-4 h-4 fill-current" />
+                <Square className="!w-4 !h-4 fill-current" />
                 <span>{isRu ? 'Сбросить' : "To'xtatish"}</span>
-              </button>
+              </AppGlassButton>
             ) : (
-              <button
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={handleStart}
-                className="w-full h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition active:scale-[0.98]"
+                className="w-full !h-[58px] rounded-full font-bold text-sm text-white flex items-center justify-center gap-2.5 transition"
                 style={{ backgroundColor: accentColor }}
               >
-                <Play className="w-5 h-5 fill-current" />
+                <Play className="!w-5 !h-5 fill-current" />
                 <span>
                   {graceState
                     ? (isRu ? 'Продолжить' : 'Davom etish')
                     : (isRu ? 'Начать фокус' : 'Fokusni boshlash')}
                 </span>
-              </button>
+              </AppGlassButton>
             )}
           </motion.div>
         </div>

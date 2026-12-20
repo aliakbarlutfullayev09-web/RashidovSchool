@@ -9,28 +9,8 @@ import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
-import { GlassButton } from './liquid-glass/glass-button';
+import AppGlassButton from './AppGlassButton';
 import { sweepPage, sweepFrom } from './liquid-glass/glass-sweep';
-
-const SettingsActionButton = ({ useLiquidGlass, active, onClick, className, children }) => {
-  if (useLiquidGlass) {
-    return (
-      <GlassButton
-        pull
-        material={active ? 'tinted' : 'clear'}
-        onClick={onClick}
-        className={className}
-      >
-        {children}
-      </GlassButton>
-    );
-  }
-  return (
-    <button type="button" onClick={onClick} className={className}>
-      {children}
-    </button>
-  );
-};
 
 const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass = true }) => {
   if (useLiquidGlass) {
@@ -309,9 +289,9 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
 
             <div className="grid grid-cols-3 gap-2">
               {/* Dark Theme (Default) */}
-              <SettingsActionButton
-                useLiquidGlass={liquidGlass}
-                active={theme === 'dark'}
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => handleThemeChange('dark')}
                 className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
                   theme === 'dark'
@@ -328,12 +308,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                     <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
-              </SettingsActionButton>
+              </AppGlassButton>
 
               {/* Light Theme */}
-              <SettingsActionButton
-                useLiquidGlass={liquidGlass}
-                active={theme === 'light'}
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => handleThemeChange('light')}
                 className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
                   theme === 'light'
@@ -350,12 +330,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                     <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
-              </SettingsActionButton>
+              </AppGlassButton>
 
               {/* System Theme */}
-              <SettingsActionButton
-                useLiquidGlass={liquidGlass}
-                active={theme === 'system'}
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => handleThemeChange('system')}
                 className={`!h-auto w-full !p-0 rounded-2xl border transition-all relative [&_svg]:!size-5 ${
                   theme === 'system'
@@ -372,7 +352,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                     <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-white shadow" />
                   )}
                 </div>
-              </SettingsActionButton>
+              </AppGlassButton>
             </div>
           </div>
 
@@ -386,9 +366,9 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
 
             <div className="grid grid-cols-2 gap-2">
               {/* Uzbek (Default) */}
-              <SettingsActionButton
-                useLiquidGlass={liquidGlass}
-                active={lang === 'uz'}
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => handleLangChange('uz')}
                 className={`!h-auto w-full !p-3 rounded-2xl border flex items-center !justify-between transition-all ${
                   lang === 'uz'
@@ -403,12 +383,12 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <span className="text-xs font-bold">O'zbekcha</span>
                 </div>
                 {lang === 'uz' && <Check className="!w-4 !h-4 text-white shrink-0" />}
-              </SettingsActionButton>
+              </AppGlassButton>
 
               {/* Russian */}
-              <SettingsActionButton
-                useLiquidGlass={liquidGlass}
-                active={lang === 'ru'}
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 onClick={() => handleLangChange('ru')}
                 className={`!h-auto w-full !p-3 rounded-2xl border flex items-center !justify-between transition-all ${
                   lang === 'ru'
@@ -423,7 +403,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
                   <span className="text-xs font-bold">Русский</span>
                 </div>
                 {lang === 'ru' && <Check className="!w-4 !h-4 text-white shrink-0" />}
-              </SettingsActionButton>
+              </AppGlassButton>
             </div>
           </div>
 

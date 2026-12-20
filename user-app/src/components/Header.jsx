@@ -4,6 +4,7 @@ import RashidovLogo from './RashidovLogo';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import AppGlassButton from './AppGlassButton';
 
 /**
  * Unified Glassmorphism Header with strictly horizontally centered Rashidov SCHOOL logo.
@@ -29,17 +30,19 @@ export default function Header({ onBack, showBackButton = false }) {
       <div className="relative w-full max-w-md mx-auto h-9 flex items-center justify-center px-4">
         {/* Fallback BackButton for non-Telegram browser environments */}
         {showBackButton && typeof onBack === 'function' && (
-          <button
+          <AppGlassButton
+            material="tinted"
+            pull={false}
             onClick={onBack}
-            className={`absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full border flex items-center justify-center active:scale-95 transition-all ${
+            className={`!absolute left-4 top-1/2 -translate-y-1/2 !w-8 !h-8 !p-0 rounded-full border flex items-center justify-center transition-all ${
               isLight
                 ? 'bg-white/95 hover:bg-gray-100 border-black/10 text-[#1C1C1E] shadow-sm'
                 : 'bg-[#1C1C1E]/80 border-white/10 text-white'
             }`}
             title={t('orqaga')}
           >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+            <ArrowLeft className="!w-4 !h-4" />
+          </AppGlassButton>
         )}
 
         {/* Strictly Horizontally Centered Logo across the entire window width */}

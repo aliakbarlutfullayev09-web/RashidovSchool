@@ -18,6 +18,7 @@ import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useVideoDurations } from '../hooks/useVideoDurations';
 import DesktopSubjectCarousel from '../components/DesktopSubjectCarousel';
+import AppGlassButton from '../components/AppGlassButton';
 
 const DEFAULT_COVER_IMAGE = 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80';
 
@@ -591,7 +592,9 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
               </div>
 
               <div className="pt-2 max-w-xl mx-auto space-y-2.5">
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   type="button"
                   disabled={isGrading}
                   onClick={() =>
@@ -604,26 +607,28 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                       isGrading: false,
                     })
                   }
-                  className="w-full bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-white font-bold py-3.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                  className="w-full !h-auto bg-[#007AFF] hover:bg-[#0066D6] disabled:opacity-60 text-white font-bold !py-3.5 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="!w-4 !h-4" />
                   <span>{lang === 'ru' ? 'Пройти заново' : 'Qayta topshirish'}</span>
-                </button>
+                </AppGlassButton>
 
-                <button
+                <AppGlassButton
+                  material="tinted"
+                  pull={false}
                   type="button"
                   onClick={() => {
                     setLessonQuiz(null);
                     setPlayingLesson(null);
                   }}
-                  className={`w-full border font-bold py-3 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`w-full !h-auto border font-bold !py-3 !px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     isLight
-                      ? 'bg-[#F2F2F7] hover:bg-gray-200 border-black/10 text-[#1C1C1E]'
+                      ? 'bg-white hover:bg-gray-100 border-black/10 text-[#1C1C1E]'
                       : 'bg-[#2C2C2E] border-white/10 hover:bg-[#3A3A3C] text-white/90'
                   }`}
                 >
                   <span>{lang === 'ru' ? 'Вернуться к урокам' : 'Darslarga qaytish'}</span>
-                </button>
+                </AppGlassButton>
               </div>
             </div>
 

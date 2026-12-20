@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
+import AppGlassButton from './AppGlassButton';
 import { applyPromoCode, createStarsInvoiceLink, getUserData } from '../api/supabase';
 
 const STARS_PACKAGES = [
@@ -458,16 +459,18 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
                 </div>
               )}
 
-              <button
+              <AppGlassButton
+                material="tinted"
+                pull={false}
                 type="button"
                 onClick={handleApplyPromo}
                 disabled={promoLoading || !promoInput.trim()}
-                className="w-full bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-all active:scale-95"
+                className="w-full !h-auto bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold !py-3.5 rounded-xl transition-all"
               >
                 {promoLoading
                   ? (lang === 'ru' ? 'Проверка...' : 'Tekshirilmoqda...')
                   : (lang === 'ru' ? 'Активировать' : 'Faollashtirish')}
-              </button>
+              </AppGlassButton>
             </div>
           </div>
         )}

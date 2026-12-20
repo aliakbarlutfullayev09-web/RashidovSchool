@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
+import AppGlassButton from './AppGlassButton';
 import { getSupportContacts, getCachedSupportContacts, DEFAULT_SUPPORT_CONTACTS } from '../api/supabase';
 
 // Telegram official paper plane SVG logo
@@ -266,25 +267,29 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
                 <div className="flex items-center gap-2">
                   
                   {/* Phone Call Button (Displays phone number directly) */}
-                  <button
+                  <AppGlassButton
+                    material="tinted"
+                    pull={false}
                     onClick={() => handleCallPhone(phoneNum)}
-                    className={`flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 flex items-center justify-center gap-2 font-bold text-xs active:scale-[0.98] transition-all min-w-0 ${
+                    className={`flex-1 !h-auto !py-2.5 !px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 flex items-center justify-center gap-2 font-bold text-xs transition-all min-w-0 ${
                       isLight ? 'text-emerald-700' : 'text-emerald-400'
                     }`}
                     title={phoneNum}
                   >
-                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <Phone className="!w-3.5 !h-3.5 shrink-0" />
                     <span className="font-mono text-[11px] sm:text-xs truncate">{phoneNum}</span>
-                  </button>
+                  </AppGlassButton>
 
                   {/* Telegram Button with TG Logo and "Telegram" */}
-                  <button
+                  <AppGlassButton
+                    material="tinted"
+                    pull={false}
                     onClick={() => handleOpenTelegram(tgHandle)}
-                    className="py-2.5 px-4 rounded-xl bg-[#229ED9]/15 hover:bg-[#229ED9]/25 border border-[#229ED9]/30 flex items-center justify-center gap-2 text-[#229ED9] active:scale-[0.98] transition-all group shrink-0"
+                    className="!h-auto !py-2.5 !px-4 rounded-xl bg-[#229ED9]/15 hover:bg-[#229ED9]/25 border border-[#229ED9]/30 flex items-center justify-center gap-2 text-[#229ED9] transition-all group shrink-0"
                   >
-                    <TelegramIcon className="w-4 h-4 shrink-0 text-[#229ED9]" />
+                    <TelegramIcon className="!w-4 !h-4 shrink-0 text-[#229ED9]" />
                     <span className="font-bold text-xs shrink-0">Telegram</span>
-                  </button>
+                  </AppGlassButton>
 
                 </div>
               </div>
