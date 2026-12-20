@@ -59,6 +59,13 @@ function MainApp() {
     setProfileBackAction(() => action);
   }, []);
 
+  // Back action registered from PomodoroPage (e.g. confirm exit during active focus)
+  const [pomodoroBackAction, setPomodoroBackAction] = useState(null);
+
+  const registerPomodoroBackAction = useCallback((action) => {
+    setPomodoroBackAction(() => action);
+  }, []);
+
   // Track whether an actual exam session is currently in progress (not merely viewing mode_select/variants)
   const [isExamInProgress, setIsExamInProgress] = useState(false);
 
@@ -101,6 +108,8 @@ function MainApp() {
       handler = lessonsBackAction;
     } else if (activeTab === 1 && typeof testlarBackAction === 'function') {
       handler = testlarBackAction;
+    } else if (activeTab === 2 && typeof pomodoroBackAction === 'function') {
+      handler = pomodoroBackAction;
     } else if (activeTab === 3 && typeof profileBackAction === 'function') {
       handler = profileBackAction;
     } else if (activeTab !== 0) {
@@ -112,7 +121,7 @@ function MainApp() {
     } else {
       setBackButton(false);
     }
-  }, [isVideoPlaying, isTopUpOpen, activeTab, lessonsBackAction, testlarBackAction, profileBackAction, setBackButton]);
+  }, [isVideoPlaying, isTopUpOpen, activeTab, lessonsBackAction, testlarBackAction, pomodoroBackAction, profileBackAction, setBackButton]);
 
   useEffect(() => {
     let mounted = true;
@@ -295,6 +304,7 @@ function MainApp() {
           <PomodoroPage
             user={dbUser}
             onFocusActiveChange={setIsPomodoroRunning}
+            onRegisterBackAction={registerPomodoroBackAction}
           />
         );
       case 3:
