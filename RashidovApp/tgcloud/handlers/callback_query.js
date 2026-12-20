@@ -37,8 +37,8 @@ export default async function (query) {
         ? '<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>Заявка принята!</b> Теперь вы друзья.'
         : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>So'rov qabul qilindi!</b> Endi siz do'stsiz.`
       : lang === 'ru'
-        ? '❌ <b>Заявка отклонена.</b>'
-        : '❌ <b>So\'rov rad etildi.</b>';
+        ? '<tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> <b>Заявка отклонена.</b>'
+        : `<tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> <b>So'rov rad etildi.</b>`;
 
     if (query.message) {
       try {

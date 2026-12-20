@@ -94,29 +94,36 @@ async function handleStart(message, startArg) {
       if (res?.ok) {
         const targetUser = await getUser(friendId);
         const targetName = targetUser?.full_name || String(friendId);
+        const targetUsername = targetUser?.username || null;
+        const targetLink = targetUsername
+          ? `<a href="https://t.me/${escapeHtml(String(targetUsername).replace(/^@/, ''))}">${escapeHtml(targetName)}</a> (@${escapeHtml(String(targetUsername).replace(/^@/, ''))})`
+          : `<a href="tg://user?id=${encodeURIComponent(String(friendId))}">${escapeHtml(targetName)}</a>`;
         const isAccepted = res.status === 'accepted';
         const sentFallback = isAccepted
           ? lang === 'ru'
-            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Вы и <b>${escapeHtml(targetName)}</b> теперь друзья!`
-            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Siz va <b>${escapeHtml(targetName)}</b> endi do'stsiz!`
+            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Вы и ${targetLink} теперь друзья!`
+            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Siz va ${targetLink} endi do'stsiz!`
           : lang === 'ru'
-            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Запрос в друзья отправлен пользователю <b>${escapeHtml(targetName)}</b>.`
-            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> <b>${escapeHtml(targetName)}</b>ga do'stlik so'rovi yuborildi.`;
+            ? `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> Запрос в друзья отправлен пользователю ${targetLink}.`
+            : `<tg-emoji emoji-id="5427009714745517609">✅</tg-emoji> ${targetLink}ga do'stlik so'rovi yuborildi.`;
 
         await sendRichWithFallback({
           chatId: message.chat.id,
-          richHtml: renderFriendSentRichHtml(targetName, lang, isAccepted),
+          richHtml: renderFriendSentRichHtml(targetName, lang, isAccepted, targetUsername, friendId),
           fallbackText: sentFallback,
         });
 
         if (res.status === 'pending_sent' && !res.already_pending && targetUser && res.friendship_id) {
           const tLang = normLang(targetUser.language);
           const fid = res.friendship_id;
-          const userPart = tgUser.username ? ` (@${escapeHtml(tgUser.username)})` : '';
+          const cleanSenderUser = tgUser.username ? String(tgUser.username).replace(/^@/, '') : '';
+          const senderLink = cleanSenderUser
+            ? `<a href="https://t.me/${escapeHtml(cleanSenderUser)}">${escapeHtml(name)}</a> (@${escapeHtml(cleanSenderUser)})`
+            : `<a href="tg://user?id=${encodeURIComponent(String(tgUser.id))}">${escapeHtml(name)}</a>`;
           const reqFallback =
             tLang === 'ru'
-              ? `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Новая заявка в друзья!</b>\n<b>${escapeHtml(name)}</b>${userPart} хочет добавить вас в друзья.`
-              : `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Yangi do'stlik so'rovi!</b>\n<b>${escapeHtml(name)}</b>${userPart} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
+              ? `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Новая заявка в друзья!</b>\n${senderLink} хочет добавить вас в друзья.`
+              : `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Yangi do'stlik so'rovi!</b>\n${senderLink} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
           const reqMarkup = {
             inline_keyboard: [[
               {
@@ -126,7 +133,8 @@ async function handleStart(message, startArg) {
                 style: 'primary',
               },
               {
-                text: tLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
+                text: tLang === 'ru' ? 'Отклонить' : 'Rad etish',
+                icon_custom_emoji_id: '5465665476971471368',
                 callback_data: `friend_decline:${fid}`,
               },
             ]],
@@ -134,7 +142,7 @@ async function handleStart(message, startArg) {
 
           await sendRichWithFallback({
             chatId: friendId,
-            richHtml: renderFriendRequestRichHtml(name, tgUser.username, fid, tLang),
+            richHtml: renderFriendRequestRichHtml(name, tgUser.username, fid, tLang, tgUser.id),
             fallbackText: reqFallback,
             fallbackReplyMarkup: reqMarkup,
           });

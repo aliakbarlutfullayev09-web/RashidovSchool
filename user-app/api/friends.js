@@ -159,20 +159,28 @@ export default async function handler(req, res) {
         const callerName = callerRow?.full_name || 'Student';
         const targetLang = targetRow?.language === 'ru' ? 'ru' : 'uz';
 
+        const callerUser = callerRow?.username ? String(callerRow.username).replace(/^@/, '') : '';
+        const callerLink = callerUser
+          ? `<a href="https://t.me/${callerUser}">${callerName}</a> (@${callerUser})`
+          : `<a href="tg://user?id=${callerId}">${callerName}</a>`;
+
         const msg = targetLang === 'ru'
-          ? `👋 <b>Новая заявка в друзья!</b>\nПользователь <b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} хочет добавить вас в друзья.`
-          : `👋 <b>Yangi do'stlik so'rovi!</b>\n<b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
+          ? `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Новая заявка в друзья!</b>\n${callerLink} хочет добавить вас в друзья.`
+          : `<tg-emoji emoji-id="5247133031235329609">👋</tg-emoji> <b>Yangi do'stlik so'rovi!</b>\n${callerLink} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
 
         const fid = data.friendship_id;
         if (fid) {
           await sendTelegramMessage(fetch, botToken, targetId, msg, {
             inline_keyboard: [[
               {
-                text: targetLang === 'ru' ? '✅ Принять' : '✅ Qabul qilish',
+                text: targetLang === 'ru' ? 'Принять' : 'Qabul qilish',
+                icon_custom_emoji_id: '5427009714745517609',
                 callback_data: `friend_accept:${fid}`,
+                style: 'primary',
               },
               {
-                text: targetLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
+                text: targetLang === 'ru' ? 'Отклонить' : 'Rad etish',
+                icon_custom_emoji_id: '5465665476971471368',
                 callback_data: `friend_decline:${fid}`,
               },
             ]],
