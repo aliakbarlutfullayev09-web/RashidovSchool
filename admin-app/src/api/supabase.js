@@ -1001,3 +1001,38 @@ export const api = {
     }
   }
 };
+
+async function callAdminApi(endpoint, payload) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (sessionJwt) {
+    headers.Authorization = `Bearer ${sessionJwt}`;
+  }
+  if (cachedInitData) {
+    headers['X-Telegram-Init-Data'] = cachedInitData;
+  }
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return { ok: false, error: 'Invalid response' };
+    }
+    return await resp.json();
+  } catch (err) {
+    return { ok: false, error: err?.message || 'Network error' };
+  }
+}
+
+export const adminGroupsApi = {
+  list: () => callAdminApi('/api/admin/groups', { action: 'list' }),
+  create: (name) => callAdminApi('/api/admin/groups', { action: 'create', name }),
+  regenerateLink: (groupId) => callAdminApi('/api/admin/groups', { action: 'regenerate_link', groupId }),
+  deleteGroup: (groupId) => callAdminApi('/api/admin/groups', { action: 'delete', groupId }),
+  removeMember: (groupId, telegramId) =>
+    callAdminApi('/api/admin/groups', { action: 'remove_member', groupId, telegramId }),
+  moveMember: (telegramId, targetGroupId) =>
+    callAdminApi('/api/admin/groups', { action: 'move_member', telegramId, targetGroupId }),
+};

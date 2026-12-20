@@ -2,13 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronRight, CreditCard, Settings, 
-  Edit3, Headphones, Globe, Dna, FlaskConical, Atom, Users
+  Edit3, Headphones, Globe, Dna, FlaskConical, Atom, Users, UsersRound
 } from 'lucide-react';
 import Profile from '../components/Profile';
 import TopUpModal from '../components/TopUpModal';
 import SettingsModal from '../components/SettingsModal';
 import SupportModal from '../components/SupportModal';
 import FriendsModal from '../components/FriendsModal';
+import GroupModal from '../components/GroupModal';
 import { formatCompactNeyron } from '../utils/formatters';
 import {
   getProfileColorPreset,
@@ -20,7 +21,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import AppGlassButton from '../components/AppGlassButton';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import { getSupportContacts, pomodoroApi } from '../api/supabase';
+import { getSupportContacts, pomodoroApi, groupsApi } from '../api/supabase';
 
 // Telegram official paper plane SVG logo
 const TelegramIcon = ({ className = "w-5 h-5" }) => (
@@ -74,7 +75,7 @@ const NeuronSvgIcon = ({ className = "w-5 h-5" }) => (
   </svg>
 );
 
-export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }) {
+export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, openGroupSignal = 0 }) {
   const { t, lang } = useLanguage();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
@@ -87,10 +88,13 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFriendsOpen, setIsFriendsOpen] = useState(false);
+  const [isGroupOpen, setIsGroupOpen] = useState(false);
   const [friendsInitialTab, setFriendsInitialTab] = useState('friends');
   const [previewProfileColor, setPreviewProfileColor] = useState(null);
   const [focusStats, setFocusStats] = useState({ rank: null, weekly_minutes: 0 });
   const [focusStatsLoading, setFocusStatsLoading] = useState(true);
+  const [groupInfo, setGroupInfo] = useState(null);
+  const [groupLoading, setGroupLoading] = useState(true);
 
   useEffect(() => {
     if (!isEditProfileOpen) {
@@ -116,10 +120,10 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   }, []);
 
   const handleRankTap = () => {
-    toggleModal('friends_leaderboard');
+    toggleModal('group');
   };
 
-  const isAnyModalOpen = isEditProfileOpen || isTopUpOpen || isSupportOpen || isSettingsOpen || isFriendsOpen;
+  const isAnyModalOpen = isEditProfileOpen || isTopUpOpen || isSupportOpen || isSettingsOpen || isFriendsOpen || isGroupOpen;
 
   const toggleModal = (modalName) => {
     impactLight();
@@ -128,24 +132,28 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
       setIsFriendsOpen(false);
+      setIsGroupOpen(false);
       setIsSettingsOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'support') {
       setIsSettingsOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
       setIsFriendsOpen(false);
+      setIsGroupOpen(false);
       setIsSupportOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'topup') {
       setIsSettingsOpen(false);
       setIsSupportOpen(false);
       setIsEditProfileOpen(false);
       setIsFriendsOpen(false);
+      setIsGroupOpen(false);
       setIsTopUpOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'profile') {
       setIsSettingsOpen(false);
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
       setIsFriendsOpen(false);
+      setIsGroupOpen(false);
       setIsEditProfileOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'friends') {
       setFriendsInitialTab('friends');
@@ -153,6 +161,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
+      setIsGroupOpen(false);
       setIsFriendsOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'friends_leaderboard') {
       setFriendsInitialTab('leaderboard');
@@ -160,7 +169,15 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
+      setIsGroupOpen(false);
       setIsFriendsOpen(true);
+    } else if (modalName === 'group') {
+      setIsSettingsOpen(false);
+      setIsSupportOpen(false);
+      setIsTopUpOpen(false);
+      setIsEditProfileOpen(false);
+      setIsFriendsOpen(false);
+      setIsGroupOpen(prev => isDesktop ? !prev : true);
     }
   };
 
@@ -186,8 +203,35 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
         if (mounted) setFocusStatsLoading(false);
       });
 
+    groupsApi.getOverview()
+      .then(res => {
+        if (mounted && res?.ok) {
+          setGroupInfo(res.group || null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setGroupLoading(false);
+      });
+
     return () => { mounted = false; };
   }, []);
+
+  // Automatically open & refresh group modal when user joins via startapp invite link
+  useEffect(() => {
+    if (!openGroupSignal) return;
+    setIsSettingsOpen(false);
+    setIsSupportOpen(false);
+    setIsTopUpOpen(false);
+    setIsEditProfileOpen(false);
+    setIsFriendsOpen(false);
+    setIsGroupOpen(true);
+    groupsApi.getOverview()
+      .then(res => {
+        if (res?.ok) setGroupInfo(res.group || null);
+      })
+      .catch(() => {});
+  }, [openGroupSignal]);
 
   // Synchronize modal state with Telegram Mini App BackButton
   useEffect(() => {
@@ -203,10 +247,12 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       onRegisterBackAction(() => setIsTopUpOpen(false));
     } else if (isFriendsOpen) {
       onRegisterBackAction(() => setIsFriendsOpen(false));
+    } else if (isGroupOpen) {
+      onRegisterBackAction(() => setIsGroupOpen(false));
     } else {
       onRegisterBackAction(null);
     }
-  }, [isSupportOpen, isSettingsOpen, isEditProfileOpen, isTopUpOpen, isFriendsOpen, onRegisterBackAction]);
+  }, [isSupportOpen, isSettingsOpen, isEditProfileOpen, isTopUpOpen, isFriendsOpen, isGroupOpen, onRegisterBackAction]);
 
   const fullName = user?.full_name || 'Aliakbar Lutfullayev';
   const classGroup = user?.class_group?.trim() || (lang === 'ru' ? 'Введите свой класс' : 'Sinfingizni kiriting');
@@ -374,16 +420,14 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                 : 'bg-[#2C2C2E] border-white/5 hover:border-white/10 active:scale-95'
             }`}
           >
-            {focusStatsLoading ? (
+            {groupLoading ? (
               <span
                 aria-hidden="true"
-                className={`inline-block w-8 h-5 mb-1.5 rounded-full animate-pulse ${
-                  isLight ? 'bg-slate-300/80' : 'bg-white/15'
-                }`}
+                className="skeleton-shimmer inline-block w-8 h-5 mb-1.5 rounded-full"
               />
             ) : (
               <span className={`text-xl font-bold leading-none mb-1.5 ${isLight ? 'text-[#1C1C1E]' : 'text-white/90'}`}>
-                {focusStats.rank ? focusStats.rank : '—'}
+                {groupInfo?.my_rank ? groupInfo.my_rank : '—'}
               </span>
             )}
             <span className={`text-xs font-bold transition-colors ${
@@ -481,6 +525,35 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
             </div>
           </div>
           <ChevronRight className={`w-5 h-5 transition-transform ${isDesktop && isFriendsOpen ? 'text-blue-500 translate-x-1' : 'text-[#8E8E93]'}`} />
+        </div>
+
+        {/* Row 2: Guruhim / Моя группа */}
+        <div
+          onClick={() => toggleModal('group')}
+          className={`card-row flex items-center justify-between p-4 cursor-pointer transition-colors border-b ${
+            isLight ? 'border-black/[0.06]' : 'border-white/[0.04]'
+          } ${
+            isDesktop && isGroupOpen
+              ? isLight ? 'bg-emerald-50/70 ring-1 ring-emerald-500/40' : 'bg-white/[0.08] ring-1 ring-emerald-500/50'
+              : isLight ? 'hover:bg-black/[0.02]' : 'hover:bg-white/[0.03]'
+          }`}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-600/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0">
+              <UsersRound className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className={`font-bold text-sm block ${isLight ? 'text-[#1C1C1E]' : 'text-white'}`}>
+                {t('guruhim')}
+              </span>
+              {groupInfo?.name && (
+                <span className={`text-[11px] block truncate ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
+                  {groupInfo.name}
+                </span>
+              )}
+            </div>
+          </div>
+          <ChevronRight className={`w-5 h-5 shrink-0 transition-transform ${isDesktop && isGroupOpen ? 'text-emerald-500 translate-x-1' : 'text-[#8E8E93]'}`} />
         </div>
 
         {/* Row 2: Balansni to'ldirish (Dark Blue Squircle) */}
@@ -669,6 +742,16 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                       inlineDesktop={true}
                     />
                   )}
+                  {isGroupOpen && (
+                    <GroupModal
+                      key="group"
+                      isOpen={isGroupOpen}
+                      onClose={() => setIsGroupOpen(false)}
+                      user={user}
+                      inlineDesktop={true}
+                      onGroupChange={setGroupInfo}
+                    />
+                  )}
                 </AnimatePresence>
               </div>
             </motion.div>
@@ -723,6 +806,13 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
             user={user}
             weeklyMinutes={focusStats.weekly_minutes || 0}
             initialSubTab={friendsInitialTab}
+          />
+
+          <GroupModal
+            isOpen={isGroupOpen}
+            onClose={() => setIsGroupOpen(false)}
+            user={user}
+            onGroupChange={setGroupInfo}
           />
         </>
       )}

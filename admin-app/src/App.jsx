@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import ContentPage from './pages/ContentPage';
 import TestsPage from './pages/TestsPage';
 import StaffPage from './pages/StaffPage';
+import GroupsPage from './pages/GroupsPage';
 import UserList from './components/UserList';
 import PromoGenerator from './components/PromoGenerator';
 import SupportSettings from './components/SupportSettings';
@@ -151,6 +152,7 @@ function App() {
       case 'tests': return <TestsPage user={dbUser} />;
       case 'promo': return <PromoGenerator user={dbUser} />;
       case 'users': return <UserList />;
+      case 'groups': return <GroupsPage />;
       case 'staff': return <StaffPage />;
       case 'support': return <SupportSettings user={dbUser} />;
       default: return <ContentPage user={dbUser} />;

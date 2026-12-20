@@ -936,3 +936,10 @@ export const friendsApi = {
   inviteToStudy: (friendId, subject) =>
     callUserApi('/api/friends', { action: 'invite_study', friendId, subject }),
 };
+
+export const groupsApi = {
+  getOverview: () => callUserApi('/api/groups', { action: 'overview' }),
+  joinByCode: (inviteCode, confirmSwitch = false) =>
+    callUserApi('/api/groups', { action: 'join', inviteCode, confirmSwitch }),
+  leave: () => callUserApi('/api/groups', { action: 'leave' }),
+};

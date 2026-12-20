@@ -1,6 +1,6 @@
 import React from 'react';
 import { 
-  BookOpen, ClipboardList, Ticket, Users, GraduationCap, Headphones,
+  BookOpen, ClipboardList, Ticket, Users, UsersRound, GraduationCap, Headphones,
   Sun, Moon, PanelLeftClose, PanelLeftOpen, EyeOff
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
@@ -14,6 +14,7 @@ export default function Sidebar({ user, activeSection, onSectionChange, isDockHi
     { id: 'tests', label: 'Testlar', icon: ClipboardList, roles: ['superadmin', 'admin', 'teacher'] },
     { id: 'promo', label: 'Promokod', icon: Ticket, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_promo },
     { id: 'users', label: 'O‘quvchilar', icon: Users, roles: ['superadmin', 'admin', 'teacher'], condition: user?.permissions?.can_gift },
+    { id: 'groups', label: 'Guruhlar', icon: UsersRound, roles: ['superadmin', 'admin', 'teacher'] },
     { id: 'staff', label: 'Xodimlar', icon: GraduationCap, roles: ['superadmin', 'admin'] },
     { id: 'support', label: 'Aloqa', icon: Headphones, roles: ['superadmin', 'admin'] },
   ];

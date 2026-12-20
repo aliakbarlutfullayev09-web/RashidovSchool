@@ -9,7 +9,7 @@ import PomodoroPage from './pages/PomodoroPage';
 import ProfilePage from './pages/ProfilePage';
 import { useTelegram } from './hooks/useTelegram';
 import { useIsDesktop } from './hooks/useIsDesktop';
-import { authenticateTelegram, getUserData, syncUserSession, getSupportContacts, friendsApi } from './api/supabase';
+import { authenticateTelegram, getUserData, syncUserSession, getSupportContacts, friendsApi, groupsApi } from './api/supabase';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { getSavedProfileColor } from './utils/profileColors';
@@ -65,6 +65,9 @@ function MainApp() {
   const registerPomodoroBackAction = useCallback((action) => {
     setPomodoroBackAction(() => action);
   }, []);
+
+  // Signal to open & refresh Guruhim modal in ProfilePage (e.g. after deep link join)
+  const [openGroupSignal, setOpenGroupSignal] = useState(0);
 
   // Track whether an actual exam session is currently in progress (not merely viewing mode_select/variants)
   const [isExamInProgress, setIsExamInProgress] = useState(false);
@@ -198,6 +201,41 @@ function MainApp() {
             if (Number.isInteger(targetId) && targetId > 0 && targetId !== Number(uid)) {
               friendsApi.sendRequest(targetId).catch(() => {});
             }
+          } else if (typeof startParam === 'string' && startParam.startsWith('group_')) {
+            const inviteCode = startParam.slice(6).trim();
+            if (inviteCode) {
+              groupsApi.joinByCode(inviteCode, false).then((res) => {
+                if (!mounted) return;
+                if (res?.ok) {
+                  setActiveTab(3);
+                  setOpenGroupSignal((n) => n + 1);
+                  return;
+                }
+                if (res?.needs_confirm) {
+                  const curName = res.current_group?.name || '';
+                  const tgtName = res.target_group?.name || '';
+                  const isRuLang = finalUser.language === 'ru' || lang === 'ru';
+                  const msg = isRuLang
+                    ? `Вы уже состоите в группе «${curName}». Перейти в группу «${tgtName}»?`
+                    : `Siz «${curName}» guruhidasiz. «${tgtName}» guruhiga o‘tmoqchimisiz?`;
+                  const doSwitch = () => {
+                    groupsApi.joinByCode(inviteCode, true).then((sw) => {
+                      if (mounted && sw?.ok) {
+                        setActiveTab(3);
+                        setOpenGroupSignal((n) => n + 1);
+                      }
+                    }).catch(() => {});
+                  };
+                  if (tgApp?.showConfirm && tgApp?.isVersionAtLeast?.('6.2')) {
+                    tgApp.showConfirm(msg, (confirmed) => {
+                      if (confirmed) doSwitch();
+                    });
+                  } else if (window.confirm(msg)) {
+                    doSwitch();
+                  }
+                }
+              }).catch(() => {});
+            }
           }
         }
       } catch (e) {
@@ -313,6 +351,7 @@ function MainApp() {
             user={dbUser} 
             onUpdateUser={(updated) => setDbUser(updated)} 
             onRegisterBackAction={registerProfileBackAction}
+            openGroupSignal={openGroupSignal}
           />
         );
       default:
