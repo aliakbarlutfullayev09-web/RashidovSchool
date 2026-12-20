@@ -19,7 +19,13 @@ from aiogram.types import (
 from config import Settings
 from payment_logic import STARS_PRODUCTS, validate_stars_pre_checkout
 from supabase_client import SupabaseRest
-from widgets import render_start_widget, render_support_widget, send_widget_with_fallback
+from widgets import (
+    render_friend_request_widget,
+    render_friend_sent_widget,
+    render_start_widget,
+    render_support_widget,
+    send_widget_with_fallback,
+)
 
 logger = logging.getLogger(__name__)
 student_router = Router(name="student")
@@ -113,26 +119,35 @@ async def cmd_start(
             if res.get("ok"):
                 target_user = await sb.get_user(friend_id)
                 target_name = (target_user or {}).get("full_name") or str(friend_id)
-                if res.get("status") == "accepted":
-                    notice = (
-                        f"🤝 Вы и <b>{target_name}</b> теперь друзья!"
+                is_accepted = res.get("status") == "accepted"
+                fallback_notice = (
+                    (
+                        f"✅ Вы и <b>{html.escape(target_name)}</b> теперь друзья!"
                         if lang == "ru"
-                        else f"🤝 Siz va <b>{target_name}</b> endi do'stsiz!"
+                        else f"✅ Siz va <b>{html.escape(target_name)}</b> endi do'stsiz!"
                     )
-                else:
-                    notice = (
-                        f"👋 Заявка в друзья отправлена пользователю <b>{target_name}</b>!"
+                    if is_accepted
+                    else (
+                        f"✅ <b>Запрос отправлен</b> пользователю <b>{html.escape(target_name)}</b>!"
                         if lang == "ru"
-                        else f"👋 <b>{target_name}</b>ga do'stlik so'rovi yuborildi!"
+                        else f"✅ <b>So'rov yuborildi:</b> <b>{html.escape(target_name)}</b>!"
                     )
-                await message.answer(notice, parse_mode=ParseMode.HTML)
-                if res.get("status") == "pending_sent" and target_user:
+                )
+                await send_widget_with_fallback(
+                    bot=bot,
+                    http_client=tg_http,
+                    chat_id=tg_user.id,
+                    widget_html=render_friend_sent_widget(target_name, lang, accepted=is_accepted),
+                    fallback_text=fallback_notice,
+                )
+
+                if res.get("status") == "pending_sent" and not res.get("already_pending") and target_user:
                     t_lang = _norm_lang(target_user.get("language"))
                     fid = res.get("friendship_id")
                     t_msg = (
-                        f"👋 <b>Новая заявка в друзья!</b>\nПользователь <b>{name}</b> хочет добавить вас в друзья."
+                        f"👋 <b>Новая заявка в друзья!</b>\nПользователь <b>{html.escape(name)}</b> хочет добавить вас в друзья."
                         if t_lang == "ru"
-                        else f"👋 <b>Yangi do'stlik so'rovi!</b>\n<b>{name}</b> sizni do'stlar ro'yxatiga qo'shmoqchi."
+                        else f"👋 <b>Yangi do'stlik so'rovi!</b>\n<b>{html.escape(name)}</b> sizni do'stlar ro'yxatiga qo'shmoqchi."
                     )
                     t_markup = (
                         InlineKeyboardMarkup(
@@ -153,14 +168,17 @@ async def cmd_start(
                         else None
                     )
                     try:
-                        await bot.send_message(
+                        await send_widget_with_fallback(
+                            bot=bot,
+                            http_client=tg_http,
                             chat_id=friend_id,
-                            text=t_msg,
-                            parse_mode=ParseMode.HTML,
+                            widget_html=render_friend_request_widget(name, tg_user.username, t_lang),
+                            fallback_text=t_msg,
                             reply_markup=t_markup,
                         )
                     except Exception:
                         pass
+                return
         except Exception as exc:
             logger.warning("Failed friend invite on /start for %s -> %s: %s", tg_user.id, friend_id, exc)
 

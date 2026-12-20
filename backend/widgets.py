@@ -125,6 +125,65 @@ def render_support_widget(
     return _wrap_doc(body)
 
 
+def render_friend_sent_widget(target_name: str, lang: str, accepted: bool = False) -> str:
+    safe_name = html.escape(target_name or "Student")
+    if accepted:
+        title = "Теперь вы друзья" if lang == "ru" else "Endi siz do'stsiz"
+        sub = (
+            f"Вы и <b>{safe_name}</b> добавлены в список друзей."
+            if lang == "ru"
+            else f"Siz va <b>{safe_name}</b> do'stlar ro'yxatiga qo'shildingiz."
+        )
+        ico_cls = "ico-em"
+        icon = "✓"
+    else:
+        title = "Запрос отправлен" if lang == "ru" else "So'rov yuborildi"
+        sub = (
+            f"Заявка в друзья отправлена пользователю <b>{safe_name}</b>. Ожидайте подтверждения."
+            if lang == "ru"
+            else f"<b>{safe_name}</b>ga do'stlik so'rovi yuborildi. Tasdiqlashini kuting."
+        )
+        ico_cls = "ico-bl"
+        icon = "✓"
+
+    return _wrap_doc(
+        "<div class='card'>"
+        "<div class='hdr' style='margin-bottom:4px'>"
+        "<div class='hdr-l'>"
+        f"<div class='ico {ico_cls}' style='font-weight:800;color:#fff'>{icon}</div>"
+        f"<div class='title'>{title}</div>"
+        "</div>"
+        "</div>"
+        f"<div class='sub'>{sub}</div>"
+        "</div>"
+    )
+
+
+def render_friend_request_widget(sender_name: str, sender_username: str | None, lang: str) -> str:
+    safe_name = html.escape(sender_name or "Student")
+    safe_user = f"@{html.escape(sender_username.lstrip('@'))}" if sender_username else ""
+    if lang == "ru":
+        title = "Заявка в друзья"
+        sub = f"<b>{safe_name}</b> хочет добавить вас в друзья в Rashidov School."
+    else:
+        title = "Do'stlik so'rovi"
+        sub = f"<b>{safe_name}</b> sizni Rashidov School'da do'stlar ro'yxatiga qo'shmoqchi."
+
+    user_badge = f"<div class='badge'>{safe_user}</div>" if safe_user else ""
+    return _wrap_doc(
+        "<div class='card'>"
+        "<div class='hdr' style='margin-bottom:4px'>"
+        "<div class='hdr-l'>"
+        "<div class='ico ico-bl'>👋</div>"
+        f"<div class='title'>{title}</div>"
+        "</div>"
+        f"{user_badge}"
+        "</div>"
+        f"<div class='sub'>{sub}</div>"
+        "</div>"
+    )
+
+
 async def send_widget_with_fallback(
     *,
     bot: Bot,
