@@ -94,7 +94,11 @@ export default async function handler(req, res) {
         headers: sbHeaders,
         body: JSON.stringify({ p_telegram_id: callerId }),
       });
-      const data = resp.ok ? await resp.json() : { ok: false };
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        return res.status(resp.status).json({ ok: false, error: errText || 'Failed to load friends' });
+      }
+      const data = await resp.json();
       return res.status(200).json(data);
     }
 
@@ -105,7 +109,11 @@ export default async function handler(req, res) {
         headers: sbHeaders,
         body: JSON.stringify({ p_query: query, p_caller_id: callerId }),
       });
-      const data = resp.ok ? await resp.json() : { ok: false, users: [] };
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        return res.status(resp.status).json({ ok: false, users: [], error: errText || 'Search failed' });
+      }
+      const data = await resp.json();
       return res.status(200).json(data);
     }
 
@@ -120,7 +128,11 @@ export default async function handler(req, res) {
         headers: sbHeaders,
         body: JSON.stringify({ p_target_id: targetId, p_requester_id: callerId }),
       });
-      const data = resp.ok ? await resp.json() : { ok: false };
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        return res.status(resp.status).json({ ok: false, error: errText || 'Failed to send request' });
+      }
+      const data = await resp.json();
 
       if (data?.ok && data.status === 'pending_sent' && botToken) {
         const callerResp = await fetch(

@@ -41,6 +41,16 @@ def _parse_ref_id(args: str | None, self_id: int) -> int | None:
     return ref_id if ref_id != self_id else None
 
 
+def _parse_friend_id(args: str | None, self_id: int) -> int | None:
+    if not args or not args.startswith("friend_"):
+        return None
+    raw = args[7:].strip()
+    if not raw.isdigit():
+        return None
+    friend_id = int(raw)
+    return friend_id if friend_id != self_id else None
+
+
 @student_router.message(CommandStart())
 async def cmd_start(
     message: Message,
@@ -95,6 +105,40 @@ async def cmd_start(
     lang = _norm_lang(user.get("language"))
     name = user.get("full_name") or tg_user.full_name or "Student"
     balance = int(user.get("balance") or 0)
+
+    friend_id = _parse_friend_id(command.args, tg_user.id)
+    if friend_id:
+        try:
+            res = await sb.send_friend_request(requester_id=tg_user.id, target_id=friend_id)
+            if res.get("ok"):
+                target_user = await sb.get_user(friend_id)
+                target_name = (target_user or {}).get("full_name") or str(friend_id)
+                if res.get("status") == "accepted":
+                    notice = (
+                        f"🤝 Вы и <b>{target_name}</b> теперь друзья!"
+                        if lang == "ru"
+                        else f"🤝 Siz va <b>{target_name}</b> endi do'stsiz!"
+                    )
+                else:
+                    notice = (
+                        f"👋 Заявка в друзья отправлена пользователю <b>{target_name}</b>!"
+                        if lang == "ru"
+                        else f"👋 <b>{target_name}</b>ga do'stlik so'rovi yuborildi!"
+                    )
+                await message.answer(notice, parse_mode=ParseMode.HTML)
+                if res.get("status") == "pending_sent" and target_user:
+                    t_lang = _norm_lang(target_user.get("language"))
+                    t_msg = (
+                        f"👋 <b>Новая заявка в друзья!</b>\nПользователь <b>{name}</b> хочет добавить вас в друзья."
+                        if t_lang == "ru"
+                        else f"👋 <b>Yangi do'stlik so'rovi!</b>\n<b>{name}</b> sizni do'stlar ro'yxatiga qo'shmoqchi."
+                    )
+                    try:
+                        await bot.send_message(chat_id=friend_id, text=t_msg, parse_mode=ParseMode.HTML)
+                    except Exception:
+                        pass
+        except Exception as exc:
+            logger.warning("Failed friend invite on /start for %s -> %s: %s", tg_user.id, friend_id, exc)
 
     btn_text = "🚀 Открыть Rashidov School" if lang == "ru" else "🚀 Rashidov School'ni ochish"
     markup = InlineKeyboardMarkup(

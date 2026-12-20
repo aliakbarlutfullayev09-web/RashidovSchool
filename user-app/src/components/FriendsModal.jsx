@@ -101,6 +101,8 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
           ? (isRu ? 'Теперь вы друзья!' : "Endi siz do'stsiz!")
           : (isRu ? 'Заявка отправлена!' : "So'rov yuborildi!")
       );
+    } else {
+      showToast(res?.error || (isRu ? 'Ошибка отправки заявки' : "So'rov yuborishda xatolik"));
     }
   };
 
@@ -110,6 +112,8 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     if (res?.ok) {
       if (decision === 'accept') notificationSuccess?.();
       loadOverview();
+    } else {
+      showToast(res?.error || (isRu ? 'Ошибка выполнения действия' : 'Amalni bajarishda xatolik'));
     }
   };
 
@@ -138,7 +142,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     impactLight();
     const botUsername = import.meta.env.VITE_BOT_USERNAME || 'Rashidovschool_bot';
     const uid = user?.telegram_id;
-    const link = `https://t.me/${botUsername}?startapp=friend_${uid}`;
+    const link = `https://t.me/${botUsername}?start=friend_${uid}`;
     const text = isRu
       ? 'Добавляйся ко мне в друзья в Rashidov School и давай учиться вместе в Помодоро!'
       : "Rashidov School'da menga do'st bo'lib qo'shiling va Pomodoroda birga o'qiylik!";
