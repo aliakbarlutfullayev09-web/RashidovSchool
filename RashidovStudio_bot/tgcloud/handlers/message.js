@@ -1,7 +1,8 @@
 import { api } from 'sdk';
 import { CONFIG } from '../lib/config.js';
-import { callStudentBot } from '../lib/student_api.js';
+import { callStudentBot, extractMediaDraft, sendStudentMediaBytes } from '../lib/student_api.js';
 import {
+  clearBotState,
   findUsersByQuery,
   getAdminContext,
   getBotState,
@@ -11,13 +12,18 @@ import {
   logTransaction,
   setBotState,
 } from '../lib/supabase.js';
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
+import {
+  ADMIN_WEBAPP_URL,
+  EMOJI,
+  escapeHtml,
+  renderAccessDeniedRich,
+  renderAdminHelpRich,
+  renderAdminStartRich,
+  renderBroadcastPromptRich,
+  renderRefRich,
+  renderStudentProfileRich,
+  sendRichWithFallback,
+} from '../lib/widgets.js';
 
 async function sendStudentProfileCard(chatId, student, ctx) {
   const uid = Number(student.telegram_id);
@@ -49,20 +55,30 @@ async function sendStudentProfileCard(chatId, student, ctx) {
     ]);
   }
 
-  await api.sendMessage({
-    chat_id: chatId,
-    text:
-      `👤 <b>Ученик:</b> ${safeName}\n` +
+  await sendRichWithFallback({
+    chatId,
+    richHtml: renderStudentProfileRich({
+      uid,
+      displayName,
+      username,
+      classGroup: student.class_group || 'Abituriyent',
+      role: student.role || 'student',
+      balanceStr: balance,
+      streakDays: student.streak_days || 0,
+      lastActive: student.last_active_date || '—',
+      canGift: Boolean(ctx.isSuperadmin || ctx.canGift),
+    }),
+    fallbackText:
+      `${EMOJI.SPARKLES} <b>Ученик:</b> ${safeName}\n` +
       usernameLine +
       `🆔 <b>Telegram ID:</b> <code>${uid}</code>\n` +
       (!username ? `🔗 <b>Чат без username:</b> <code>tg://openmessage?user_id=${uid}</code>\n` : '') +
       `🎓 <b>Класс:</b> ${escapeHtml(student.class_group || 'Abituriyent')}\n` +
       `🛡 <b>Роль:</b> <code>${escapeHtml(student.role || 'student')}</code>\n` +
-      `🧠 <b>Баланс:</b> ${balance}\n` +
+      `${EMOJI.BRAIN} <b>Баланс:</b> ${balance}\n` +
       `🔥 <b>Streak:</b> ${Number(student.streak_days || 0)} дн.\n` +
       `📅 <b>Активность:</b> ${escapeHtml(student.last_active_date || '—')}`,
-    parse_mode: 'HTML',
-    reply_markup: { inline_keyboard: inlineKeyboard },
+    fallbackReplyMarkup: { inline_keyboard: inlineKeyboard },
   });
 }
 
@@ -122,17 +138,53 @@ async function handleHelp(message, ctx) {
     '• <code>/user &lt;ID или имя&gt;</code> — Профиль ученика и быстрые действия',
   ];
   if (ctx.isSuperadmin || ctx.canGift) {
-    commandsList.push('• <code>/gift &lt;ID&gt; &lt;сумма&gt;</code> — Начислить Нейроны ученику');
+    commandsList.push('• <code>/gift [ID]</code> — Отправить Telegram-подарок от бота учеников (с комментарием и прем. эмодзи)');
+    commandsList.push('• <code>/coins &lt;ID&gt; &lt;сумма&gt;</code> — Начислить Нейроны ученику');
   }
   if (ctx.isSuperadmin || ctx.canSend) {
     commandsList.push('• <code>/send</code> — Рассылка по ученикам');
   }
+  commandsList.push('• <code>/ref</code> — Ссылка для приглашения друга');
   commandsList.push('• <code>/help</code> — Список команд');
 
-  await api.sendMessage({
-    chat_id: message.chat.id,
-    text: `⚙️ <b>Команды Rashidov Studio Bot</b>\n\n${commandsList.join('\n')}`,
-    parse_mode: 'HTML',
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: renderAdminHelpRich(commandsList.join('<br/>')),
+    fallbackText: `${EMOJI.NOTE} <b>Команды Rashidov Studio Bot</b>\n\n${commandsList.join('\n')}`,
+    fallbackReplyMarkup: {
+      inline_keyboard: [
+        [
+          {
+            text: '⚙️ Панель управления',
+            web_app: { url: ADMIN_WEBAPP_URL },
+          },
+        ],
+      ],
+    },
+  });
+}
+
+async function handleRef(message) {
+  let botUsername = 'Rashidovschool_bot';
+  try {
+    const me = await callStudentBot('getMe', {});
+    if (me?.username) botUsername = String(me.username).replace(/^@/, '');
+  } catch {}
+
+  const friendLink = `https://t.me/${botUsername}?start=friend_${message.from.id}`;
+  const shareText = 'Присоединяйся ко мне в Rashidov School! 👇';
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(friendLink)}&text=${encodeURIComponent(shareText)}`;
+
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: renderRefRich(friendLink, shareUrl),
+    fallbackText:
+      `<tg-emoji emoji-id="6033125983572201397">👥</tg-emoji> <b>Пригласить друга</b>\n\n` +
+      `<code>${escapeHtml(friendLink)}</code>\n\n` +
+      `Отправьте эту ссылку другу — он сможет сразу добавить вас в друзья и присоединиться к <b>Rashidov School</b>.`,
+    fallbackReplyMarkup: {
+      inline_keyboard: [[{ text: '✈️ Отправить', url: shareUrl }]],
+    },
   });
 }
 
@@ -156,19 +208,25 @@ async function handleStart(message, ctx, startArg) {
   const subjectsStr =
     ctx.subjectNames.map(escapeHtml).join(', ') || 'Не привязан';
 
-  await api.sendMessage({
-    chat_id: message.chat.id,
-    text:
-      `👤 <b>Имя:</b> ${name}\n` +
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: renderAdminStartRich(
+      ctx.user.full_name ||
+        [message.from.first_name, message.from.last_name].filter(Boolean).join(' ') ||
+        'Admin',
+      ctx.role,
+      ctx.subjectNames.join(', ') || 'Не привязан'
+    ),
+    fallbackText:
+      `${EMOJI.WAVE} <b>Имя:</b> ${name}\n` +
       `🛡 <b>Роль:</b> <code>${escapeHtml(ctx.role)}</code>\n` +
       `📚 <b>Предмет:</b> ${subjectsStr}`,
-    parse_mode: 'HTML',
-    reply_markup: {
+    fallbackReplyMarkup: {
       inline_keyboard: [
         [
           {
             text: '⚙️ Панель управления',
-            web_app: { url: CONFIG.ADMIN_WEBAPP_URL },
+            web_app: { url: ADMIN_WEBAPP_URL },
           },
         ],
       ],
@@ -176,11 +234,90 @@ async function handleStart(message, ctx, startArg) {
   });
 }
 
+async function sendGiftPreview(chatId, adminId, { targetId, giftId, comment, commentEntities }) {
+  await setBotState(adminId, 'waiting_gift_confirm', {
+    target_id: targetId,
+    gift_id: giftId,
+    comment: comment || '',
+    comment_entities: commentEntities || [],
+  });
+
+  const replyMarkup = {
+    inline_keyboard: [
+      [{ text: '✅ Отправить подарок', callback_data: 'tg_gift:confirm' }],
+      [{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }],
+    ],
+  };
+
+  const commentLine = comment ? comment : 'Без комментария';
+  await api.sendMessage({
+    chat_id: chatId,
+    text:
+      `${EMOJI.PARTY} <b>Подтверждение Telegram-подарка</b>\n\n` +
+      `👤 <b>Получатель (ID):</b> <code>${targetId}</code>\n` +
+      `🎁 <b>ID подарка:</b> <code>${escapeHtml(giftId)}</code>\n` +
+      `🤖 <b>От имени:</b> бот учеников\n` +
+      `🔒 <i>Без возможности продажи/конвертации.</i>\n` +
+      `💬 <b>Комментарий:</b> ${escapeHtml(commentLine)}`,
+    parse_mode: 'HTML',
+    reply_markup: replyMarkup,
+  });
+
+  if (comment && commentEntities?.length) {
+    await api.sendMessage({
+      chat_id: chatId,
+      text: comment,
+      entities: commentEntities,
+    });
+  }
+}
+
 async function handleGift(message, ctx, argsText) {
   if (!ctx.isSuperadmin && !ctx.canGift) {
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: '⛔ У вас нет права <code>can_gift</code>.',
+      text: `${EMOJI.CROSS} У вас нет права <code>can_gift</code>.`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+
+  const rawArg = String(argsText || '').trim().split(/\s+/)[0] || '';
+  const cancelMarkup = {
+    inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }]],
+  };
+
+  if (rawArg && /^\d+$/.test(rawArg)) {
+    const targetId = Number(rawArg);
+    await setBotState(message.from.id, 'waiting_gift_id', { target_id: targetId });
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text:
+        `${EMOJI.PARTY} <b>Отправка Telegram-подарка (от бота учеников)</b>\n\n` +
+        `👤 Получатель: <code>${targetId}</code>\n` +
+        `Введите <b>ID Telegram-подарка</b> (например, <code>5378291</code>):`,
+      parse_mode: 'HTML',
+      reply_markup: cancelMarkup,
+    });
+    return;
+  }
+
+  await setBotState(message.from.id, 'waiting_gift_target', {});
+  await api.sendMessage({
+    chat_id: message.chat.id,
+    text:
+      `${EMOJI.PARTY} <b>Отправка Telegram-подарка (от бота учеников)</b>\n\n` +
+      `Введите <b>Telegram ID</b> получателя:`,
+    parse_mode: 'HTML',
+    reply_markup: cancelMarkup,
+  });
+}
+
+async function handleCoins(message, ctx, argsText) {
+  if (!ctx.isSuperadmin && !ctx.canGift) {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: `${EMOJI.CROSS} У вас нет права <code>can_gift</code>.`,
       parse_mode: 'HTML',
     });
     return;
@@ -190,7 +327,7 @@ async function handleGift(message, ctx, argsText) {
   if (parts.length !== 2 || !/^-?\d+$/.test(parts[0]) || !/^\d+$/.test(parts[1])) {
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: '❗️ Используйте: <code>/gift 123456789 500</code>',
+      text: '❗️ Используйте: <code>/coins 123456789 500</code>',
       parse_mode: 'HTML',
     });
     return;
@@ -201,7 +338,7 @@ async function handleGift(message, ctx, argsText) {
   if (amount <= 0) {
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: '❗️ Сумма должна быть больше 0: <code>/gift 123456789 500</code>',
+      text: '❗️ Сумма должна быть больше 0: <code>/coins 123456789 500</code>',
       parse_mode: 'HTML',
     });
     return;
@@ -225,19 +362,19 @@ async function handleGift(message, ctx, argsText) {
     description: `Manual gift by admin ${message.from.id}`,
   });
 
-  const brainEmoji = '<tg-emoji emoji-id="5237799019329105246">🧠</tg-emoji>';
+  const brainEmoji = EMOJI.BRAIN;
 
-  await api.sendMessage({
-    chat_id: message.chat.id,
-    text: `✅ Начислено +${amount} ${brainEmoji} пользователю ${targetUserId}. Новый баланс: ${newBalance} ${brainEmoji}.`,
-    parse_mode: 'HTML',
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: `<p>${EMOJI.CHECK} Начислено <b>+${amount}</b> ${brainEmoji} пользователю <code>${targetUserId}</code>. Новый баланс: <b>${newBalance}</b> ${brainEmoji}.</p>`,
+    fallbackText: `${EMOJI.CHECK} Начислено +${amount} ${brainEmoji} пользователю ${targetUserId}. Новый баланс: ${newBalance} ${brainEmoji}.`,
   });
 
   const targetLang = targetUser.language === 'ru' ? 'ru' : 'uz';
   const pushText =
     targetLang === 'ru'
-      ? `🎁 Администратор начислил тебе +${amount} ${brainEmoji}! Текущий баланс: ${newBalance} ${brainEmoji}.`
-      : `🎁 Administrator sizga +${amount} ${brainEmoji} taqdim etdi! Joriy balans: ${newBalance} ${brainEmoji}.`;
+      ? `${EMOJI.PARTY} Администратор начислил тебе +${amount} ${brainEmoji}! Текущий баланс: ${newBalance} ${brainEmoji}.`
+      : `${EMOJI.PARTY} Administrator sizga +${amount} ${brainEmoji} taqdim etdi! Joriy balans: ${newBalance} ${brainEmoji}.`;
 
   try {
     await callStudentBot('sendMessage', {
@@ -260,31 +397,37 @@ async function handleSendInit(message, ctx) {
     return;
   }
 
-  await setBotState(message.from.id, 'waiting_broadcast_content', {
-    subject_ids: ctx.subjectIds,
-  });
+  try {
+    await setBotState(message.from.id, 'waiting_broadcast_content', {
+      subject_ids: ctx.subjectIds,
+    });
+  } catch (err) {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text:
+        `${EMOJI.CROSS} Не удалось запустить рассылку (ошибка сохранения состояния в БД).\n` +
+        `<code>${escapeHtml(err?.message || 'Supabase RLS / permission error')}</code>`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
 
-  await api.sendMessage({
-    chat_id: message.chat.id,
-    text: '✉️ Пришлите текст или фото с подписью для рассылки:',
-    parse_mode: 'HTML',
-    reply_markup: {
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: renderBroadcastPromptRich(),
+    fallbackText: `${EMOJI.PLANE} Пришлите текст или фото с подписью для рассылки:`,
+    fallbackReplyMarkup: {
       inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'broadcast:cancel' }]],
     },
   });
 }
 
 async function handleBroadcastDraft(message, botState) {
-  const photoFileId = message.photo?.length
-    ? message.photo[message.photo.length - 1].file_id
-    : null;
-  const contentText = message.text ?? message.caption ?? '';
-  const entities = message.entities ?? message.caption_entities ?? [];
-
-  if (!photoFileId && !contentText) {
+  const draft = extractMediaDraft(message);
+  if (!draft) {
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: '❗️ Пришлите текст или фото с подписью.',
+      text: `${EMOJI.CROSS} Поддерживаются: текст, премиум-эмодзи, фото, GIF, видео, кружочек, голосовое, аудио, стикер и файлы.`,
       parse_mode: 'HTML',
     });
     return;
@@ -295,9 +438,12 @@ async function handleBroadcastDraft(message, botState) {
   const count = recipientIds.length;
 
   await setBotState(message.from.id, 'waiting_broadcast_confirm', {
-    text: contentText,
-    entities,
-    photo_file_id: photoFileId,
+    kind: draft.kind,
+    text: draft.text,
+    entities: draft.entities,
+    file_id: draft.file_id,
+    filename: draft.filename,
+    mime: draft.mime,
     recipient_ids: recipientIds,
   });
 
@@ -308,19 +454,72 @@ async function handleBroadcastDraft(message, botState) {
     ],
   };
 
-  if (photoFileId) {
+  const ent = draft.entities?.length ? draft.entities : undefined;
+  if (draft.kind === 'photo') {
     await api.sendPhoto({
       chat_id: message.chat.id,
-      photo: photoFileId,
-      caption: contentText || undefined,
-      caption_entities: entities.length ? entities : undefined,
+      photo: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'animation') {
+    await api.sendAnimation({
+      chat_id: message.chat.id,
+      animation: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'video') {
+    await api.sendVideo({
+      chat_id: message.chat.id,
+      video: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'video_note') {
+    await api.sendVideoNote({
+      chat_id: message.chat.id,
+      video_note: draft.file_id,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'voice') {
+    await api.sendVoice({
+      chat_id: message.chat.id,
+      voice: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'audio') {
+    await api.sendAudio({
+      chat_id: message.chat.id,
+      audio: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'document') {
+    await api.sendDocument({
+      chat_id: message.chat.id,
+      document: draft.file_id,
+      caption: draft.text || undefined,
+      caption_entities: ent,
+      reply_markup: replyMarkup,
+    });
+  } else if (draft.kind === 'sticker') {
+    await api.sendSticker({
+      chat_id: message.chat.id,
+      sticker: draft.file_id,
       reply_markup: replyMarkup,
     });
   } else {
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: contentText,
-      entities: entities.length ? entities : undefined,
+      text: draft.text,
+      entities: ent,
       reply_markup: replyMarkup,
     });
   }
@@ -332,10 +531,10 @@ export default async function (message) {
 
   const ctx = await getAdminContext(tgUser.id);
   if (!ctx) {
-    await api.sendMessage({
-      chat_id: message.chat.id,
-      text: '⛔ Доступ запрещён.',
-      parse_mode: 'HTML',
+    await sendRichWithFallback({
+      chatId: message.chat.id,
+      richHtml: renderAccessDeniedRich(),
+      fallbackText: `${EMOJI.CROSS} Доступ запрещён.`,
     });
     return;
   }
@@ -352,8 +551,12 @@ export default async function (message) {
       await handleUserLookup(message, ctx, arg);
     } else if (cmd === '/gift') {
       await handleGift(message, ctx, arg);
+    } else if (cmd === '/coins') {
+      await handleCoins(message, ctx, arg);
     } else if (cmd === '/send') {
       await handleSendInit(message, ctx);
+    } else if (cmd === '/ref') {
+      await handleRef(message);
     } else if (cmd === '/help') {
       await handleHelp(message, ctx);
     } else {
@@ -363,35 +566,144 @@ export default async function (message) {
   }
 
   const botState = await getBotState(tgUser.id);
-  if (botState?.state === 'waiting_broadcast_content') {
-    await handleBroadcastDraft(message, botState);
-  } else if (botState?.state === 'waiting_direct_msg') {
-    const targetId = Number(botState?.data?.target_id);
-    const msgText = (message.text || '').trim();
-    if (!targetId || !msgText) {
+  if (botState?.state === 'waiting_gift_target') {
+    const rawId = (message.text || '').trim();
+    if (!/^\d+$/.test(rawId) || Number(rawId) <= 0) {
       await api.sendMessage({
         chat_id: message.chat.id,
-        text: '❗️ Отправьте текстовое сообщение для ученика.',
+        text: `${EMOJI.CROSS} ID должен состоять только из цифр. Введите <b>Telegram ID</b> получателя:`,
+        parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }]] },
+      });
+      return;
+    }
+    const targetId = Number(rawId);
+    await setBotState(tgUser.id, 'waiting_gift_id', { target_id: targetId });
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text:
+        `${EMOJI.CHECK} Получатель: <code>${targetId}</code>\n\n` +
+        `Введите <b>ID Telegram-подарка</b> (например, <code>5378291</code>):`,
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }]] },
+    });
+    return;
+  }
+
+  if (botState?.state === 'waiting_gift_id') {
+    const giftId = (message.text || '').trim();
+    const targetId = Number(botState?.data?.target_id);
+    if (!giftId || !targetId) {
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `${EMOJI.CROSS} Введите корректный <b>ID Telegram-подарка</b>:`,
+        parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }]] },
+      });
+      return;
+    }
+    await setBotState(tgUser.id, 'waiting_gift_comment', {
+      target_id: targetId,
+      gift_id: giftId,
+    });
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text:
+        `💬 Введите <b>комментарий</b> к подарку (до 128 символов, поддерживаются <b>премиум-эмодзи</b> и форматирование)\n` +
+        `или нажмите «Пропустить» / отправьте <code>-</code>:`,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: '⏭ Пропустить комментарий', callback_data: 'tg_gift:skip_comment' }],
+          [{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }],
+        ],
+      },
+    });
+    return;
+  }
+
+  if (botState?.state === 'waiting_gift_comment') {
+    const targetId = Number(botState?.data?.target_id);
+    const giftId = String(botState?.data?.gift_id || '');
+    const rawText = message.text ?? '';
+    if (!targetId || !giftId) {
+      await clearBotState(tgUser.id);
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `${EMOJI.CROSS} Сессия подарка устарела. Начните заново через <code>/gift</code>.`,
         parse_mode: 'HTML',
       });
       return;
     }
-    await setBotState(tgUser.id, null, {});
-    try {
-      await callStudentBot('sendMessage', {
-        chat_id: targetId,
-        text: msgText,
-      });
+    const isSkip = rawText.trim() === '-';
+    const comment = isSkip ? '' : rawText;
+    const commentEntities = isSkip ? [] : (message.entities ?? []);
+    if (comment.length > 128) {
       await api.sendMessage({
         chat_id: message.chat.id,
-        text: `✅ Сообщение отправлено ученику <code>${targetId}</code>.`,
+        text: `${EMOJI.CROSS} Комментарий слишком длинный (${comment.length}/128 символов). Отправьте короче:`,
         parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '⏭ Пропустить комментарий', callback_data: 'tg_gift:skip_comment' }],
+            [{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }],
+          ],
+        },
+      });
+      return;
+    }
+    await sendGiftPreview(message.chat.id, tgUser.id, {
+      targetId,
+      giftId,
+      comment,
+      commentEntities,
+    });
+    return;
+  }
+
+  if (botState?.state === 'waiting_broadcast_content') {
+    await handleBroadcastDraft(message, botState);
+  } else if (botState?.state === 'waiting_direct_msg') {
+    const targetId = Number(botState?.data?.target_id);
+    const draft = extractMediaDraft(message);
+    if (!targetId || !draft) {
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `${EMOJI.CROSS} Отправьте текст, премиум-эмодзи, фото, GIF, видео, кружочек, голосовое, аудио, стикер или файл.`,
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+    await clearBotState(tgUser.id);
+    try {
+      if (draft.kind === 'text') {
+        await callStudentBot('sendMessage', {
+          chat_id: targetId,
+          text: draft.text,
+          entities: draft.entities?.length ? draft.entities : undefined,
+        });
+      } else {
+        const bytes = await api.getFileContent(draft.file_id);
+        await sendStudentMediaBytes({
+          chatId: targetId,
+          kind: draft.kind,
+          bytes,
+          filename: draft.filename,
+          mime: draft.mime,
+          caption: draft.text,
+          captionEntities: draft.entities,
+        });
+      }
+      await sendRichWithFallback({
+        chatId: message.chat.id,
+        richHtml: `<p>${EMOJI.CHECK} Сообщение отправлено ученику <code>${targetId}</code>.</p>`,
+        fallbackText: `${EMOJI.CHECK} Сообщение отправлено ученику <code>${targetId}</code>.`,
       });
     } catch (err) {
-      await api.sendMessage({
-        chat_id: message.chat.id,
-        text: `❌ Не удалось отправить: ${escapeHtml(err?.message || 'Ошибка Telegram')}`,
-        parse_mode: 'HTML',
+      await sendRichWithFallback({
+        chatId: message.chat.id,
+        richHtml: `<p>${EMOJI.CROSS} Не удалось отправить: ${escapeHtml(err?.message || 'Ошибка Telegram')}</p>`,
+        fallbackText: `${EMOJI.CROSS} Не удалось отправить: ${escapeHtml(err?.message || 'Ошибка Telegram')}`,
       });
     }
   }

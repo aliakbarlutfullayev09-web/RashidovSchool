@@ -323,6 +323,88 @@ async def cb_quick_gift(
         pass
 
 
+@admin_router.callback_query(F.data == "direct_msg:cancel")
+async def cb_direct_msg_cancel(callback: CallbackQuery, sb: SupabaseRest) -> None:
+    if not callback.from_user:
+        return
+    await sb.clear_bot_state(callback.from_user.id)
+    if callback.message:
+        await callback.message.edit_text("❌ Отправка сообщения отменена.", parse_mode=ParseMode.HTML)
+    await callback.answer("Отменено")
+
+
+@admin_router.callback_query(F.data.startswith("quick_msg:"))
+async def cb_quick_msg(callback: CallbackQuery, sb: SupabaseRest) -> None:
+    if not callback.from_user or not callback.data:
+        return
+    ctx = await _get_admin_context(sb, callback.from_user.id)
+    if not ctx:
+        await callback.answer("⛔ Доступ запрещён", show_alert=True)
+        return
+
+    parts = callback.data.split(":")
+    if len(parts) != 2 or not parts[1].isdigit() or int(parts[1]) <= 0:
+        await callback.answer("Неверный ID ученика", show_alert=True)
+        return
+
+    target_id = int(parts[1])
+    await sb.set_bot_state(
+        user_id=callback.from_user.id,
+        state="waiting_direct_msg",
+        data={"target_id": target_id},
+    )
+    await callback.answer()
+    if callback.message:
+        markup = InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="❌ Отмена", callback_data="direct_msg:cancel")]]
+        )
+        await callback.message.answer(
+            f"✉️ Отправьте сообщение для ученика <code>{target_id}</code>:",
+            parse_mode=ParseMode.HTML,
+            reply_markup=markup,
+        )
+
+
+@admin_router.message(DraftStateFilter("waiting_direct_msg"))
+async def handle_direct_msg(
+    message: Message,
+    sb: SupabaseRest,
+    student_bot: Bot,
+) -> None:
+    if not message.from_user:
+        return
+    ctx = await _get_admin_context(sb, message.from_user.id)
+    if not ctx:
+        await sb.clear_bot_state(message.from_user.id)
+        await message.answer("⛔ Доступ запрещён.", parse_mode=ParseMode.HTML)
+        return
+
+    st = await sb.get_bot_state(message.from_user.id)
+    target_raw = (st or {}).get("data", {}).get("target_id")
+    msg_text = (message.text or "").strip()
+    if not target_raw or not str(target_raw).isdigit() or not msg_text:
+        await message.answer(
+            "❗️ Отправьте текстовое сообщение для ученика.",
+            parse_mode=ParseMode.HTML,
+        )
+        return
+
+    target_id = int(target_raw)
+    await sb.clear_bot_state(message.from_user.id)
+    try:
+        await student_bot.send_message(chat_id=target_id, text=msg_text)
+        await message.answer(
+            f"✅ Сообщение отправлено ученику <code>{target_id}</code>.",
+            parse_mode=ParseMode.HTML,
+        )
+    except Exception as exc:
+        logger.warning("Admin quick_msg failed for %s: %s", target_id, exc)
+        await message.answer(
+            f"❌ Не удалось отправить: {html.escape(type(exc).__name__)}",
+            parse_mode=ParseMode.HTML,
+        )
+
+
 @admin_router.message(Command("gift"))
 async def cmd_gift(
     message: Message,

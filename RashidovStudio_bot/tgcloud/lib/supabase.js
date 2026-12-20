@@ -1,4 +1,4 @@
-import { fetch } from 'sdk';
+import { fetch, kv } from 'sdk';
 import { CONFIG } from './config.js';
 
 function getRestBase() {
@@ -159,27 +159,26 @@ export async function getStudentIdsForBroadcast(subjectIds) {
 }
 
 export async function getBotState(userId) {
-  const rows = await sbRequest(
-    `/bot_states?user_id=eq.${encodeURIComponent(userId)}&select=*&limit=1`
-  );
-  return rows?.[0] ?? null;
+  const key = `bot_state:${userId}`;
+  const value = await kv.get(key, { consistent: true });
+  return value || null;
 }
 
 export async function setBotState(userId, state, data) {
-  await sbRequest('/bot_states', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({
-      user_id: userId,
+  const key = `bot_state:${userId}`;
+  await kv.set(
+    key,
+    {
+      user_id: Number(userId),
       state,
-      data,
+      data: data ?? {},
       updated_at: new Date().toISOString(),
-    }),
-  });
+    },
+    { ttl: 86400 }
+  );
 }
 
 export async function clearBotState(userId) {
-  await sbRequest(`/bot_states?user_id=eq.${encodeURIComponent(userId)}`, {
-    method: 'DELETE',
-  });
+  const key = `bot_state:${userId}`;
+  await kv.delete(key);
 }

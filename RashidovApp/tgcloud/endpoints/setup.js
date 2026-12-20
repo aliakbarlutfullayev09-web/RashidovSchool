@@ -15,6 +15,7 @@ export default async function () {
       { command: 'start', description: 'Boshlash / Старт' },
       { command: 'lang', description: 'Tilni tanlash / Сменить язык' },
       { command: 'support', description: 'Aloqa va yordam / Связь и помощь' },
+      { command: 'ref', description: "Do'stni taklif qilish / Пригласить друга" },
     ],
   });
 

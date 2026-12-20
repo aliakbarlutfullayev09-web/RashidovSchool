@@ -15,6 +15,7 @@ import {
   renderFriendRequestRichHtml,
   renderFriendSentRichHtml,
   renderLangRichHtml,
+  renderRefRichHtml,
   renderStartRichHtml,
   renderSupportRichHtml,
   sendRichWithFallback,
@@ -334,6 +335,42 @@ async function handleSuccessfulPayment(message) {
   });
 }
 
+async function handleRef(message) {
+  const tgUser = message.from;
+  if (!tgUser) return;
+  const user = await getUser(tgUser.id);
+  const lang = normLang(user?.language);
+
+  let botUsername = CONFIG.BOT_USERNAME || 'RashidovSchool_bot';
+  try {
+    const me = await api.getMe();
+    if (me?.username) botUsername = String(me.username).replace(/^@/, '');
+  } catch {}
+
+  const friendLink = `https://t.me/${botUsername}?start=friend_${tgUser.id}`;
+  const shareText =
+    lang === 'ru'
+      ? 'Присоединяйся ко мне в Rashidov School! 👇'
+      : "Rashidov Schoolga men bilan qo'shiling! 👇";
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(friendLink)}&text=${encodeURIComponent(shareText)}`;
+
+  const fallbackText =
+    lang === 'ru'
+      ? `<tg-emoji emoji-id="6033125983572201397">👥</tg-emoji> <b>Пригласить друга</b>\n\n<code>${escapeHtml(friendLink)}</code>\n\nОтправьте эту ссылку другу — он сможет сразу добавить вас в друзья и присоединиться к <b>Rashidov School</b>.`
+      : `<tg-emoji emoji-id="6033125983572201397">👥</tg-emoji> <b>Do'stni taklif qilish</b>\n\n<code>${escapeHtml(friendLink)}</code>\n\nUshbu havolani do'stingizga yuboring — u sizni darhol do'stlar ro'yxatiga qo'shib, <b>Rashidov School</b>ga qo'shiladi.`;
+
+  const btnText = lang === 'ru' ? '✈️ Отправить' : '✈️ Yuborish';
+
+  await sendRichWithFallback({
+    chatId: message.chat.id,
+    richHtml: renderRefRichHtml(friendLink, shareUrl, lang),
+    fallbackText,
+    fallbackReplyMarkup: {
+      inline_keyboard: [[{ text: btnText, url: shareUrl }]],
+    },
+  });
+}
+
 async function handleRefundedPayment(message) {
   const tgUser = message.from;
   const rp = message.refunded_payment;
@@ -382,5 +419,7 @@ export default async function (message) {
     await handleLang(message);
   } else if (cmd === '/support') {
     await handleSupport(message);
+  } else if (cmd === '/ref') {
+    await handleRef(message);
   }
 }

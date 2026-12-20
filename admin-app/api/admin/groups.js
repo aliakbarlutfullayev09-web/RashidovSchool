@@ -61,7 +61,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           name,
           invite_code: inviteCode,
-          created_by: caller?.telegramId || null,
+          created_by: caller?.telegram_id ?? caller?.telegramId ?? null,
         }),
       });
       if (!resp.ok) {

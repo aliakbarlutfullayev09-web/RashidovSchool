@@ -131,6 +131,31 @@ export function renderFriendDecisionRichHtml(lang, accepted) {
     : `<p><tg-emoji emoji-id="5465665476971471368">❌</tg-emoji> <b>So'rov rad etildi.</b></p>`;
 }
 
+export function renderRefRichHtml(friendLink, shareUrl, lang) {
+  const safeLink = escapeHtml(friendLink);
+  const safeShare = escapeHtml(shareUrl);
+
+  if (lang === 'ru') {
+    return (
+      `<h2><tg-emoji emoji-id="6033125983572201397">👥</tg-emoji> Пригласить друга</h2>` +
+      `<p><code>${safeLink}</code></p>` +
+      `<p>Отправьте эту ссылку другу — он сможет сразу добавить вас в друзья и присоединиться к <b>Rashidov School</b>.</p>` +
+      `<tg-button-row>` +
+      `<tg-button type="url" style="primary" url="${safeShare}"><tg-emoji emoji-id="6028346797368283073">✈️</tg-emoji> Отправить</tg-button>` +
+      `</tg-button-row>`
+    );
+  }
+
+  return (
+    `<h2><tg-emoji emoji-id="6033125983572201397">👥</tg-emoji> Do'stni taklif qilish</h2>` +
+    `<p><code>${safeLink}</code></p>` +
+    `<p>Ushbu havolani do'stingizga yuboring — u sizni darhol do'stlar ro'yxatiga qo'shib, <b>Rashidov School</b>ga qo'shiladi.</p>` +
+    `<tg-button-row>` +
+    `<tg-button type="url" style="primary" url="${safeShare}"><tg-emoji emoji-id="6028346797368283073">✈️</tg-emoji> Yuborish</tg-button>` +
+    `</tg-button-row>`
+  );
+}
+
 export async function sendRichWithFallback({
   chatId,
   richHtml,

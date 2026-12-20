@@ -1,5 +1,10 @@
 import { api } from 'sdk';
-import { callStudentBot, sendStudentPhotoBytes } from '../lib/student_api.js';
+import {
+  callStudentBot,
+  extractReturnedFileId,
+  sendStudentMediaByFileId,
+  sendStudentMediaBytes,
+} from '../lib/student_api.js';
 import {
   clearBotState,
   getAdminContext,
@@ -9,20 +14,170 @@ import {
   logTransaction,
   setBotState,
 } from '../lib/supabase.js';
+import { EMOJI, renderDirectMsgPromptRich, sendRichWithFallback } from '../lib/widgets.js';
 
 export default async function (query) {
   const data = query.data || '';
   const userId = query.from.id;
 
+  if (data === 'tg_gift:cancel') {
+    await clearBotState(userId);
+    await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Отменено' });
+    if (query.message) {
+      try {
+        await api.editMessageText({
+          chat_id: query.message.chat.id,
+          message_id: query.message.message_id,
+          text: `${EMOJI.CROSS} Отправка подарка отменена.`,
+          parse_mode: 'HTML',
+        });
+      } catch {
+        await sendRichWithFallback({
+          chatId: query.message.chat.id,
+          richHtml: `<p>${EMOJI.CROSS} Отправка подарка отменена.</p>`,
+          fallbackText: `${EMOJI.CROSS} Отправка подарка отменена.`,
+        });
+      }
+    }
+    return;
+  }
+
+  if (data === 'tg_gift:skip_comment') {
+    const st = await getBotState(userId);
+    const targetId = Number(st?.data?.target_id);
+    const giftId = String(st?.data?.gift_id || '');
+    if (!st || st.state !== 'waiting_gift_comment' || !targetId || !giftId) {
+      await api.answerCallbackQuery({
+        callback_query_id: query.id,
+        text: 'Сессия подарка не найдена.',
+        show_alert: true,
+      });
+      return;
+    }
+
+    await setBotState(userId, 'waiting_gift_confirm', {
+      target_id: targetId,
+      gift_id: giftId,
+      comment: '',
+      comment_entities: [],
+    });
+    await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Без комментария' });
+    if (query.message) {
+      await api.editMessageText({
+        chat_id: query.message.chat.id,
+        message_id: query.message.message_id,
+        text:
+          `${EMOJI.PARTY} <b>Подтверждение Telegram-подарка</b>\n\n` +
+          `👤 <b>Получатель (ID):</b> <code>${targetId}</code>\n` +
+          `🎁 <b>ID подарка:</b> <code>${String(giftId).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>\n` +
+          `🤖 <b>От имени:</b> бот учеников\n` +
+          `🔒 <i>Без возможности продажи/конвертации.</i>\n` +
+          `💬 <b>Комментарий:</b> Без комментария`,
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '✅ Отправить подарок', callback_data: 'tg_gift:confirm' }],
+            [{ text: '❌ Отмена', callback_data: 'tg_gift:cancel' }],
+          ],
+        },
+      });
+    }
+    return;
+  }
+
+  if (data === 'tg_gift:confirm') {
+    const ctx = await getAdminContext(userId);
+    if (!ctx || (!ctx.isSuperadmin && !ctx.canGift)) {
+      await api.answerCallbackQuery({
+        callback_query_id: query.id,
+        text: '⛔ Нет права can_gift',
+        show_alert: true,
+      });
+      return;
+    }
+
+    const st = await getBotState(userId);
+    if (!st || st.state !== 'waiting_gift_confirm') {
+      await api.answerCallbackQuery({
+        callback_query_id: query.id,
+        text: 'Сессия подарка не найдена.',
+        show_alert: true,
+      });
+      return;
+    }
+
+    const payloadData = st.data || {};
+    const targetId = Number(payloadData.target_id);
+    const giftId = String(payloadData.gift_id || '');
+    const comment = String(payloadData.comment || '');
+    const commentEntities = Array.isArray(payloadData.comment_entities)
+      ? payloadData.comment_entities
+      : [];
+    await clearBotState(userId);
+
+    await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Отправляем подарок...' });
+    try {
+      const payload = {
+        user_id: targetId,
+        gift_id: giftId,
+        pay_for_upgrade: false,
+      };
+      if (comment) {
+        payload.text = comment;
+        if (commentEntities.length > 0) {
+          payload.text_entities = commentEntities;
+        }
+      }
+
+      // Always send from the student bot only
+      await callStudentBot('sendGift', payload);
+
+      if (query.message) {
+        await api.editMessageText({
+          chat_id: query.message.chat.id,
+          message_id: query.message.message_id,
+          text:
+            `${EMOJI.CHECK} <b>Telegram-подарок отправлен от бота учеников!</b>\n` +
+            `👤 Получатель: <code>${targetId}</code>\n` +
+            `🎁 ID подарка: <code>${giftId.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>\n` +
+            `🔒 <i>Без возможности продажи/конвертации.</i>`,
+          parse_mode: 'HTML',
+        });
+      }
+    } catch (err) {
+      const errMsg = err?.message || 'Ошибка Telegram API';
+      if (query.message) {
+        await api.editMessageText({
+          chat_id: query.message.chat.id,
+          message_id: query.message.message_id,
+          text:
+            `${EMOJI.CROSS} <b>Не удалось отправить подарок</b>\n` +
+            `<code>${String(errMsg).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code>`,
+          parse_mode: 'HTML',
+        });
+      }
+    }
+    return;
+  }
+
   if (data === 'direct_msg:cancel') {
     await clearBotState(userId);
     await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Отменено' });
     if (query.message) {
-      await api.sendMessage({
-        chat_id: query.message.chat.id,
-        text: '❌ Отправка сообщения отменена.',
-        parse_mode: 'HTML',
-      });
+      try {
+        await api.editMessageText({
+          chat_id: query.message.chat.id,
+          message_id: query.message.message_id,
+          text: `${EMOJI.CROSS} Отправка сообщения отменена.`,
+          parse_mode: 'HTML',
+        });
+      } catch {
+        await sendRichWithFallback({
+          chatId: query.message.chat.id,
+          richHtml: `<p>${EMOJI.CROSS} Отправка сообщения отменена.</p>`,
+          fallbackText: `${EMOJI.CROSS} Отправка сообщения отменена.`,
+        });
+      }
     }
     return;
   }
@@ -34,14 +189,18 @@ export default async function (query) {
       await api.answerCallbackQuery({ callback_query_id: query.id, text: '⛔ Доступ запрещён', show_alert: true });
       return;
     }
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Неверный ID ученика', show_alert: true });
+      return;
+    }
     await setBotState(userId, 'waiting_direct_msg', { target_id: targetId });
     await api.answerCallbackQuery({ callback_query_id: query.id });
     if (query.message) {
-      await api.sendMessage({
-        chat_id: query.message.chat.id,
-        text: `✉️ Отправьте сообщение для ученика <code>${targetId}</code>:`,
-        parse_mode: 'HTML',
-        reply_markup: {
+      await sendRichWithFallback({
+        chatId: query.message.chat.id,
+        richHtml: renderDirectMsgPromptRich(targetId),
+        fallbackText: `${EMOJI.PLANE} Отправьте сообщение для ученика <code>${targetId}</code>:`,
+        fallbackReplyMarkup: {
           inline_keyboard: [[{ text: '❌ Отмена', callback_data: 'direct_msg:cancel' }]],
         },
       });
@@ -80,7 +239,7 @@ export default async function (query) {
       description: `Quick gift by admin ${userId}`,
     });
 
-    const brainEmoji = '<tg-emoji emoji-id="5237799019329105246">🧠</tg-emoji>';
+    const brainEmoji = EMOJI.BRAIN;
     await api.answerCallbackQuery({
       callback_query_id: query.id,
       text: `✅ +${amount} 🧠 (Баланс: ${newBalance})`,
@@ -90,8 +249,8 @@ export default async function (query) {
     const targetLang = targetUser.language === 'ru' ? 'ru' : 'uz';
     const pushText =
       targetLang === 'ru'
-        ? `🎁 Администратор начислил тебе +${amount} ${brainEmoji}! Текущий баланс: ${newBalance} ${brainEmoji}.`
-        : `🎁 Administrator sizga +${amount} ${brainEmoji} taqdim etdi! Joriy balans: ${newBalance} ${brainEmoji}.`;
+        ? `${EMOJI.PARTY} Администратор начислил тебе +${amount} ${brainEmoji}! Текущий баланс: ${newBalance} ${brainEmoji}.`
+        : `${EMOJI.PARTY} Administrator sizga +${amount} ${brainEmoji} taqdim etdi! Joriy balans: ${newBalance} ${brainEmoji}.`;
 
     try {
       await callStudentBot('sendMessage', {
@@ -104,25 +263,51 @@ export default async function (query) {
   }
 
   if (data === 'broadcast:cancel') {
+    const ctx = await getAdminContext(userId);
+    if (!ctx) {
+      await api.answerCallbackQuery({ callback_query_id: query.id, text: '⛔ Доступ запрещён', show_alert: true });
+      return;
+    }
     await clearBotState(userId);
     if (query.message) {
-      if (query.message.photo) {
-        await api.editMessageReplyMarkup({
-          chat_id: query.message.chat.id,
-          message_id: query.message.message_id,
-        });
-        await api.sendMessage({
-          chat_id: query.message.chat.id,
-          text: '❌ Рассылка отменена.',
-          parse_mode: 'HTML',
+      const hasMedia = Boolean(
+        query.message.photo ||
+          query.message.animation ||
+          query.message.video ||
+          query.message.video_note ||
+          query.message.voice ||
+          query.message.audio ||
+          query.message.document ||
+          query.message.sticker
+      );
+      if (hasMedia) {
+        try {
+          await api.editMessageReplyMarkup({
+            chat_id: query.message.chat.id,
+            message_id: query.message.message_id,
+            reply_markup: { inline_keyboard: [] },
+          });
+        } catch {}
+        await sendRichWithFallback({
+          chatId: query.message.chat.id,
+          richHtml: `<p>${EMOJI.CROSS} Рассылка отменена.</p>`,
+          fallbackText: `${EMOJI.CROSS} Рассылка отменена.`,
         });
       } else {
-        await api.editMessageText({
-          chat_id: query.message.chat.id,
-          message_id: query.message.message_id,
-          text: '❌ Рассылка отменена.',
-          parse_mode: 'HTML',
-        });
+        try {
+          await api.editMessageText({
+            chat_id: query.message.chat.id,
+            message_id: query.message.message_id,
+            text: `${EMOJI.CROSS} Рассылка отменена.`,
+            parse_mode: 'HTML',
+          });
+        } catch {
+          await sendRichWithFallback({
+            chatId: query.message.chat.id,
+            richHtml: `<p>${EMOJI.CROSS} Рассылка отменена.</p>`,
+            fallbackText: `${EMOJI.CROSS} Рассылка отменена.`,
+          });
+        }
       }
     }
     await api.answerCallbackQuery({ callback_query_id: query.id });
@@ -131,6 +316,16 @@ export default async function (query) {
 
   if (data !== 'broadcast:confirm') {
     await api.answerCallbackQuery({ callback_query_id: query.id });
+    return;
+  }
+
+  const broadcastCtx = await getAdminContext(userId);
+  if (!broadcastCtx || (!broadcastCtx.isSuperadmin && !broadcastCtx.canSend)) {
+    await api.answerCallbackQuery({
+      callback_query_id: query.id,
+      text: '⛔ Нет права can_send',
+      show_alert: true,
+    });
     return;
   }
 
@@ -159,13 +354,16 @@ export default async function (query) {
   });
 
   const recipientIds = (payload.recipient_ids || []).map(Number);
+  const kind = payload.kind || (payload.photo_file_id ? 'photo' : 'text');
   const text = payload.text || '';
   const entities = payload.entities || [];
-  const photoFileId = payload.photo_file_id || null;
+  const fileId = payload.file_id || payload.photo_file_id || null;
+  const filename = payload.filename || 'broadcast.jpg';
+  const mime = payload.mime || 'image/jpeg';
 
-  let photoBytes = null;
-  if (photoFileId) {
-    photoBytes = await api.getFileContent(photoFileId);
+  let mediaBytes = null;
+  if (kind !== 'text' && fileId) {
+    mediaBytes = await api.getFileContent(fileId);
   }
 
   let sent = 0;
@@ -174,23 +372,28 @@ export default async function (query) {
 
   const deliverOne = async (uid) => {
     try {
-      if (photoBytes) {
+      if (mediaBytes) {
         if (cachedStudentFileId) {
-          await callStudentBot('sendPhoto', {
-            chat_id: uid,
-            photo: cachedStudentFileId,
-            caption: text || undefined,
-            caption_entities: entities.length ? entities : undefined,
-          });
-        } else {
-          const msg = await sendStudentPhotoBytes({
+          await sendStudentMediaByFileId({
             chatId: uid,
-            bytes: photoBytes,
+            kind,
+            fileId: cachedStudentFileId,
             caption: text,
             captionEntities: entities,
           });
-          if (msg?.photo?.length) {
-            cachedStudentFileId = msg.photo[msg.photo.length - 1].file_id;
+        } else {
+          const msg = await sendStudentMediaBytes({
+            chatId: uid,
+            kind,
+            bytes: mediaBytes,
+            filename,
+            mime,
+            caption: text,
+            captionEntities: entities,
+          });
+          const returnedId = extractReturnedFileId(kind, msg);
+          if (returnedId) {
+            cachedStudentFileId = returnedId;
           }
         }
       } else {
@@ -210,7 +413,7 @@ export default async function (query) {
   };
 
   let startIndex = 0;
-  if (photoBytes && recipientIds.length > 0) {
+  if (mediaBytes && recipientIds.length > 0) {
     while (startIndex < recipientIds.length && !cachedStudentFileId) {
       await deliverOne(recipientIds[startIndex]);
       startIndex += 1;
@@ -224,10 +427,10 @@ export default async function (query) {
   }
 
   if (query.message) {
-    await api.sendMessage({
-      chat_id: query.message.chat.id,
-      text: `✅ Доставлено: ${sent} | Заблокировали: ${failed}`,
-      parse_mode: 'HTML',
+    await sendRichWithFallback({
+      chatId: query.message.chat.id,
+      richHtml: `<p>${EMOJI.CHECK} <b>Рассылка завершена</b><br/>Доставлено: <b>${sent}</b> | Заблокировали: <b>${failed}</b></p>`,
+      fallbackText: `${EMOJI.CHECK} Доставлено: ${sent} | Заблокировали: ${failed}`,
     });
   }
 }

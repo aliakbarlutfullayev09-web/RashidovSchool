@@ -196,7 +196,14 @@ function MainApp() {
           setLoading(false);
 
           const startParam = tgApp?.initDataUnsafe?.start_param || '';
-          if (typeof startParam === 'string' && startParam.startsWith('friend_')) {
+          let urlTab = '';
+          try {
+            urlTab = new URLSearchParams(window.location.search).get('tab') || '';
+          } catch {}
+
+          if (startParam === 'pomodoro' || urlTab === 'pomodoro') {
+            setActiveTab(2);
+          } else if (typeof startParam === 'string' && startParam.startsWith('friend_')) {
             const targetId = Number(startParam.slice(7));
             if (Number.isInteger(targetId) && targetId > 0 && targetId !== Number(uid)) {
               friendsApi.sendRequest(targetId).catch(() => {});

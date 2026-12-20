@@ -27,15 +27,93 @@ function resolveCallerTelegramId(req, env) {
   throw Object.assign(new Error('Unauthorized'), { status: 401 });
 }
 
-async function sendTelegramMessage(fetchImpl, botToken, chatId, text, replyMarkup = null) {
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const lastMinimizeNotifyByUser = new Map();
+
+async function sendPomodoroMinimizeNotification(fetchImpl, botToken, chatId, { lang, subject, remainingFormatted, pomodoroUrl }) {
+  const safeSubject = escapeHtml(subject);
+  const safeTime = escapeHtml(remainingFormatted);
+  const safeUrl = escapeHtml(pomodoroUrl);
+
+  const isRu = lang === 'ru';
+  const richHtml = isRu
+    ? (
+        `<h2><tg-emoji emoji-id="5465665476971471368">⏸</tg-emoji> Фокус на паузе</h2>` +
+        `<p>` +
+        (safeTime ? `Осталось времени: <b>${safeTime}</b><br/>` : '') +
+        (safeSubject ? `Предмет: <b>${safeSubject}</b><br/>` : '') +
+        `Вы свернули приложение — таймер остановлен. Вернитесь в течение <b>30 секунд</b>, чтобы не потерять сессию.` +
+        `</p>` +
+        `<tg-button-row>` +
+        `<tg-button type="web_app" style="primary" url="${safeUrl}"><tg-emoji emoji-id="5890925363067886150">✨</tg-emoji> Вернуться в Помодоро</tg-button>` +
+        `</tg-button-row>`
+      )
+    : (
+        `<h2><tg-emoji emoji-id="5465665476971471368">⏸</tg-emoji> Fokus pauzada</h2>` +
+        `<p>` +
+        (safeTime ? `Qolgan vaqt: <b>${safeTime}</b><br/>` : '') +
+        (safeSubject ? `Fan: <b>${safeSubject}</b><br/>` : '') +
+        `Ilovani yig'ib qo'ydingiz — taymer to'xtatildi. Sessiyani yo'qotmaslik uchun <b>30 soniya</b> ichida qayting.` +
+        `</p>` +
+        `<tg-button-row>` +
+        `<tg-button type="web_app" style="primary" url="${safeUrl}"><tg-emoji emoji-id="5890925363067886150">✨</tg-emoji> Pomodoroga qaytish</tg-button>` +
+        `</tg-button-row>`
+      );
+
+  try {
+    const richResp = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendRichMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        disable_notification: false,
+        rich_message: { html: richHtml },
+      }),
+    });
+    if (richResp.ok) {
+      const richJson = await richResp.json().catch(() => null);
+      if (richJson?.ok) return true;
+    }
+  } catch {}
+
+  const fallbackText = isRu
+    ? (
+        `⏸ <b>Фокус на паузе</b>\n\n` +
+        (safeTime ? `⏱ Осталось: <b>${safeTime}</b>\n` : '') +
+        (safeSubject ? `📚 Предмет: <b>${safeSubject}</b>\n` : '') +
+        `Вы свернули приложение — таймер остановлен.\n` +
+        `Вернитесь в течение <b>30 секунд</b>, чтобы продолжить сессию!`
+      )
+    : (
+        `⏸ <b>Fokus pauzada</b>\n\n` +
+        (safeTime ? `⏱ Qolgan vaqt: <b>${safeTime}</b>\n` : '') +
+        (safeSubject ? `📚 Fan: <b>${safeSubject}</b>\n` : '') +
+        `Ilovani yig'ib qo'ydingiz — taymer to'xtatildi.\n` +
+        `Sessiyani davom ettirish uchun <b>30 soniya</b> ichida qayting!`
+      );
+
   const payload = {
     chat_id: chatId,
-    text,
+    text: fallbackText,
     parse_mode: 'HTML',
+    disable_notification: false,
+    reply_markup: {
+      inline_keyboard: [[
+        {
+          text: isRu ? '🍅 Вернуться в Помодоро' : '🍅 Pomodoroga qaytish',
+          web_app: { url: pomodoroUrl },
+        },
+      ]],
+    },
   };
-  if (replyMarkup) {
-    payload.reply_markup = replyMarkup;
-  }
   const resp = await fetchImpl(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -89,20 +167,16 @@ export default async function handler(req, res) {
     };
 
     if (action === 'notify_minimize') {
-      const minNotifyAllowed = await enforceRateLimit(req, res, {
-        env,
-        fetchImpl: fetch,
-        buckets: [
-          { key: `pomodoro_min_notify:${callerId}`, limit: 1, windowSeconds: 15 },
-        ],
-      });
-      if (!minNotifyAllowed) {
+      const nowMs = Date.now();
+      const lastMs = lastMinimizeNotifyByUser.get(callerId) || 0;
+      if (nowMs - lastMs < 3000) {
         return res.status(200).json({ ok: true, deduplicated: true });
       }
+      lastMinimizeNotifyByUser.set(callerId, nowMs);
 
       const subject = String(body.subject || '').slice(0, 80);
       const lang = body.lang === 'ru' ? 'ru' : 'uz';
-      const remainingText = body.remainingFormatted ? ` (${String(body.remainingFormatted).slice(0, 10)})` : '';
+      const remainingFormatted = body.remainingFormatted ? String(body.remainingFormatted).slice(0, 10) : '';
 
       // Pause focus status in DB
       await fetch(`${sbUrl}/rest/v1/users?telegram_id=eq.${callerId}`, {
@@ -112,20 +186,14 @@ export default async function handler(req, res) {
       }).catch(() => {});
 
       if (botToken) {
-        const msg = lang === 'ru'
-          ? `⏸ <b>Вы свернули Помодоро таймер${remainingText}!</b>\n${subject ? `📚 Предмет: <b>${subject}</b>\n` : ''}⏳ Таймер поставлен на паузу. У вас есть <b>30 секунд</b>, чтобы вернуться в приложение и продолжить сессию!`
-          : `⏸ <b>Pomodoro taymerni yig'ib qo'ydingiz${remainingText}!</b>\n${subject ? `📚 Fan: <b>${subject}</b>\n` : ''}⏳ Taymer to'xtatildi. Sessiyani davom ettirish uchun <b>30 soniya</b> ichida ilovaga qayting!`;
-
-        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app';
-        const replyMarkup = {
-          inline_keyboard: [[
-            {
-              text: lang === 'ru' ? '🍅 Вернуться к таймеру' : '🍅 Taymerga qaytish',
-              web_app: { url: webAppUrl },
-            },
-          ]],
-        };
-        await sendTelegramMessage(fetch, botToken, callerId, msg, replyMarkup).catch(() => {});
+        const webAppUrl = (env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app').replace(/\/$/, '');
+        const pomodoroUrl = `${webAppUrl}/?tab=pomodoro`;
+        await sendPomodoroMinimizeNotification(fetch, botToken, callerId, {
+          lang,
+          subject,
+          remainingFormatted,
+          pomodoroUrl,
+        }).catch(() => {});
       }
 
       return res.status(200).json({ ok: true });

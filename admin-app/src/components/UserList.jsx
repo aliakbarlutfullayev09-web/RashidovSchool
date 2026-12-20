@@ -45,13 +45,19 @@ export default function UserList() {
 
     const amount = parseInt(giftAmount, 10);
     const newBalance = (selectedUserForGift.balance || 0) + amount;
-    await api.updateUserBalance(selectedUserForGift.telegram_id, newBalance, amount);
-    
+    const result = await api.updateUserBalance(selectedUserForGift.telegram_id, newBalance, amount);
+    setLoading(false);
+
+    if (!result) {
+      alert('Xatolik! Balansni yangilab bo‘lmadi. Qayta urinib ko‘ring.');
+      return;
+    }
+
+    const finalBalance = result.balance ?? newBalance;
     setUsers(prev => prev.map(u => 
-      u.telegram_id === selectedUserForGift.telegram_id ? { ...u, balance: newBalance } : u
+      u.telegram_id === selectedUserForGift.telegram_id ? { ...u, balance: finalBalance } : u
     ));
 
-    setLoading(false);
     setSelectedUserForGift(null);
     setGiftAmount('');
     alert(`Muvaffaqiyatli! ${selectedUserForGift.full_name} balansiga ${amount > 0 ? '+' : ''}${amount} Neyron kiritildi.`);

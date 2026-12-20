@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     GEMINI_API_KEY: str
     USER_APP_URL: str = 'https://user-app.vercel.app'
-    ADMIN_APP_URL: str = 'https://admin-app.vercel.app'
+    ADMIN_APP_URL: str = 'https://rashidov-school-12a2.vercel.app/'
     ADMIN_USERNAME: str = 'mynus_lab'
     REFERRAL_BONUS: int = 500
     STREAK_FREEZE_COST: int = 10000
