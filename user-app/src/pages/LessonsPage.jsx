@@ -1087,12 +1087,22 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
               [0, 1, 2].map((skeletonIdx) => (
                 <div
                   key={`course-skeleton-${skeletonIdx}`}
-                  className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border p-4 flex flex-col justify-end ${
-                    isLight ? 'border-black/[0.06] bg-white shadow-sm' : 'border-white/[0.06] bg-[#1C1C1E]'
+                  aria-hidden="true"
+                  className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border ${
+                    isLight
+                      ? 'border-black/[0.06] bg-white shadow-lg'
+                      : 'border-white/[0.08] bg-[#1C1C1E] shadow-xl'
                   }`}
                 >
-                  <div className="skeleton-shimmer w-full h-full absolute inset-0 opacity-60" />
-                  <div className="relative z-10 skeleton-shimmer h-6 w-2/3 rounded-lg" />
+                  <div className="skeleton-shimmer-soft absolute inset-0" />
+                  <div className={`absolute inset-0 bg-gradient-to-t pointer-events-none ${
+                    isLight
+                      ? 'from-black/[0.08] via-transparent to-transparent'
+                      : 'from-black/55 via-black/15 to-transparent'
+                  }`} />
+                  <div className="absolute bottom-4 left-4 right-4 space-y-2">
+                    <div className="skeleton-shimmer h-6 sm:h-7 rounded-xl" style={{ width: skeletonIdx === 1 ? '52%' : '66%' }} />
+                  </div>
                 </div>
               ))
             ) : courses.length > 0 ? (
@@ -1244,41 +1254,69 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
           {/* Lessons: Grid Cards (like Courses) on Tablet/PC, Compact Rows on Phone */}
           {loading ? (
-            <>
-              {/* Phone Loading Skeletons */}
+            <div aria-busy="true" aria-label={lang === 'ru' ? 'Загрузка уроков...' : 'Darslar yuklanmoqda...'}>
+              {/* Phone Loading Skeletons (exact match to compact row layout) */}
               <div className="space-y-2.5 sm:hidden mb-6">
-                {[0, 1, 2, 3].map((idx) => (
+                {[0, 1, 2, 3, 4].map((idx) => (
                   <div
                     key={`lesson-row-skeleton-${idx}`}
-                    className={`border rounded-2xl p-2.5 flex items-center gap-3 ${
+                    aria-hidden="true"
+                    className={`border rounded-2xl p-2.5 flex items-center gap-3 shadow-sm ${
                       isLight ? 'bg-white border-black/[0.06]' : 'bg-[#1C1C1E] border-white/[0.06]'
                     }`}
                   >
-                    <div className="skeleton-shimmer w-28 aspect-video rounded-xl flex-shrink-0" />
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div className="skeleton-shimmer h-3.5 w-4/5 rounded-md" />
-                      <div className="skeleton-shimmer h-3 w-1/2 rounded-md" />
+                    <div className="relative w-28 aspect-video rounded-xl overflow-hidden flex-shrink-0">
+                      <div className="skeleton-shimmer w-full h-full rounded-xl" />
+                    </div>
+                    <div className="flex-1 min-w-0 pr-1 space-y-2">
+                      <div className="skeleton-shimmer h-3.5 rounded-md" style={{ width: idx % 2 === 0 ? '88%' : '74%' }} />
+                      <div className="skeleton-shimmer h-3 w-2/5 rounded-md" />
+                    </div>
+                    <div className="flex flex-col gap-1.5 flex-shrink-0">
+                      <div className="skeleton-shimmer-soft w-8 h-8 rounded-full" />
+                      <div className="skeleton-shimmer-soft w-8 h-8 rounded-full" />
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Tablet & PC Loading Skeletons */}
+              {/* Tablet & PC Loading Skeletons (exact match to course-style card grid) */}
               <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 mb-6">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <div
                     key={`lesson-card-skeleton-${idx}`}
-                    className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border p-4 flex flex-col justify-end gap-2 ${
-                      isLight ? 'border-black/[0.06] bg-white shadow-sm' : 'border-white/[0.06] bg-[#1C1C1E]'
+                    aria-hidden="true"
+                    className={`relative aspect-[16/10] rounded-2xl sm:rounded-3xl overflow-hidden border ${
+                      isLight
+                        ? 'border-black/[0.06] bg-white shadow-lg'
+                        : 'border-white/[0.08] bg-[#1C1C1E] shadow-xl'
                     }`}
                   >
-                    <div className="skeleton-shimmer w-full h-full absolute inset-0 opacity-60" />
-                    <div className="relative z-10 skeleton-shimmer h-5 w-3/4 rounded-lg" />
-                    <div className="relative z-10 skeleton-shimmer h-3.5 w-1/3 rounded-md" />
+                    <div className="skeleton-shimmer-soft absolute inset-0" />
+                    <div className={`absolute inset-0 bg-gradient-to-t pointer-events-none ${
+                      isLight
+                        ? 'from-black/[0.08] via-transparent to-transparent'
+                        : 'from-black/55 via-black/15 to-transparent'
+                    }`} />
+
+                    {/* Top Row: Duration Pill & Action Circle Placeholders */}
+                    <div className="absolute top-3 left-3 right-3 flex items-start justify-between">
+                      <div className="skeleton-shimmer h-6 w-16 rounded-full" />
+                      <div className="flex flex-col gap-2">
+                        <div className="skeleton-shimmer w-8 h-8 rounded-full" />
+                        <div className="skeleton-shimmer w-8 h-8 rounded-full" />
+                      </div>
+                    </div>
+
+                    {/* Bottom Title & Category Placeholders */}
+                    <div className="absolute bottom-4 left-4 right-4 space-y-2">
+                      <div className="skeleton-shimmer h-5 lg:h-6 rounded-lg" style={{ width: idx % 3 === 1 ? '64%' : '78%' }} />
+                      <div className="skeleton-shimmer h-3.5 w-2/5 rounded-md" />
+                    </div>
                   </div>
                 ))}
               </div>
-            </>
+            </div>
           ) : filteredLessons.length > 0 ? (
             <>
               {/* Phone Portrait Compact Row List */}

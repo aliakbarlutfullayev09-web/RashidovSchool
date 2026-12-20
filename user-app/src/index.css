@@ -65,7 +65,7 @@ body {
 .skeleton-shimmer {
   position: relative;
   overflow: hidden;
-  background: rgba(142, 142, 147, 0.2);
+  background: rgba(120, 120, 128, 0.14);
 }
 
 .skeleton-shimmer::after {
@@ -76,11 +76,32 @@ body {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.65) 45%,
-    rgba(0, 122, 255, 0.22) 55%,
+    rgba(255, 255, 255, 0.45) 35%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 255, 255, 0.45) 65%,
     transparent 100%
   );
-  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+  animation: skeleton-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.skeleton-shimmer-soft {
+  position: relative;
+  overflow: hidden;
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.skeleton-shimmer-soft::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: skeleton-shimmer 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 :root[data-theme="dark"] .skeleton-shimmer,
@@ -93,10 +114,34 @@ body[data-theme="dark"] .skeleton-shimmer::after {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.16) 45%,
-    rgba(56, 189, 248, 0.24) 55%,
+    rgba(255, 255, 255, 0.07) 35%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.07) 65%,
     transparent 100%
   );
+}
+
+:root[data-theme="dark"] .skeleton-shimmer-soft,
+body[data-theme="dark"] .skeleton-shimmer-soft {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme="dark"] .skeleton-shimmer-soft::after,
+body[data-theme="dark"] .skeleton-shimmer-soft::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer::after,
+  .skeleton-shimmer-soft::after {
+    animation: none;
+    display: none;
+  }
 }
 
 /* ── Scrollbar hidden ── */

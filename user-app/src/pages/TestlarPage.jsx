@@ -1846,34 +1846,47 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
       {/* Available Tests Grid (1-col Phone, 2-col Tablet, 3-col PC) */}
       {examLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          aria-busy="true"
+          aria-label={lang === 'ru' ? 'Загрузка тестов...' : 'Testlar yuklanmoqda...'}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           {[0, 1, 2].map((skeletonIdx) => (
             <div
               key={`exam-skeleton-${skeletonIdx}`}
-              className={`border rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 ${
+              aria-hidden="true"
+              className={`border rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-md ${
                 isLight
-                  ? 'bg-white border-black/[0.06] shadow-sm'
-                  : 'bg-[#1C1C1E] border-white/[0.06] shadow-sm'
+                  ? 'bg-white border-black/[0.06]'
+                  : 'bg-[#1C1C1E] border-white/[0.08]'
               }`}
             >
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-2 flex-1">
-                    <div className="skeleton-shimmer h-4 w-20 rounded-full" />
-                    <div className="skeleton-shimmer h-5 w-4/5 rounded-lg" />
+                {/* Badge + Title + Variant Code Box */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="skeleton-shimmer h-5 w-24 rounded-full" />
+                    <div className="skeleton-shimmer h-4 sm:h-5 rounded-lg" style={{ width: skeletonIdx === 1 ? '76%' : '88%' }} />
+                    <div className="skeleton-shimmer h-4 w-3/5 rounded-lg" />
                   </div>
-                  <div className="skeleton-shimmer h-8 w-10 rounded-xl shrink-0" />
+                  <div className="skeleton-shimmer-soft min-w-9 h-8 w-10 rounded-xl shrink-0" />
                 </div>
-                <div className="space-y-1.5">
-                  <div className="skeleton-shimmer h-3.5 w-full rounded-md" />
-                  <div className="skeleton-shimmer h-3.5 w-2/3 rounded-md" />
+
+                {/* Description lines */}
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="skeleton-shimmer-soft h-3 w-full rounded-md" />
+                  <div className="skeleton-shimmer-soft h-3 w-4/5 rounded-md" />
                 </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <div className="skeleton-shimmer h-6 w-20 rounded-xl" />
+
+                {/* Specs Chips */}
+                <div className="flex items-center flex-wrap gap-1.5 pt-0.5">
+                  <div className="skeleton-shimmer h-6 w-24 rounded-xl" />
                   <div className="skeleton-shimmer h-6 w-20 rounded-xl" />
                 </div>
               </div>
-              <div className="skeleton-shimmer h-10 w-full rounded-2xl" />
+
+              {/* Action Button Placeholder */}
+              <div className="skeleton-shimmer h-10 sm:h-11 w-full rounded-2xl" />
             </div>
           ))}
         </div>
