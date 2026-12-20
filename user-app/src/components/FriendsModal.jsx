@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  X, Users, UserPlus, Search, Check, UserCheck,
+  X, Users, Search, Check,
   Flame, Clock, Share2, Loader2, UserMinus
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
@@ -59,8 +59,6 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
   const [outgoing, setOutgoing] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [searching, setSearching] = useState(false);
   const [invitingId, setInvitingId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -87,41 +85,14 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     }
   }, [isOpen, initialSubTab, loadOverview]);
 
-  useEffect(() => {
-    const q = searchQuery.trim();
-    if (q.length < 2) {
-      setSearchResults([]);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      const res = await friendsApi.search(q);
-      if (res?.ok) {
-        setSearchResults(res.users || []);
-      }
-      setSearching(false);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const handleSendRequest = async (targetId) => {
-    impactMedium();
-    const res = await friendsApi.sendRequest(targetId);
-    if (res?.ok) {
-      notificationSuccess?.();
-      setSearchResults((prev) =>
-        prev.map((u) => (u.telegram_id === targetId ? { ...u, friendship_status: res.status } : u))
-      );
-      loadOverview();
-      showToast(
-        res.status === 'accepted'
-          ? (isRu ? 'Теперь вы друзья!' : "Endi siz do'stsiz!")
-          : (isRu ? 'Заявка отправлена!' : "So'rov yuborildi!")
-      );
-    } else {
-      showToast(res?.error || (isRu ? 'Ошибка отправки заявки' : "So'rov yuborishda xatolik"));
-    }
-  };
+  const normalizedQuery = searchQuery.trim().replace(/^@/, '').toLowerCase();
+  const filteredFriends = normalizedQuery
+    ? friends.filter((f) => {
+        const nameMatch = (f.full_name || '').toLowerCase().includes(normalizedQuery);
+        const userMatch = (f.username || '').toLowerCase().includes(normalizedQuery);
+        return nameMatch || userMatch;
+      })
+    : friends;
 
   const handleRespond = async (friendshipId, decision) => {
     impactLight();
@@ -280,7 +251,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
         )}
       </AnimatePresence>
 
-      {/* Search bar + Invite button */}
+      {/* Search bar (filters inside friends only) + Invite button */}
       <div className="px-4 pt-3">
         <div className="flex items-center gap-2">
           <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border ${
@@ -291,10 +262,9 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isRu ? 'Поиск по @username или имени...' : "@username yoki ism bo'yicha qidirish..."}
+              placeholder={isRu ? 'Поиск среди друзей...' : "Do'stlar orasidan qidirish..."}
               className="w-full bg-transparent text-xs outline-none placeholder:text-slate-400"
             />
-            {searching && <Loader2 className="w-4 h-4 animate-spin text-blue-500 shrink-0" />}
           </div>
           <button
             onClick={handleShareInviteLink}
@@ -304,56 +274,6 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
             <span>{isRu ? 'Пригласить' : 'Taklif'}</span>
           </button>
         </div>
-
-        {/* Search results */}
-        {searchQuery.trim().length >= 2 && (
-          <div className={`mt-2 rounded-2xl border p-2 max-h-48 overflow-y-auto ${cardBg}`}>
-            {searchResults.length === 0 && !searching ? (
-              <p className="text-xs text-center py-3 text-slate-400">
-                {isRu ? 'Никого не найдено' : 'Hech kim topilmadi'}
-              </p>
-            ) : (
-              searchResults.map((u) => (
-                <div key={u.telegram_id} className="flex items-center justify-between p-2 rounded-xl">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <FriendAvatar friend={u} size="w-9 h-9" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold truncate">{u.full_name}</p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {u.username ? `@${u.username}` : `ID: ${u.telegram_id}`}
-                      </p>
-                    </div>
-                  </div>
-                  {u.friendship_status === 'accepted' ? (
-                    <span className="text-[11px] font-bold text-emerald-500 flex items-center gap-1">
-                      <UserCheck className="w-3.5 h-3.5" />
-                      {isRu ? 'Друг' : "Do'st"}
-                    </span>
-                  ) : u.friendship_status === 'pending_sent' ? (
-                    <span className="text-[11px] font-semibold text-slate-400">
-                      {isRu ? 'Отправлено' : 'Yuborildi'}
-                    </span>
-                  ) : u.friendship_status === 'pending_received' ? (
-                    <button
-                      onClick={() => handleRespond(u.friendship_id, 'accept')}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[11px] font-bold"
-                    >
-                      {isRu ? 'Принять' : 'Qabul'}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleSendRequest(u.telegram_id)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-500 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition"
-                    >
-                      <UserPlus className="w-3 h-3" />
-                      {isRu ? 'Добавить' : "Qo'shish"}
-                    </button>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        )}
       </div>
 
       {/* Sub-tabs */}
@@ -431,12 +351,19 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
               </p>
               <p className="text-xs text-slate-400">
                 {isRu
-                  ? 'Найдите друзей по @username или отправьте им пригласительную ссылку!'
-                  : "@username orqali qidiring yoki taklif havolasini yuboring!"}
+                  ? 'Отправьте друзьям пригласительную ссылку!'
+                  : "Do'stlaringizga taklif havolasini yuboring!"}
+              </p>
+            </div>
+          ) : filteredFriends.length === 0 ? (
+            <div className="text-center py-10 px-4">
+              <Search className="w-8 h-8 mx-auto text-slate-400 mb-2 opacity-60" />
+              <p className="text-xs text-slate-400">
+                {isRu ? 'Среди друзей никого не найдено' : "Do'stlar orasidan hech kim topilmadi"}
               </p>
             </div>
           ) : (
-            friends.map((friend) => (
+            filteredFriends.map((friend) => (
               <div key={friend.telegram_id} className={`rounded-2xl border p-3.5 ${cardBg}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
