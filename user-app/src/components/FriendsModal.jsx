@@ -29,14 +29,14 @@ function FriendAvatar({ friend, size = 'w-11 h-11' }) {
   );
 }
 
-export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0, inlineDesktop = false }) {
+export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0, inlineDesktop = false, initialSubTab = 'friends' }) {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
   const { lang } = useLanguage();
   const isRu = lang === 'ru';
   const { impactLight, impactMedium, notificationSuccess } = useHaptic();
 
-  const [activeSubTab, setActiveSubTab] = useState('friends'); // 'friends' | 'leaderboard' | 'requests'
+  const [activeSubTab, setActiveSubTab] = useState(initialSubTab); // 'friends' | 'leaderboard' | 'requests'
   const [loading, setLoading] = useState(false);
   const [friends, setFriends] = useState([]);
   const [incoming, setIncoming] = useState([]);
@@ -67,9 +67,10 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
 
   useEffect(() => {
     if (isOpen) {
+      setActiveSubTab(initialSubTab || 'friends');
       loadOverview();
     }
-  }, [isOpen, loadOverview]);
+  }, [isOpen, initialSubTab, loadOverview]);
 
   useEffect(() => {
     const q = searchQuery.trim();

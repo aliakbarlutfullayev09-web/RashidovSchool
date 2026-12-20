@@ -86,6 +86,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFriendsOpen, setIsFriendsOpen] = useState(false);
+  const [friendsInitialTab, setFriendsInitialTab] = useState('friends');
   const [previewProfileColor, setPreviewProfileColor] = useState(null);
   const [focusStats, setFocusStats] = useState({ rank: null, weekly_minutes: 0 });
   const [focusStatsLoading, setFocusStatsLoading] = useState(true);
@@ -113,24 +114,8 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
     };
   }, []);
 
-  const handleRankTap = (e) => {
-    impactLight();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const hasCoords = e.clientX !== 0 || e.clientY !== 0;
-    const x = hasCoords ? e.clientX - rect.left : rect.width / 2;
-    const y = hasCoords ? e.clientY - rect.top : rect.height * 0.35;
-
-    setIsRankGrayed(true);
-    if (rankGrayTimerRef.current) clearTimeout(rankGrayTimerRef.current);
-    rankGrayTimerRef.current = setTimeout(() => {
-      setIsRankGrayed(false);
-    }, 1000);
-
-    const popupId = `${Date.now()}_${Math.random()}`;
-    setRankPopups((prev) => [...prev.slice(-2), { id: popupId, x, y }]);
-    setTimeout(() => {
-      setRankPopups((prev) => prev.filter((p) => p.id !== popupId));
-    }, 1100);
+  const handleRankTap = () => {
+    toggleModal('friends_leaderboard');
   };
 
   const isAnyModalOpen = isEditProfileOpen || isTopUpOpen || isSupportOpen || isSettingsOpen || isFriendsOpen;
@@ -162,11 +147,19 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
       setIsFriendsOpen(false);
       setIsEditProfileOpen(prev => isDesktop ? !prev : true);
     } else if (modalName === 'friends') {
+      setFriendsInitialTab('friends');
       setIsSettingsOpen(false);
       setIsSupportOpen(false);
       setIsTopUpOpen(false);
       setIsEditProfileOpen(false);
       setIsFriendsOpen(prev => isDesktop ? !prev : true);
+    } else if (modalName === 'friends_leaderboard') {
+      setFriendsInitialTab('leaderboard');
+      setIsSettingsOpen(false);
+      setIsSupportOpen(false);
+      setIsTopUpOpen(false);
+      setIsEditProfileOpen(false);
+      setIsFriendsOpen(true);
     }
   };
 
@@ -669,6 +662,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
                       onClose={() => setIsFriendsOpen(false)}
                       user={user}
                       weeklyMinutes={focusStats.weekly_minutes || 0}
+                      initialSubTab={friendsInitialTab}
                       inlineDesktop={true}
                     />
                   )}
@@ -725,6 +719,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction }
             onClose={() => setIsFriendsOpen(false)}
             user={user}
             weeklyMinutes={focusStats.weekly_minutes || 0}
+            initialSubTab={friendsInitialTab}
           />
         </>
       )}
