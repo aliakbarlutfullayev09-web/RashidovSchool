@@ -259,7 +259,6 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
   }, [totalSeconds, taskTitle, lang]);
 
   const handleAppRestored = useCallback(() => {
-    minimizeNotifiedRef.current = false;
     setGraceState((prev) => {
       if (!prev) return null;
       if (Date.now() > prev.expiresAt) {

@@ -89,6 +89,17 @@ export default async function handler(req, res) {
     };
 
     if (action === 'notify_minimize') {
+      const minNotifyAllowed = await enforceRateLimit(req, res, {
+        env,
+        fetchImpl: fetch,
+        buckets: [
+          { key: `pomodoro_min_notify:${callerId}`, limit: 1, windowSeconds: 15 },
+        ],
+      });
+      if (!minNotifyAllowed) {
+        return res.status(200).json({ ok: true, deduplicated: true });
+      }
+
       const subject = String(body.subject || '').slice(0, 80);
       const lang = body.lang === 'ru' ? 'ru' : 'uz';
       const remainingText = body.remainingFormatted ? ` (${String(body.remainingFormatted).slice(0, 10)})` : '';

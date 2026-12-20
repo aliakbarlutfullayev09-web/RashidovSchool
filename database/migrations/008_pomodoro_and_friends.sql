@@ -333,7 +333,7 @@ BEGIN
             WHERE id = v_existing.id;
             RETURN jsonb_build_object('ok', TRUE, 'status', 'accepted', 'friendship_id', v_existing.id);
         ELSIF v_existing.status = 'pending' AND v_existing.requester_id = v_uid THEN
-            RETURN jsonb_build_object('ok', TRUE, 'status', 'pending_sent', 'friendship_id', v_existing.id);
+            RETURN jsonb_build_object('ok', TRUE, 'status', 'pending_sent', 'already_pending', TRUE, 'friendship_id', v_existing.id);
         ELSE
             -- Re-open declined friendship
             UPDATE public.friendships

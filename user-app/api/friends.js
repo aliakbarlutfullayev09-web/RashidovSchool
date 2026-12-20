@@ -134,7 +134,18 @@ export default async function handler(req, res) {
       }
       const data = await resp.json();
 
-      if (data?.ok && data.status === 'pending_sent' && botToken) {
+      if (data?.ok && data.status === 'pending_sent' && !data.already_pending && botToken) {
+        const notifyAllowed = await enforceRateLimit(req, res, {
+          env,
+          fetchImpl: fetch,
+          buckets: [
+            { key: `friend_req_notify:${callerId}:${targetId}`, limit: 1, windowSeconds: 300 },
+          ],
+        });
+        if (!notifyAllowed) {
+          return res.status(200).json(data);
+        }
+
         const callerResp = await fetch(
           `${sbUrl}/rest/v1/users?telegram_id=eq.${callerId}&select=full_name,username&limit=1`,
           { headers: sbHeaders }
@@ -147,33 +158,26 @@ export default async function handler(req, res) {
         const targetRow = targetResp.ok ? (await targetResp.json())?.[0] : null;
         const callerName = callerRow?.full_name || 'Student';
         const targetLang = targetRow?.language === 'ru' ? 'ru' : 'uz';
-        const webAppUrl = env.USER_APP_URL || env.WEBAPP_URL || 'https://rashidov-school.vercel.app';
 
         const msg = targetLang === 'ru'
           ? `👋 <b>Новая заявка в друзья!</b>\nПользователь <b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} хочет добавить вас в друзья.`
           : `👋 <b>Yangi do'stlik so'rovi!</b>\n<b>${callerName}</b>${callerRow?.username ? ` (@${callerRow.username})` : ''} sizni do'stlar ro'yxatiga qo'shmoqchi.`;
 
         const fid = data.friendship_id;
-        await sendTelegramMessage(fetch, botToken, targetId, msg, {
-          inline_keyboard: [
-            ...(fid
-              ? [[
-                  {
-                    text: targetLang === 'ru' ? '✅ Принять' : '✅ Qabul qilish',
-                    callback_data: `friend_accept:${fid}`,
-                  },
-                  {
-                    text: targetLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
-                    callback_data: `friend_decline:${fid}`,
-                  },
-                ]]
-              : []),
-            [{
-              text: targetLang === 'ru' ? '👥 Открыть Друзья' : "👥 Do'stlarni ochish",
-              web_app: { url: webAppUrl },
-            }],
-          ],
-        }).catch(() => {});
+        if (fid) {
+          await sendTelegramMessage(fetch, botToken, targetId, msg, {
+            inline_keyboard: [[
+              {
+                text: targetLang === 'ru' ? '✅ Принять' : '✅ Qabul qilish',
+                callback_data: `friend_accept:${fid}`,
+              },
+              {
+                text: targetLang === 'ru' ? '❌ Отклонить' : '❌ Rad etish',
+                callback_data: `friend_decline:${fid}`,
+              },
+            ]],
+          }).catch(() => {});
+        }
       }
 
       return res.status(200).json(data);
