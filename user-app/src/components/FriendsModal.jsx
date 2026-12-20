@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Users, UserPlus, Search, Check, UserCheck,
-  Flame, Clock, Share2, Send, Loader2, Sparkles, UserMinus, BadgeCheck
+  Flame, Clock, Share2, Send, Loader2, Sparkles, UserMinus
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -431,10 +431,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold truncate flex items-center gap-1">
-                        <span className="truncate">{friend.full_name}</span>
-                        <BadgeCheck className="w-4 h-4 text-[#2AABEE] shrink-0" />
-                      </p>
+                      <p className="text-sm font-bold truncate">{friend.full_name}</p>
                       <p className="text-[11px] text-slate-400 truncate">
                         {friend.username ? `@${friend.username}` : ''}
                         {friend.is_focusing && (
@@ -511,13 +508,8 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                 </div>
                 <FriendAvatar friend={entry} size="w-9 h-9" />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold truncate flex items-center gap-1">
-                    <span className="truncate">
-                      {entry.full_name} {entry.isMe ? (isRu ? '(Вы)' : '(Siz)') : ''}
-                    </span>
-                    {!entry.isMe && (
-                      <BadgeCheck className="w-3.5 h-3.5 text-[#2AABEE] shrink-0" />
-                    )}
+                  <p className="text-xs font-bold truncate">
+                    {entry.full_name} {entry.isMe ? (isRu ? '(Вы)' : '(Siz)') : ''}
                   </p>
                   <p className="text-[11px] text-slate-400">
                     🔥 {entry.streak_days || 0} {isRu ? 'дн.' : 'kun'}
