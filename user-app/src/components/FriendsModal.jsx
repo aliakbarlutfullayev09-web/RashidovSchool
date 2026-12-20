@@ -182,32 +182,27 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
     <div
       className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
     >
-      {/* Top Bar (safe-area aware, centered title between Telegram back & menu controls) */}
+      {/* Top Bar (matches TopUpModal / SettingsModal exact height & safe-area alignment) */}
       <div
-        className={`relative flex items-center ${inlineDesktop ? 'justify-between px-5 py-4' : 'justify-center px-4 pb-3'} border-b ${isLight ? 'border-black/[0.06]' : 'border-white/10'} shrink-0`}
+        className={`relative flex items-center ${inlineDesktop ? 'justify-between px-5 py-4' : 'justify-center px-4 pb-3'} border-b ${isLight ? 'border-black/5 bg-white/80' : 'border-white/5 bg-[#121214]/80'} backdrop-blur-xl shrink-0`}
         style={{
-          paddingTop: inlineDesktop ? '16px' : 'max(calc(var(--safe-area-top, 0px) + 10px), 14px)',
+          paddingTop: inlineDesktop ? '16px' : 'max(calc(var(--safe-area-top, 0px) + 6px), 12px)',
         }}
       >
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
             <Users className="w-4 h-4" />
           </div>
-          <div className={inlineDesktop ? '' : 'text-left'}>
-            <h2 className="text-base font-extrabold leading-tight">
-              {isRu ? 'Друзья' : "Do'stlar"}
-            </h2>
-            <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              {friends.length} {isRu ? 'в списке' : "ro'yxatda"}
-            </p>
-          </div>
+          <h2 className="text-base font-extrabold leading-tight">
+            {isRu ? 'Друзья' : "Do'stlar"}
+          </h2>
         </div>
 
         {(inlineDesktop || !isTelegramWebApp) && (
           <button
             onClick={onClose}
             aria-label="Close"
-            className={`${inlineDesktop ? '' : 'absolute right-4 bottom-3'} w-8 h-8 rounded-full flex items-center justify-center ${
+            className={`${inlineDesktop ? '' : 'absolute right-4 top-1/2 -translate-y-1/2'} w-8 h-8 rounded-full flex items-center justify-center ${
               isLight ? 'bg-slate-100 text-slate-600' : 'bg-white/10 text-slate-300'
             }`}
           >
