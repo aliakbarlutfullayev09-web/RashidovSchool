@@ -144,9 +144,14 @@ export function useTelegram() {
     }
 
     // Fallback: If in Telegram and topInset is 0 in fullscreen, provide comfortable status bar breathing room
-    if (isTelegram && topInset === 0 && Boolean(tg?.isFullscreen)) {
-      const platform = tg?.platform?.toLowerCase?.() || '';
-      topInset = platform === 'android' ? 32 : 44;
+    const platform = tg?.platform?.toLowerCase?.() || '';
+    const isDesktopTg = ['tdesktop', 'macos', 'web', 'weba', 'webk', 'unigram'].includes(platform);
+    if (isTelegram && topInset === 0) {
+      if (isDesktopTg) {
+        topInset = 8; // Compact breathing room below native desktop Telegram titlebar
+      } else if (Boolean(tg?.isFullscreen)) {
+        topInset = platform === 'android' ? 32 : 44;
+      }
     } else if (!isTelegram && topInset === 0) {
       topInset = 16; // Standard non-Telegram viewport breathing room
     }
