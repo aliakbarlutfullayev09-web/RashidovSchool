@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { rubberBand, stepSpring, type Spring } from './engine';
 import { DATE_REEL, type ReelOption } from './glass-reel-picker';
 
@@ -17,8 +17,8 @@ const HORIZONTAL_REEL = {
   fade: 1.55,
   drag: 82,
   friction: DATE_REEL.friction,
-  spring: DATE_REEL.spring,
-  set: DATE_REEL.set,
+  spring: { omega: 13.5, zeta: 0.86 },
+  set: { omega: 12.75, zeta: 0.92 },
   stretch: DATE_REEL.stretch,
   wheel: 70,
   wheelSpring: DATE_REEL.wheelSpring,
@@ -57,6 +57,7 @@ export default function HorizontalGlassReel({
   const containerRef = useRef<HTMLDivElement>(null);
   const trackNodesRef = useRef<(HTMLDivElement | null)[]>([]);
   const lensNodesRef = useRef<(HTMLDivElement | null)[]>([]);
+  const [isMoving, setIsMoving] = useState(false);
   const shownRef = useRef<string[]>(new Array(NODES * 2).fill(''));
   const optionsRef = useRef(options);
   const onChangeRef = useRef(onChange);
@@ -204,26 +205,25 @@ export default function HorizontalGlassReel({
         emitIndex(s.target, s.commit);
       }
     } else if (s.motion === 'wheel') {
-      const done = stepSpring(
+      const stillMoving = stepSpring(
         s.spring,
         s.wheelTarget,
-        HORIZONTAL_REEL.wheelSpring.omega,
-        HORIZONTAL_REEL.wheelSpring.zeta,
+        HORIZONTAL_REEL.wheelSpring,
         dt,
       );
       s.pos = s.spring.x;
       emitIndex(Math.round(s.pos), false);
       s.wheelIdle += dt;
-      if (done && s.wheelIdle > 0.14) {
+      if (!stillMoving && s.wheelIdle > 0.14) {
         s.target = land(s.wheelTarget);
         s.pace = HORIZONTAL_REEL.spring;
         s.motion = 'spring';
       }
     } else if (s.motion === 'spring') {
-      const done = stepSpring(s.spring, s.target, s.pace.omega, s.pace.zeta, dt);
+      const stillMoving = stepSpring(s.spring, s.target, s.pace, dt);
       s.pos = s.spring.x;
       emitIndex(Math.round(s.pos), false);
-      if (done) {
+      if (!stillMoving) {
         s.pos = s.target;
         s.spring.x = s.target;
         s.spring.v = 0;
@@ -238,11 +238,13 @@ export default function HorizontalGlassReel({
     } else {
       s.raf = 0;
       s.lastTime = 0;
+      setIsMoving(false);
     }
   };
 
   const wake = () => {
     const s = stateRef.current;
+    setIsMoving(true);
     if (!s.raf) {
       s.lastTime = 0;
       s.raf = requestAnimationFrame(tick);
@@ -292,6 +294,7 @@ export default function HorizontalGlassReel({
     }
     s.dragging = true;
     s.motion = 'drag';
+    setIsMoving(true);
     s.dragStartX = e.clientX;
     s.dragStartPos = s.pos;
     s.samples = [{ x: e.clientX, t: performance.now() }];
@@ -465,18 +468,29 @@ export default function HorizontalGlassReel({
       {/* Center Liquid Glass lens pill magnifying the active option */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full overflow-hidden flex items-center justify-center"
+        className="pointer-events-none absolute top-1/2 left-1/2 rounded-full overflow-hidden flex items-center justify-center transition-all duration-200 ease-out will-change-transform"
         style={{
           width: lensWidth,
           height: 36,
+          transform: isMoving
+            ? 'translate(-50%, -50%) scale(1.07, 1.12)'
+            : 'translate(-50%, -50%) scale(1, 1)',
           background: isLight
-            ? 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.72) 100%)'
-            : 'linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.09) 100%)',
-          backdropFilter: 'blur(14px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(14px) saturate(180%)',
+            ? isMoving
+              ? 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.68) 100%)'
+              : 'linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.72) 100%)'
+            : isMoving
+              ? 'linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.11) 100%)'
+              : 'linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.09) 100%)',
+          backdropFilter: isMoving ? 'blur(16px) saturate(200%)' : 'blur(14px) saturate(180%)',
+          WebkitBackdropFilter: isMoving ? 'blur(16px) saturate(200%)' : 'blur(14px) saturate(180%)',
           boxShadow: isLight
-            ? 'inset 0 0 0 1px rgba(255,255,255,0.95), 0 0 0 0.5px rgba(0,0,0,0.08), 0 4px 14px rgba(0,0,0,0.09), inset 0 1px 1px rgba(255,255,255,1)'
-            : 'inset 0 0 0 1px rgba(255,255,255,0.22), 0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.28)',
+            ? isMoving
+              ? 'inset 0 0 0 1px rgba(255,255,255,1), 0 0 0 0.5px rgba(0,122,255,0.16), 0 8px 20px rgba(0,0,0,0.13), inset 0 1px 1.5px rgba(255,255,255,1)'
+              : 'inset 0 0 0 1px rgba(255,255,255,0.95), 0 0 0 0.5px rgba(0,0,0,0.08), 0 4px 14px rgba(0,0,0,0.09), inset 0 1px 1px rgba(255,255,255,1)'
+            : isMoving
+              ? 'inset 0 0 0 1px rgba(255,255,255,0.32), 0 10px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.36)'
+              : 'inset 0 0 0 1px rgba(255,255,255,0.22), 0 6px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.28)',
         }}
       >
         {Array.from({ length: NODES }).map((_, slot) => (
