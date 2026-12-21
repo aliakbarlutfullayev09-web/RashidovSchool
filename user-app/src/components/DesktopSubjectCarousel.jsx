@@ -151,6 +151,7 @@ export default function DesktopSubjectCarousel({
 
     if (virtualIndex !== normalizedIndex) {
       isResettingRef.current = true;
+      virtualIndexRef.current = normalizedIndex;
       setWithTransition(false);
       setVirtualIndex(normalizedIndex);
 
@@ -178,13 +179,14 @@ export default function DesktopSubjectCarousel({
   }, [goToNext, isPaused, isHovered, isFocused, prefersReducedMotion, total]);
 
   // Two-finger trackpad horizontal swipe + mouse wheel (vertical deltaY) support
-  // Strictly 1 swipe/scroll gesture = 1 subject card (locked until momentum stops or direction reverses)
+  // Strictly 1 swipe/scroll gesture = 1 subject card (animation cooldown + momentum idle lock)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || total <= 1) return;
 
     let acc = 0;
-    let locked = false;
+    let momentumLocked = false;
+    let lockedUntil = 0;
     let lastDir = 0;
     let idleTimer = 0;
 
@@ -197,22 +199,24 @@ export default function DesktopSubjectCarousel({
 
       e.preventDefault();
 
+      const now = performance.now();
       const dir = Math.sign(delta);
       clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
         acc = 0;
-        locked = false;
+        momentumLocked = false;
         lastDir = 0;
-      }, 160);
+      }, 240);
 
-      if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
-        locked = false;
+      // Ignore tiny opposite rebound bounces at the end of a swipe
+      if (momentumLocked && dir !== lastDir && Math.abs(delta) >= 24 && now >= lockedUntil - 200) {
+        momentumLocked = false;
         acc = 0;
       }
-      if (locked || isResettingRef.current) return;
+      if (momentumLocked || now < lockedUntil || isResettingRef.current) return;
 
       acc += delta;
-      if (Math.abs(acc) >= 28) {
+      if (Math.abs(acc) >= 32) {
         if (acc > 0) {
           goToNext();
           lastDir = 1;
@@ -221,7 +225,8 @@ export default function DesktopSubjectCarousel({
           lastDir = -1;
         }
         acc = 0;
-        locked = true;
+        momentumLocked = true;
+        lockedUntil = now + 520;
       }
     };
 

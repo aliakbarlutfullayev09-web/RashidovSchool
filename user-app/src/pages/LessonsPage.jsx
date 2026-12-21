@@ -291,14 +291,15 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
   subjectNavRef.current = { next: handleNextSubject, prev: handlePrevSubject };
 
   // Two-finger trackpad horizontal swipe + mouse wheel (vertical deltaY) for narrow-window subject carousel
-  // Strictly 1 swipe/scroll gesture = 1 subject card (locked until momentum stops or direction reverses)
+  // Strictly 1 swipe/scroll gesture = 1 subject card (animation cooldown + momentum idle lock)
   useEffect(() => {
     if (currentView !== 'carousel' || isDesktop) return;
     const el = mobileCarouselRef.current;
     if (!el || (subjects.length || 0) <= 1) return;
 
     let acc = 0;
-    let locked = false;
+    let momentumLocked = false;
+    let lockedUntil = 0;
     let lastDir = 0;
     let idleTimer = 0;
 
@@ -311,22 +312,23 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
       e.preventDefault();
 
+      const now = performance.now();
       const dir = Math.sign(delta);
       clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
         acc = 0;
-        locked = false;
+        momentumLocked = false;
         lastDir = 0;
-      }, 160);
+      }, 240);
 
-      if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
-        locked = false;
+      if (momentumLocked && dir !== lastDir && Math.abs(delta) >= 24 && now >= lockedUntil - 160) {
+        momentumLocked = false;
         acc = 0;
       }
-      if (locked) return;
+      if (momentumLocked || now < lockedUntil) return;
 
       acc += delta;
-      if (Math.abs(acc) >= 28) {
+      if (Math.abs(acc) >= 32) {
         if (acc > 0) {
           subjectNavRef.current.next();
           lastDir = 1;
@@ -335,7 +337,8 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
           lastDir = -1;
         }
         acc = 0;
-        locked = true;
+        momentumLocked = true;
+        lockedUntil = now + 420;
       }
     };
 
