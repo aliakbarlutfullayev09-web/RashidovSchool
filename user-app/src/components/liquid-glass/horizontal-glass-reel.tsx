@@ -358,6 +358,11 @@ export default function HorizontalGlassReel({
     const el = containerRef.current;
     if (!el) return;
 
+    let acc = 0;
+    let locked = false;
+    let lastDir = 0;
+    let idleTimer = 0;
+
     const onWheel = (e: WheelEvent) => {
       const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       const dx = e.deltaX * unitScale;
@@ -369,24 +374,39 @@ export default function HorizontalGlassReel({
       e.preventDefault();
       e.stopPropagation();
 
-      const s = stateRef.current;
-      if (s.motion !== 'wheel') {
-        s.wheelTarget = s.pos;
-        s.spring.x = s.pos;
-        s.spring.v = 0;
+      const dir = Math.sign(delta);
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        acc = 0;
+        locked = false;
+        lastDir = 0;
+      }, 160);
+
+      // Allow immediate reversal of direction, otherwise stay locked until momentum stops
+      if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
+        locked = false;
+        acc = 0;
       }
-      const maxIdx = Math.max(0, optionsRef.current.length - 1);
-      const next = s.wheelTarget + delta / HORIZONTAL_REEL.wheel;
-      s.wheelTarget = clamp(next, -0.45, maxIdx + 0.45);
-      s.wheelIdle = 0;
-      s.motion = 'wheel';
-      s.commit = true;
-      wake();
+      if (locked) return;
+
+      acc += delta;
+      if (Math.abs(acc) >= 28) {
+        const step = acc > 0 ? 1 : -1;
+        const base =
+          stateRef.current.motion === 'spring'
+            ? stateRef.current.target
+            : Math.round(stateRef.current.pos);
+        settle(land(base + step), { commit: true });
+        acc = 0;
+        locked = true;
+        lastDir = step;
+      }
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       el.removeEventListener('wheel', onWheel);
+      clearTimeout(idleTimer);
     };
   }, []);
 

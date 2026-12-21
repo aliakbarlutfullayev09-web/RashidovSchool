@@ -178,13 +178,15 @@ export default function DesktopSubjectCarousel({
   }, [goToNext, isPaused, isHovered, isFocused, prefersReducedMotion, total]);
 
   // Two-finger trackpad horizontal swipe (Windows Precision Touchpad & macOS Trackpad) + Shift+Wheel
+  // Strictly 1 swipe gesture = 1 subject card (locked until momentum stops or direction reverses)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || total <= 1) return;
 
     let accX = 0;
-    let lockedUntil = 0;
-    let resetTimer = 0;
+    let locked = false;
+    let lastDir = 0;
+    let idleTimer = 0;
 
     const onWheel = (e) => {
       const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
@@ -195,32 +197,41 @@ export default function DesktopSubjectCarousel({
       if (!isHorizontal && !isShiftScroll) return;
 
       const delta = isHorizontal ? dx : dy;
+      if (Math.abs(delta) < 0.5) return;
       e.preventDefault();
 
-      const now = performance.now();
-      clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
+      const dir = Math.sign(delta);
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
         accX = 0;
-      }, 180);
+        locked = false;
+        lastDir = 0;
+      }, 160);
 
-      if (now < lockedUntil) return;
+      if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
+        locked = false;
+        accX = 0;
+      }
+      if (locked) return;
 
       accX += delta;
-      if (Math.abs(accX) >= 45) {
+      if (Math.abs(accX) >= 28) {
         if (accX > 0) {
           goToNext();
+          lastDir = 1;
         } else {
           goToPrev();
+          lastDir = -1;
         }
         accX = 0;
-        lockedUntil = now + 420;
+        locked = true;
       }
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       el.removeEventListener('wheel', onWheel);
-      clearTimeout(resetTimer);
+      clearTimeout(idleTimer);
     };
   }, [goToNext, goToPrev, total]);
 

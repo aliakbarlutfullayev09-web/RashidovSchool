@@ -291,14 +291,16 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
   subjectNavRef.current = { next: handleNextSubject, prev: handlePrevSubject };
 
   // Two-finger trackpad horizontal swipe (Windows/Mac) for narrow-window subject carousel
+  // Strictly 1 swipe gesture = 1 subject card (locked until momentum stops or direction reverses)
   useEffect(() => {
     if (currentView !== 'carousel' || isDesktop) return;
     const el = mobileCarouselRef.current;
     if (!el || (subjects.length || 0) <= 1) return;
 
     let accX = 0;
-    let lockedUntil = 0;
-    let resetTimer = 0;
+    let locked = false;
+    let lastDir = 0;
+    let idleTimer = 0;
 
     const onWheel = (e) => {
       const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
@@ -309,29 +311,41 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       if (!isHorizontal && !isShiftScroll) return;
 
       const delta = isHorizontal ? dx : dy;
+      if (Math.abs(delta) < 0.5) return;
       e.preventDefault();
 
-      const now = performance.now();
-      clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
+      const dir = Math.sign(delta);
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
         accX = 0;
-      }, 180);
+        locked = false;
+        lastDir = 0;
+      }, 160);
 
-      if (now < lockedUntil) return;
+      if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
+        locked = false;
+        accX = 0;
+      }
+      if (locked) return;
 
       accX += delta;
-      if (Math.abs(accX) >= 45) {
-        if (accX > 0) subjectNavRef.current.next();
-        else subjectNavRef.current.prev();
+      if (Math.abs(accX) >= 28) {
+        if (accX > 0) {
+          subjectNavRef.current.next();
+          lastDir = 1;
+        } else {
+          subjectNavRef.current.prev();
+          lastDir = -1;
+        }
         accX = 0;
-        lockedUntil = now + 420;
+        locked = true;
       }
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       el.removeEventListener('wheel', onWheel);
-      clearTimeout(resetTimer);
+      clearTimeout(idleTimer);
     };
   }, [currentView, isDesktop, subjects.length]);
 
