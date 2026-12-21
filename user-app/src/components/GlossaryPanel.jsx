@@ -4,7 +4,12 @@ import { X, BookOpen, Clock, Lock } from 'lucide-react';
 import { formatTime } from '../utils/formatters';
 import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 
+/**
+ * Gemini-style Terms panel used beside the video (split-screen in landscape/desktop)
+ * or as a slide-over drawer. Automatically follows the active app theme (light/dark).
+ */
 export default function GlossaryPanel({
   isOpen,
   onClose,
@@ -13,10 +18,13 @@ export default function GlossaryPanel({
   isEnded = false,
   activeTermKey = null,
   onSeekToTimestamp,
-  onBlockedTimestamp
+  onBlockedTimestamp,
+  inline = false,
 }) {
   const { impactLight, impactMedium } = useHaptic();
   const { lang } = useLanguage();
+  const { resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
   const itemRefs = useRef(new Map());
 
   useEffect(() => {
@@ -25,7 +33,7 @@ export default function GlossaryPanel({
     if (el && typeof el.scrollIntoView === 'function') {
       const timer = setTimeout(() => {
         el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 120);
+      }, 180);
       return () => clearTimeout(timer);
     }
   }, [isOpen, activeTermKey]);
@@ -46,12 +54,12 @@ export default function GlossaryPanel({
     const ts = parseTimestamp(term);
     if (ts === null) return;
     impactLight();
-    
+
     if (isEnded || ts <= maxWatchedSeconds) {
       if (onSeekToTimestamp) {
         onSeekToTimestamp(ts);
       }
-      onClose();
+      if (!inline) onClose();
     } else {
       impactMedium();
       if (onBlockedTimestamp) {
@@ -60,21 +68,212 @@ export default function GlossaryPanel({
     }
   };
 
+  const panelBody = (
+    <>
+      {/* Header (Gemini-style clean title bar with X close button) */}
+      <div
+        className={`px-5 pb-3 pt-4 flex items-center justify-between shrink-0 border-b ${
+          isLight ? 'border-black/[0.07]' : 'border-white/[0.08]'
+        }`}
+        style={{
+          paddingTop: inline ? 'max(calc(var(--safe-area-top, 0px) + 12px), 16px)' : undefined,
+        }}
+      >
+        <div className="min-w-0 pr-2">
+          <h3 className={`font-bold text-[17px] leading-tight truncate ${
+            isLight ? 'text-[#1C1C1E]' : 'text-white'
+          }`}>
+            {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
+          </h3>
+          <span className={`text-[11px] font-medium ${
+            isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+          }`}>
+            {terms.length > 0
+              ? (lang === 'ru'
+                ? `Открыто: ${unlockedCount} из ${terms.length}`
+                : `Ochilgan: ${unlockedCount} / ${terms.length}`)
+              : (lang === 'ru' ? 'Словарь' : "Lug'at")}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 active:scale-95 transition-colors cursor-pointer ${
+            isLight
+              ? 'text-[#1C1C1E] hover:bg-black/[0.06]'
+              : 'text-white/90 hover:bg-white/[0.1]'
+          }`}
+          title={lang === 'ru' ? 'Закрыть' : 'Yopish'}
+          aria-label={lang === 'ru' ? 'Закрыть' : 'Yopish'}
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Clean Gemini-style rounded term cards */}
+      <div
+        className="flex-1 overflow-y-auto px-4 py-3.5 space-y-2.5 no-scrollbar"
+        style={{
+          paddingBottom: inline ? 'max(calc(var(--safe-area-bottom, 0px) + 16px), 20px)' : undefined,
+        }}
+      >
+        {terms && terms.length > 0 ? (
+          terms.map((item, idx) => {
+            const itemKey = item?._key ?? item?.id ?? `term-${idx}`;
+            const ts = parseTimestamp(item);
+            const hasTimestamp = ts !== null;
+            const isAccessible = isEnded || !hasTimestamp || ts <= maxWatchedSeconds;
+            const isActiveTerm = Boolean(activeTermKey && itemKey === activeTermKey && isAccessible);
+
+            return (
+              <div
+                key={itemKey}
+                ref={(el) => {
+                  if (el) itemRefs.current.set(itemKey, el);
+                  else itemRefs.current.delete(itemKey);
+                }}
+                onClick={() => hasTimestamp && handleTermClick(item)}
+                className={`p-3.5 rounded-[18px] border transition-all duration-200 ${
+                  hasTimestamp ? 'cursor-pointer active:scale-[0.985]' : ''
+                } ${
+                  isActiveTerm
+                    ? isLight
+                      ? 'bg-[#007AFF]/[0.07] border-[#007AFF]/50 ring-1 ring-[#007AFF]/20'
+                      : 'bg-[#007AFF]/[0.16] border-[#3B95FF]/60 ring-1 ring-[#3B95FF]/25'
+                    : isAccessible
+                      ? isLight
+                        ? 'bg-white border-black/[0.1] hover:bg-[#F5F5F8] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                        : 'bg-white/[0.05] border-white/[0.1] hover:bg-white/[0.08]'
+                      : isLight
+                        ? 'bg-[#F5F5F7] border-black/[0.06] opacity-80'
+                        : 'bg-white/[0.025] border-white/[0.06] opacity-75'
+                }`}
+              >
+                {isAccessible ? (
+                  <>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <span className={`font-semibold text-[13px] leading-snug ${
+                        isLight ? 'text-[#1C1C1E]' : 'text-white'
+                      }`}>
+                        {item.term || item.title}
+                      </span>
+
+                      {hasTimestamp && (
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                          isActiveTerm
+                            ? 'bg-[#007AFF] text-white'
+                            : isLight
+                              ? 'bg-black/[0.06] text-[#3A3A3C]'
+                              : 'bg-white/[0.1] text-white/80'
+                        }`}>
+                          <Clock className="w-2.5 h-2.5" />
+                          <span>{formatTime(ts)}</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <p className={`text-[12px] leading-relaxed ${
+                      isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
+                    }`}>
+                      {item.definition || item.description || (
+                        lang === 'ru'
+                          ? 'Подробное объяснение термина дано в видеоуроке.'
+                          : 'Ushbu termin bo‘yicha qo‘shimcha izoh video darsda berilgan.'
+                      )}
+                    </p>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                        isLight ? 'bg-black/[0.06] text-[#6E6E73]' : 'bg-white/[0.08] text-[#A1A1AA]'
+                      }`}>
+                        <Lock className="w-3.5 h-3.5" />
+                      </div>
+                      <span className={`text-[12px] font-medium truncate ${
+                        isLight ? 'text-[#6E6E73]' : 'text-[#A1A1AA]'
+                      }`}>
+                        {lang === 'ru'
+                          ? `Откроется на ${formatTime(ts)}`
+                          : `${formatTime(ts)} da ochiladi`}
+                      </span>
+                    </div>
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                      isLight ? 'bg-black/[0.05] text-[#6E6E73]' : 'bg-white/[0.07] text-[#A1A1AA]'
+                    }`}>
+                      {formatTime(ts)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-3 ${
+              isLight ? 'bg-black/[0.05] text-[#6E6E73]' : 'bg-white/[0.06] text-[#8E8E93]'
+            }`}>
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <h4 className={`font-bold text-xs mb-1 ${isLight ? 'text-[#1C1C1E]' : 'text-white'}`}>
+              {lang === 'ru' ? 'Словарь пока пуст' : 'Lug‘at hozircha bo‘sh'}
+            </h4>
+            <p className={`text-[11px] max-w-[210px] leading-relaxed ${
+              isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+            }`}>
+              {lang === 'ru'
+                ? 'Словарь терминов для этого урока ещё не добавлен.'
+                : 'Ushbu dars uchun terminlar lug‘ati hali kiritilmagan.'}
+            </p>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  // Split-screen inline mode (YouTube/Gemini right-side panel beside the shrunk video)
+  if (inline) {
+    return (
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.aside
+            key="inline-glossary-panel"
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 'clamp(280px, 34vw, 400px)', opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            className={`relative z-40 h-full shrink-0 overflow-hidden flex flex-col border-l shadow-2xl ${
+              isLight
+                ? 'bg-white text-[#1C1C1E] border-black/[0.08]'
+                : 'bg-[#1C1C1E] text-white border-white/[0.08]'
+            }`}
+          >
+            <div className="w-full h-full min-w-[280px] flex flex-col">
+              {panelBody}
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+    );
+  }
+
   return (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[60] flex justify-end select-none">
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
           />
 
-          {/* Side Drawer Panel */}
           <motion.div
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
@@ -88,134 +287,13 @@ export default function GlossaryPanel({
                 onClose();
               }
             }}
-            className="relative z-10 w-full max-w-sm h-full bg-[#060D1F] border-l border-[#1E3A8A]/50 shadow-[0_0_40px_rgba(2,8,28,0.85)] flex flex-col justify-between pt-[calc(env(safe-area-inset-top,16px)+12px)] pb-[calc(env(safe-area-inset-bottom,16px)+16px)]"
+            className={`relative z-10 w-full max-w-sm h-full flex flex-col border-l shadow-2xl pt-[calc(env(safe-area-inset-top,16px)+8px)] pb-[calc(env(safe-area-inset-bottom,16px)+12px)] ${
+              isLight
+                ? 'bg-white text-[#1C1C1E] border-black/[0.08]'
+                : 'bg-[#1C1C1E] text-white border-white/[0.08]'
+            }`}
           >
-            {/* Header */}
-            <div className="px-5 py-3 border-b border-[#1E3A8A]/40 bg-[#08122B]/80 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#0F2352] border border-[#2563EB]/45 flex items-center justify-center text-blue-300">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-white font-bold text-sm leading-tight">
-                    {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
-                  </h3>
-                  <span className="text-[11px] text-blue-200/70">
-                    {terms.length > 0
-                      ? (lang === 'ru'
-                        ? `Открыто: ${unlockedCount} из ${terms.length}`
-                        : `Ochilgan: ${unlockedCount} / ${terms.length}`)
-                      : (lang === 'ru' ? 'Словарь' : "Lug'at")}
-                  </span>
-                </div>
-              </div>
-
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-full bg-[#0F2352]/90 border border-[#1E3A8A]/60 flex items-center justify-center text-blue-200 hover:bg-[#17306B] hover:text-white active:scale-95 transition-all"
-                title={lang === 'ru' ? 'Закрыть' : 'Yopish'}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Terms List Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-              {terms && terms.length > 0 ? (
-                terms.map((item, idx) => {
-                  const itemKey = item?._key ?? item?.id ?? `term-${idx}`;
-                  const ts = parseTimestamp(item);
-                  const hasTimestamp = ts !== null;
-                  const isAccessible = isEnded || !hasTimestamp || ts <= maxWatchedSeconds;
-                  const isActiveTerm = Boolean(activeTermKey && itemKey === activeTermKey && isAccessible);
-
-                  return (
-                    <div
-                      key={itemKey}
-                      ref={(el) => {
-                        if (el) itemRefs.current.set(itemKey, el);
-                        else itemRefs.current.delete(itemKey);
-                      }}
-                      onClick={() => hasTimestamp && handleTermClick(item)}
-                      className={`p-3.5 rounded-2xl border transition-all duration-300 ${
-                        hasTimestamp ? 'cursor-pointer active:scale-[0.98]' : ''
-                      } ${
-                        isActiveTerm
-                          ? 'bg-[#10244E] border-[#3B82F6] ring-2 ring-[#3B82F6]/35 shadow-[0_0_24px_rgba(37,99,235,0.28)]'
-                          : isAccessible
-                            ? 'bg-[#0B1733] border-[#1E3A8A]/55 hover:border-[#3B82F6]/65'
-                            : 'bg-[#081024] border-[#1E3A8A]/25 opacity-80'
-                      }`}
-                    >
-                      {isAccessible ? (
-                        <>
-                          <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <span className="text-white font-bold text-xs tracking-wide">
-                              {item.term || item.title}
-                            </span>
-
-                            {hasTimestamp && (
-                              <div className="flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border bg-[#172D61] border-[#3B82F6]/45 text-blue-200 font-bold shrink-0">
-                                <Clock className="w-2.5 h-2.5" />
-                                <span>{formatTime(ts)}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <p className="text-[11px] text-blue-100/75 leading-relaxed">
-                            {item.definition || item.description || (
-                              lang === 'ru'
-                                ? 'Подробное объяснение термина дано в видеоуроке.'
-                                : 'Ushbu termin bo‘yicha qo‘shimcha izoh video darsda berilgan.'
-                            )}
-                          </p>
-                        </>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-6 h-6 rounded-lg bg-[#172D61]/80 border border-[#2563EB]/35 flex items-center justify-center shrink-0">
-                              <Lock className="w-3 h-3 text-blue-300" />
-                            </div>
-                            <span className="text-[11px] font-medium text-blue-200/65 truncate">
-                              {lang === 'ru'
-                                ? `Термин откроется на ${formatTime(ts)}`
-                                : `Termin ${formatTime(ts)} da ochiladi`}
-                            </span>
-                          </div>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#0F2352] border border-[#1E3A8A]/45 text-blue-200/70 shrink-0">
-                            {formatTime(ts)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              ) : (
-                /* Honest Empty State */
-                <div className="h-full flex flex-col items-center justify-center text-center p-6 my-auto">
-                  <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-3 text-[#8E8E93]">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <h4 className="text-white font-bold text-xs mb-1">
-                    {lang === 'ru' ? 'Словарь пока пуст' : 'Lug‘at hozircha bo‘sh'}
-                  </h4>
-                  <p className="text-[11px] text-[#8E8E93] max-w-[200px] leading-relaxed">
-                    {lang === 'ru'
-                      ? 'Словарь терминов для этого урока ещё не добавлен.'
-                      : 'Ushbu dars uchun terminlar lug‘ati hali kiritilmagan.'}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Swipe Hint */}
-            <div className="px-5 pt-3 border-t border-[#1E3A8A]/35 text-center">
-              <span className="text-[10px] text-blue-300/60">
-                {lang === 'ru'
-                  ? 'Смахните вправо, чтобы закрыть'
-                  : 'Yopish uchun o‘ng tomonga suring (swipe)'}
-              </span>
-            </div>
+            {panelBody}
           </motion.div>
         </div>
       )}

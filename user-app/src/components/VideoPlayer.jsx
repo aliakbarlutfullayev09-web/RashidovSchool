@@ -38,7 +38,8 @@ export default function VideoPlayer({
   const { impactLight, impactMedium, notificationSuccess } = useHaptic();
   const isDesktop = useIsDesktop();
   const { lang } = useLanguage();
-  const { liquidGlass } = useTheme();
+  const { liquidGlass, resolvedTheme } = useTheme();
+  const isLight = resolvedTheme === 'light';
   const [videoCors, setVideoCors] = useState(true);
 
   useEffect(() => {
@@ -855,8 +856,12 @@ export default function VideoPlayer({
   return (
     <div 
       ref={containerRef}
-      className="fixed inset-0 z-50 bg-[#000000] text-white flex flex-col justify-between overflow-hidden select-none video-player-container"
+      className={`fixed inset-0 z-50 bg-[#000000] text-white flex ${
+        isOverlayLayout ? 'flex-row' : 'flex-col justify-between'
+      } overflow-hidden select-none video-player-container`}
     >
+      {/* ── LEFT / MAIN VIDEO PANE (shrinks smoothly on the left when inline Terms panel opens) ── */}
+      <div className="relative flex-1 min-w-0 h-full flex flex-col justify-between overflow-hidden">
 
       {/* ── TOP TELEGRAM-STYLE "TERMINLAR" BUTTON (Fades in/out with player controls) ── */}
       <div 
@@ -1290,27 +1295,27 @@ export default function VideoPlayer({
           className="relative w-full h-8 flex items-center cursor-pointer group touch-none select-none py-2"
         >
           {/* Base Track */}
-          <div className={`w-full rounded-full relative overflow-hidden bg-[#2C2C2E] ${
-            isScrubbing ? 'h-2.5' : 'h-1.5 group-hover:h-2 transition-all'
+          <div className={`w-full rounded-full relative overflow-hidden bg-white/20 ${
+            isScrubbing ? 'h-2' : 'h-[3px] group-hover:h-1.5 transition-all'
           }`}>
             {/* Confirmed watch frontier indicator (Allowed Range) */}
             <div 
-              className="absolute left-0 top-0 bottom-0 bg-white/25 rounded-full pointer-events-none"
+              className="absolute left-0 top-0 bottom-0 bg-white/35 rounded-full pointer-events-none"
               style={{ width: `${maxWatchedPercent}%` }}
             />
-            {/* Current playback progress (Neon Gradient) */}
+            {/* Current playback progress (YouTube Red-to-Pink Gradient) */}
             <div 
-              className={`absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#00C6FF] to-[#0072FF] rounded-full pointer-events-none shadow-[0_0_8px_rgba(0,198,255,0.7)] ${
+              className={`absolute left-0 top-0 bottom-0 bg-gradient-to-r from-[#FF0033] via-[#FF1F5A] to-[#FF2E7E] rounded-full pointer-events-none shadow-[0_0_10px_rgba(255,0,51,0.55)] ${
                 isScrubbing ? 'transition-none' : ''
               }`}
               style={{ width: `${currentPercent}%` }}
             />
           </div>
 
-          {/* Comfortable Scrubber Thumb */}
+          {/* YouTube-style Red Scrubber Thumb */}
           <div 
-            className={`absolute w-4 h-4 bg-white rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.6)] border border-white/60 pointer-events-none -translate-x-1/2 ${
-              isScrubbing ? 'scale-125 ring-4 ring-[#00C6FF]/35 transition-none' : 'group-hover:scale-125 transition-transform'
+            className={`absolute w-3.5 h-3.5 bg-[#FF0033] rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.65)] pointer-events-none -translate-x-1/2 ${
+              isScrubbing ? 'scale-125 ring-4 ring-[#FF0033]/30 transition-none' : 'group-hover:scale-125 transition-transform'
             }`}
             style={{ left: `${currentPercent}%` }}
           />
@@ -1466,7 +1471,7 @@ export default function VideoPlayer({
         </div>
       )}
 
-      {/* ── PORTRAIT MODE: TERMS BELOW VIDEO (shown when opened via top-right Terminlar icon) ── */}
+      {/* ── PORTRAIT MODE: GEMINI-STYLE TERMS PANEL BELOW VIDEO ── */}
       <AnimatePresence>
         {!isOverlayLayout && isGlossaryOpen && (
           <motion.div
@@ -1475,33 +1480,42 @@ export default function VideoPlayer({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="flex-1 overflow-y-auto bg-[#060D1F] border-t border-[#1E3A8A]/45 flex flex-col no-scrollbar"
+            className={`flex-1 overflow-y-auto flex flex-col no-scrollbar border-t ${
+              isLight
+                ? 'bg-white text-[#1C1C1E] border-black/[0.08]'
+                : 'bg-[#1C1C1E] text-white border-white/[0.08]'
+            }`}
           >
             {/* Dedicated Terms List Section displayed below video */}
-            <div className="p-4 pb-28 sm:px-8 space-y-3 flex-1 flex flex-col">
-                <div className="flex items-center justify-between pb-2 border-b border-[#1E3A8A]/40">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#0F2352] border border-[#2563EB]/45 flex items-center justify-center text-blue-300">
-                      <BookOpen className="w-3.5 h-3.5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-white text-xs">
-                        {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
-                      </h3>
-                      <span className="text-[10px] text-blue-200/70">
-                        {lang === 'ru'
-                          ? `Открыто: ${unlockedTermsCount} из ${normalizedTerms.length}`
-                          : `Ochilgan: ${unlockedTermsCount} / ${normalizedTerms.length}`}
-                      </span>
-                    </div>
+            <div className="p-4 pb-28 sm:px-8 space-y-2.5 flex-1 flex flex-col">
+                <div className={`flex items-center justify-between pb-3 border-b ${
+                  isLight ? 'border-black/[0.07]' : 'border-white/[0.08]'
+                }`}>
+                  <div className="min-w-0 pr-2">
+                    <h3 className={`font-bold text-[16px] leading-tight ${
+                      isLight ? 'text-[#1C1C1E]' : 'text-white'
+                    }`}>
+                      {lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
+                    </h3>
+                    <span className={`text-[11px] font-medium ${
+                      isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+                    }`}>
+                      {lang === 'ru'
+                        ? `Открыто: ${unlockedTermsCount} из ${normalizedTerms.length}`
+                        : `Ochilgan: ${unlockedTermsCount} / ${normalizedTerms.length}`}
+                    </span>
                   </div>
 
                   <button
                     onClick={() => setIsGlossaryOpen(false)}
-                    className="px-2.5 py-1 rounded-full bg-[#0F2352] hover:bg-[#17306B] border border-[#1E3A8A]/60 text-[11px] font-bold text-blue-100 flex items-center gap-1 active:scale-95 transition-colors"
+                    className={`w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition-colors cursor-pointer ${
+                      isLight
+                        ? 'text-[#1C1C1E] hover:bg-black/[0.06]'
+                        : 'text-white/90 hover:bg-white/[0.1]'
+                    }`}
+                    aria-label={lang === 'ru' ? 'Закрыть' : 'Yopish'}
                   >
-                    <span>{lang === 'ru' ? 'Закрыть' : 'Yopish'}</span>
-                    <X className="w-3 h-3" />
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
 
@@ -1532,30 +1546,46 @@ export default function VideoPlayer({
                               }
                             }
                           }}
-                          className={`p-3 rounded-2xl border transition-all duration-300 ${
-                            hasTimestamp ? 'cursor-pointer active:scale-[0.98]' : ''
+                          className={`p-3.5 rounded-[18px] border transition-all duration-200 ${
+                            hasTimestamp ? 'cursor-pointer active:scale-[0.985]' : ''
                           } ${
                             isActiveTerm
-                              ? 'bg-[#10244E] border-[#3B82F6] ring-2 ring-[#3B82F6]/35 shadow-[0_0_24px_rgba(37,99,235,0.28)]'
+                              ? isLight
+                                ? 'bg-[#007AFF]/[0.07] border-[#007AFF]/50 ring-1 ring-[#007AFF]/20'
+                                : 'bg-[#007AFF]/[0.16] border-[#3B95FF]/60 ring-1 ring-[#3B95FF]/25'
                               : isUnlocked
-                                ? 'bg-[#0B1733] border-[#1E3A8A]/55 hover:border-[#3B82F6]/65'
-                                : 'bg-[#081024] border-[#1E3A8A]/25 opacity-80'
+                                ? isLight
+                                  ? 'bg-white border-black/[0.1] hover:bg-[#F5F5F8] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+                                  : 'bg-white/[0.05] border-white/[0.1] hover:bg-white/[0.08]'
+                                : isLight
+                                  ? 'bg-[#F5F5F7] border-black/[0.06] opacity-80'
+                                  : 'bg-white/[0.025] border-white/[0.06] opacity-75'
                           }`}
                         >
                           {isUnlocked ? (
                             <>
                               <div className="flex items-start justify-between gap-2 mb-1">
-                                <span className="font-bold text-xs text-white leading-tight">
+                                <span className={`font-semibold text-[13px] leading-snug ${
+                                  isLight ? 'text-[#1C1C1E]' : 'text-white'
+                                }`}>
                                   {term._title}
                                 </span>
                                 {hasTimestamp && (
-                                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-md font-bold flex items-center gap-1 bg-[#172D61] text-blue-200 border border-[#3B82F6]/45 shrink-0">
+                                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 shrink-0 ${
+                                    isActiveTerm
+                                      ? 'bg-[#007AFF] text-white'
+                                      : isLight
+                                        ? 'bg-black/[0.06] text-[#3A3A3C]'
+                                        : 'bg-white/[0.1] text-white/80'
+                                  }`}>
                                     <Clock className="w-2.5 h-2.5" />
                                     <span>{formatTime(term._ts)}</span>
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-blue-100/75 leading-relaxed">
+                              <p className={`text-[12px] leading-relaxed ${
+                                isLight ? 'text-[#52525B]' : 'text-[#A1A1AA]'
+                              }`}>
                                 {term._def || (
                                   lang === 'ru'
                                     ? 'Подробное объяснение термина дано в видеоуроке.'
@@ -1564,18 +1594,24 @@ export default function VideoPlayer({
                               </p>
                             </>
                           ) : (
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <div className="w-6 h-6 rounded-lg bg-[#172D61]/80 border border-[#2563EB]/35 flex items-center justify-center shrink-0">
-                                  <Lock className="w-3 h-3 text-blue-300" />
+                            <div className="flex items-center justify-between gap-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                  isLight ? 'bg-black/[0.06] text-[#6E6E73]' : 'bg-white/[0.08] text-[#A1A1AA]'
+                                }`}>
+                                  <Lock className="w-3.5 h-3.5" />
                                 </div>
-                                <span className="text-[11px] font-medium text-blue-200/65 truncate">
+                                <span className={`text-[12px] font-medium truncate ${
+                                  isLight ? 'text-[#6E6E73]' : 'text-[#A1A1AA]'
+                                }`}>
                                   {lang === 'ru'
-                                    ? `Термин откроется на ${formatTime(term._ts)}`
-                                    : `Termin ${formatTime(term._ts)} da ochiladi`}
+                                    ? `Откроется на ${formatTime(term._ts)}`
+                                    : `${formatTime(term._ts)} da ochiladi`}
                                 </span>
                               </div>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#0F2352] border border-[#1E3A8A]/45 text-blue-200/70 shrink-0">
+                              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold shrink-0 ${
+                                isLight ? 'bg-black/[0.05] text-[#6E6E73]' : 'bg-white/[0.07] text-[#A1A1AA]'
+                              }`}>
                                 {formatTime(term._ts)}
                               </span>
                             </div>
@@ -1585,7 +1621,9 @@ export default function VideoPlayer({
                     })}
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-blue-200/65 text-xs">
+                  <div className={`py-8 text-center text-xs ${
+                    isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
+                  }`}>
                     {lang === 'ru'
                       ? 'Словарь терминов для этого урока не добавлен.'
                       : 'Ushbu dars uchun terminlar lug‘ati kiritilmagan.'}
@@ -1595,10 +1633,12 @@ export default function VideoPlayer({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>{/* End Left / Main Video Pane */}
 
-      {/* ── LANDSCAPE / PC MODE: GLOSSARY RIGHT SIDEBAR DRAWER ── */}
+      {/* ── LANDSCAPE / PC MODE: SPLIT-SCREEN GEMINI-STYLE TERMS PANEL ── */}
       {isOverlayLayout && (
         <GlossaryPanel
+          inline
           isOpen={isGlossaryOpen}
           onClose={() => setIsGlossaryOpen(false)}
           terms={normalizedTerms}
