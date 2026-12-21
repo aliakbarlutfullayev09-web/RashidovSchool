@@ -57,6 +57,7 @@ function cornerOf(el: Element, w: number, h: number) {
 }
 
 const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
+const isAndroidBlink = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '')
 
 function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
   let byColor = svgCache.get(el)
@@ -148,7 +149,9 @@ function paintOptions(
           ctx.textBaseline = 'alphabetic'
           const mt = ctx.measureText(text)
           ctx.fillStyle = color
-          ctx.fillText(text, m.left - o.left, m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent)
+          const baselineY =
+            m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent + (isAndroidBlink ? 1 : 0)
+          ctx.fillText(text, m.left - o.left, baselineY)
         }
       }
     }
