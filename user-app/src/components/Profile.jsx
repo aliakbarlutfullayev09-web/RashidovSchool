@@ -7,11 +7,34 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import AppGlassButton from './AppGlassButton';
+import HorizontalGlassReel from './liquid-glass/horizontal-glass-reel';
 import {
   PROFILE_BG_COLORS,
   getSavedProfileColor,
   saveProfileColor,
 } from '../utils/profileColors';
+
+const CLASS_REEL_OPTIONS = [
+  { value: '5', label: '5' },
+  { value: '6', label: '6' },
+  { value: '7', label: '7' },
+  { value: '8', label: '8' },
+  { value: '9', label: '9' },
+  { value: '10', label: '10' },
+  { value: '11', label: '11' },
+  { value: 'Abituriyent', label: 'Abituriyent' },
+];
+
+function normalizeClassGroup(raw) {
+  const s = (raw || '').toString().trim();
+  if (!s) return '11';
+  const lower = s.toLowerCase();
+  if (lower.includes('abit') || lower.includes('абит')) return 'Abituriyent';
+  const match = s.match(/\b(5|6|7|8|9|10|11)\b/);
+  if (match) return match[1];
+  const exact = CLASS_REEL_OPTIONS.find((o) => o.value.toLowerCase() === lower);
+  return exact ? exact.value : s;
+}
 
 export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreviewColor, inlineDesktop = false }) {
   const isDesktop = useIsDesktop();
@@ -28,7 +51,7 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
   useEffect(() => {
     if (user) {
       setFullName(user.full_name || '');
-      setClassGroup(user.class_group || '');
+      setClassGroup(normalizeClassGroup(user.class_group));
       setSelectedColor(user.profile_color || getSavedProfileColor(user.telegram_id));
     }
   }, [user, isOpen]);
@@ -145,14 +168,13 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
             <School className="w-3.5 h-3.5 text-amber-500" />
             {lang === 'ru' ? 'Класс или направление' : "Sinf yoki Yo'nalish"}
           </label>
-          <input 
-            type="text" 
+          <HorizontalGlassReel
+            options={CLASS_REEL_OPTIONS}
             value={classGroup}
-            onChange={(e) => setClassGroup(e.target.value)}
-            placeholder={lang === 'ru' ? 'Введите свой класс' : 'Sinfingizni kiriting'}
-            className={`w-full border rounded-2xl p-3.5 outline-none focus:border-[#007AFF] text-sm ${
-              isLight ? 'bg-[#F2F2F7] border-black/10 text-[#1C1C1E]' : 'bg-[#2C2C2E] border-white/5 text-white'
-            }`}
+            onChange={(next) => setClassGroup(next)}
+            isLight={isLight}
+            onSelectTick={selectionChanged}
+            aria-label={lang === 'ru' ? 'Класс или направление' : "Sinf yoki Yo'nalish"}
           />
         </div>
 
