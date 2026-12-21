@@ -92,6 +92,7 @@ function paintOptions(
   selectedColor: string,
   through: (own: string) => string,
   redraw: () => void,
+  vertical = false,
 ) {
   const o = root.getBoundingClientRect()
   let lang: string | undefined
@@ -105,7 +106,7 @@ function paintOptions(
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
-    const xOffset = isWindowsBlink ? -1 : 0
+    const xOffset = isWindowsBlink && vertical ? -1 : 0
     const x = r.left - o.left + xOffset
     const y = r.top - o.top
     if (el instanceof SVGSVGElement) {
@@ -151,7 +152,7 @@ function paintOptions(
           ctx.textBaseline = 'alphabetic'
           const mt = ctx.measureText(text)
           ctx.fillStyle = color
-          const labelYOffset = isAndroidBlink ? 1 : isWindowsBlink ? -1 : 0
+          const labelYOffset = isAndroidBlink ? 1 : isWindowsBlink && vertical ? -1 : 0
           const baselineY =
             m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent + labelYOffset
           ctx.fillText(text, m.left - o.left + xOffset, baselineY)
@@ -403,7 +404,7 @@ export function GlassLens({ value, orientation, disabled = false }: GlassLensPro
               paintOptions(back, front, root, selectedColor, through, () => {
                 view.dirty = true
                 engine.wake()
-              })
+              }, vertical)
             },
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
