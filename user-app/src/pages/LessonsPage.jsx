@@ -152,6 +152,8 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
   // Carousel touch swipe handling
   const touchStartXRef = useRef(0);
+  const mobileCarouselRef = useRef(null);
+  const subjectNavRef = useRef({ next: () => {}, prev: () => {} });
   const touchStartYRef = useRef(0);
   const savedScrollPositionRef = useRef(0);
   const loadRequestIdRef = useRef(0);
@@ -285,6 +287,53 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     setSlideDirection(-1);
     setActiveSubjectIndex(prev => (prev - 1 + subjects.length) % (subjects.length || 1));
   };
+
+  subjectNavRef.current = { next: handleNextSubject, prev: handlePrevSubject };
+
+  // Two-finger trackpad horizontal swipe (Windows/Mac) for narrow-window subject carousel
+  useEffect(() => {
+    if (currentView !== 'carousel' || isDesktop) return;
+    const el = mobileCarouselRef.current;
+    if (!el || (subjects.length || 0) <= 1) return;
+
+    let accX = 0;
+    let lockedUntil = 0;
+    let resetTimer = 0;
+
+    const onWheel = (e) => {
+      const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const dx = e.deltaX * unitScale;
+      const dy = e.deltaY * unitScale;
+      const isHorizontal = Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0;
+      const isShiftScroll = e.shiftKey && Math.abs(dy) > 0;
+      if (!isHorizontal && !isShiftScroll) return;
+
+      const delta = isHorizontal ? dx : dy;
+      e.preventDefault();
+
+      const now = performance.now();
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        accX = 0;
+      }, 180);
+
+      if (now < lockedUntil) return;
+
+      accX += delta;
+      if (Math.abs(accX) >= 45) {
+        if (accX > 0) subjectNavRef.current.next();
+        else subjectNavRef.current.prev();
+        accX = 0;
+        lockedUntil = now + 420;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      clearTimeout(resetTimer);
+    };
+  }, [currentView, isDesktop, subjects.length]);
 
   const toggleBookmark = (e, lessonId) => {
     e.stopPropagation();
@@ -934,7 +983,8 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
           </div>
         ) : (
         <div 
-          className="h-full flex-1 flex flex-col items-center px-4 pt-2 pb-2 w-full max-w-md mx-auto overflow-hidden select-none gap-3"
+          ref={mobileCarouselRef}
+          className="h-full flex-1 flex flex-col items-center px-4 pt-2 pb-2 w-full max-w-md mx-auto overflow-hidden overscroll-x-contain select-none gap-3"
           onTouchStart={(e) => {
             touchStartXRef.current = e.touches[0].clientX;
             touchStartYRef.current = e.touches[0].clientY;

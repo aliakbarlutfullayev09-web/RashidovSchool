@@ -177,6 +177,53 @@ export default function DesktopSubjectCarousel({
     return () => clearInterval(timer);
   }, [goToNext, isPaused, isHovered, isFocused, prefersReducedMotion, total]);
 
+  // Two-finger trackpad horizontal swipe (Windows Precision Touchpad & macOS Trackpad) + Shift+Wheel
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || total <= 1) return;
+
+    let accX = 0;
+    let lockedUntil = 0;
+    let resetTimer = 0;
+
+    const onWheel = (e) => {
+      const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const dx = e.deltaX * unitScale;
+      const dy = e.deltaY * unitScale;
+      const isHorizontal = Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0;
+      const isShiftScroll = e.shiftKey && Math.abs(dy) > 0;
+      if (!isHorizontal && !isShiftScroll) return;
+
+      const delta = isHorizontal ? dx : dy;
+      e.preventDefault();
+
+      const now = performance.now();
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        accX = 0;
+      }, 180);
+
+      if (now < lockedUntil) return;
+
+      accX += delta;
+      if (Math.abs(accX) >= 45) {
+        if (accX > 0) {
+          goToNext();
+        } else {
+          goToPrev();
+        }
+        accX = 0;
+        lockedUntil = now + 420;
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      clearTimeout(resetTimer);
+    };
+  }, [goToNext, goToPrev, total]);
+
   // Keyboard navigation
   const handleKeyDown = (e) => {
     if (e.key === 'ArrowLeft') {
@@ -244,7 +291,7 @@ export default function DesktopSubjectCarousel({
       onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
-      className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden select-none py-1 outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+      className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden overscroll-x-contain select-none py-1 outline-none focus-visible:ring-1 focus-visible:ring-white/20"
     >
       {/* Carousel Track: stretched vertically to fill screen */}
       <div 

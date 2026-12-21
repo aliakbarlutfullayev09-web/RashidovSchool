@@ -54,6 +54,7 @@ export default function HorizontalGlassReel({
     options.findIndex((o) => o.value === value),
   );
 
+  const containerRef = useRef<HTMLDivElement>(null);
   const trackNodesRef = useRef<(HTMLDivElement | null)[]>([]);
   const lensNodesRef = useRef<(HTMLDivElement | null)[]>([]);
   const shownRef = useRef<string[]>(new Array(NODES * 2).fill(''));
@@ -353,23 +354,41 @@ export default function HorizontalGlassReel({
     settle(land(s.pos), { commit: true });
   };
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const s = stateRef.current;
-    if (s.motion !== 'wheel') {
-      s.wheelTarget = s.pos;
-      s.spring.x = s.pos;
-      s.spring.v = 0;
-    }
-    const maxIdx = Math.max(0, optionsRef.current.length - 1);
-    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    const next = s.wheelTarget + delta / HORIZONTAL_REEL.wheel;
-    s.wheelTarget = clamp(next, -0.45, maxIdx + 0.45);
-    s.wheelIdle = 0;
-    s.motion = 'wheel';
-    s.commit = true;
-    wake();
-  };
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const dx = e.deltaX * unitScale;
+      const dy = e.deltaY * unitScale;
+      const useHorizontal = Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0;
+      const delta = useHorizontal ? dx : dy;
+      if (!Number.isFinite(delta) || Math.abs(delta) < 0.5) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const s = stateRef.current;
+      if (s.motion !== 'wheel') {
+        s.wheelTarget = s.pos;
+        s.spring.x = s.pos;
+        s.spring.v = 0;
+      }
+      const maxIdx = Math.max(0, optionsRef.current.length - 1);
+      const next = s.wheelTarget + delta / HORIZONTAL_REEL.wheel;
+      s.wheelTarget = clamp(next, -0.45, maxIdx + 0.45);
+      s.wheelIdle = 0;
+      s.motion = 'wheel';
+      s.commit = true;
+      wake();
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, []);
 
   const lensWidth = 108;
   const sideMask =
@@ -377,6 +396,7 @@ export default function HorizontalGlassReel({
 
   return (
     <div
+      ref={containerRef}
       role="listbox"
       aria-label={ariaLabel}
       aria-orientation="horizontal"
@@ -385,7 +405,6 @@ export default function HorizontalGlassReel({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onWheel={handleWheel}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
@@ -395,7 +414,7 @@ export default function HorizontalGlassReel({
           settle(land(stateRef.current.pos - 1), { commit: true });
         }
       }}
-      className={`relative w-full rounded-2xl border overflow-hidden select-none touch-none cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/60 ${
+      className={`relative w-full rounded-2xl border overflow-hidden select-none touch-none overscroll-x-contain cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/60 ${
         isLight
           ? 'bg-[#F2F2F7] border-black/10'
           : 'bg-[#2C2C2E] border-white/5'
