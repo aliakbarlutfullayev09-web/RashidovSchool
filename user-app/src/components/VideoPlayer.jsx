@@ -13,6 +13,7 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { GlassCard } from './liquid-glass/glass-card';
+import AppGlassButton from './AppGlassButton';
 import { getWatchProgress, saveWatchProgress, incrementViewCount, saveLessonQuizProgress } from '../api/supabase';
 
 function parseTermTimestamp(term) {
@@ -882,23 +883,25 @@ export default function VideoPlayer({
             : 'max(calc(var(--safe-area-top, 0px) + 38px), 62px)'
         }}
       >
-        <button
+        <AppGlassButton
           type="button"
+          material={isGlossaryOpen ? 'tinted' : 'clear'}
+          pull={true}
           data-testid="video-terms-btn"
           onClick={(e) => {
             e.stopPropagation();
             impactLight();
             setIsGlossaryOpen(prev => !prev);
           }}
-          className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-xl transition-all active:scale-95 cursor-pointer ${
+          className={`!w-9 !h-9 !p-0 rounded-full flex items-center justify-center transition-all cursor-pointer [&_svg]:!size-4 ${
             isGlossaryOpen
-              ? 'bg-[#007AFF]/75 text-white border border-white/40 shadow-[0_6px_20px_rgba(0,122,255,0.4),inset_0_1px_0_rgba(255,255,255,0.45)]'
-              : 'bg-white/[0.16] hover:bg-white/[0.26] text-white border border-white/25 shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]'
+              ? 'bg-[#007AFF] text-white border border-white/30 shadow-[0_6px_20px_rgba(0,122,255,0.4)]'
+              : 'bg-white/[0.16] hover:bg-white/[0.26] text-white border border-white/25'
           }`}
           title={lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
         >
           <BookOpen className="w-4 h-4 shrink-0" />
-        </button>
+        </AppGlassButton>
       </div>
 
       {/* Floating Zoom Indicator & Reset Button */}
@@ -917,13 +920,15 @@ export default function VideoPlayer({
               : 'max(calc(var(--safe-area-top, 0px) + 54px), 80px)'
           }}
         >
-          <button
+          <AppGlassButton
+            material="clear"
+            pull={true}
             onClick={resetZoom}
-            className="h-8 px-3 rounded-full bg-white/[0.16] hover:bg-white/[0.26] backdrop-blur-xl border border-white/25 text-xs font-bold text-white flex items-center gap-1.5 active:scale-95 transition-all shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]"
+            className="!h-8 !px-3 rounded-full bg-white/[0.16] hover:bg-white/[0.26] border border-white/25 text-xs font-bold text-white flex items-center gap-1.5 [&_svg]:!size-3.5"
           >
             <ZoomOut className="w-3.5 h-3.5 text-cyan-300" />
             <span>{zoomScale.toFixed(1)}x • {lang === 'ru' ? 'Сбросить' : 'Qaytarish'}</span>
-          </button>
+          </AppGlassButton>
         </div>
       )}
 
@@ -1340,33 +1345,38 @@ export default function VideoPlayer({
         {/* Action Controls Row (Frosted Glass Pills) */}
         <div className="flex items-center justify-between pt-1">
           <div className="flex items-center gap-2.5">
-            {/* Play / Pause */}
-            <button
+            {/* Play / Pause (Liquid Glass with pull) */}
+            <AppGlassButton
+              material="clear"
+              pull={true}
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-white/[0.22] hover:bg-white/[0.32] backdrop-blur-xl border border-white/30 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.4)]"
+              className="!w-10 !h-10 !p-0 rounded-full bg-white/[0.22] hover:bg-white/[0.32] border border-white/30 flex items-center justify-center text-white cursor-pointer [&_svg]:!size-4"
               title={isPlaying ? (lang === 'ru' ? 'Пауза' : "To'xtatish") : (lang === 'ru' ? 'Воспроизвести' : "O'ynatish")}
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
-            </button>
+            </AppGlassButton>
 
-            {/* Rewind -10s with animated counter-clockwise spin & floating pulse */}
-            <motion.button
-              type="button"
-              data-testid="video-rewind-10"
-              onClick={() => seekDelta(-10)}
-              whileTap={{ scale: 0.88 }}
-              className="relative w-9 h-9 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 flex items-center justify-center text-white transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
-              title={lang === 'ru' ? '-10 секунд' : '-10 soniya'}
-            >
-              <motion.div
-                key={rewindPulseKey}
-                initial={rewindPulseKey > 0 ? { rotate: 0, scale: 1 } : false}
-                animate={rewindPulseKey > 0 ? { rotate: -360, scale: [1, 0.82, 1.12, 1] } : {}}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-center"
+            {/* Rewind -10s (Liquid Glass with pull + spin animation) */}
+            <div className="relative">
+              <AppGlassButton
+                type="button"
+                material="clear"
+                pull={true}
+                data-testid="video-rewind-10"
+                onClick={() => seekDelta(-10)}
+                className="!w-9 !h-9 !p-0 rounded-full bg-white/[0.14] hover:bg-white/[0.24] border border-white/25 flex items-center justify-center text-white cursor-pointer [&_svg]:!size-3.5"
+                title={lang === 'ru' ? '-10 секунд' : '-10 soniya'}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </motion.div>
+                <motion.div
+                  key={rewindPulseKey}
+                  initial={rewindPulseKey > 0 ? { rotate: 0, scale: 1 } : false}
+                  animate={rewindPulseKey > 0 ? { rotate: -360, scale: [1, 0.82, 1.12, 1] } : {}}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex items-center justify-center"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </motion.div>
+              </AppGlassButton>
 
               <AnimatePresence>
                 {rewindPulseKey > 0 && (
@@ -1376,13 +1386,13 @@ export default function VideoPlayer({
                     animate={{ opacity: [0, 1, 0], y: -22, scale: [0.85, 1.05, 0.95] }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.65, ease: 'easeOut' }}
-                    className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-[#FF2E7E] whitespace-nowrap drop-shadow"
+                    className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-[#FF2E7E] whitespace-nowrap drop-shadow z-50"
                   >
                     -10s
                   </motion.span>
                 )}
               </AnimatePresence>
-            </motion.button>
+            </div>
 
             {/* Time Pill (YouTube-style translucent glass badge) */}
             <div className="px-3 py-1 rounded-full bg-white/[0.12] backdrop-blur-xl border border-white/20 text-[11px] font-mono text-white/70 flex items-center gap-1 shadow-[0_4px_14px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)]">
@@ -1393,23 +1403,27 @@ export default function VideoPlayer({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Playback rate speed (strictly max 1.3x) */}
-            <button
+            {/* Playback rate speed (strictly max 1.3x, Liquid Glass with pull) */}
+            <AppGlassButton
+              material="clear"
+              pull={true}
               onClick={handleCycleSpeed}
-              className="h-9 px-3 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 text-xs font-bold text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
+              className="!h-9 !px-3 rounded-full bg-white/[0.14] hover:bg-white/[0.24] border border-white/25 text-xs font-bold text-white cursor-pointer"
               title={lang === 'ru' ? 'Скорость (макс. 1.3x)' : 'Tezlik (Maksimal 1.3x)'}
             >
               {playbackRate}x
-            </button>
+            </AppGlassButton>
 
-            {/* Fullscreen */}
-            <button
+            {/* Fullscreen (Liquid Glass with pull) */}
+            <AppGlassButton
+              material="clear"
+              pull={true}
               onClick={toggleFullscreen}
-              className="w-9 h-9 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
+              className="!w-9 !h-9 !p-0 rounded-full bg-white/[0.14] hover:bg-white/[0.24] border border-white/25 flex items-center justify-center text-white cursor-pointer [&_svg]:!size-3.5"
               title={lang === 'ru' ? 'Полный экран' : "To'liq ekran"}
             >
               <Maximize className="w-3.5 h-3.5" />
-            </button>
+            </AppGlassButton>
           </div>
         </div>
       </div>
