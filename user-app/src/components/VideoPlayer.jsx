@@ -890,10 +890,10 @@ export default function VideoPlayer({
             impactLight();
             setIsGlossaryOpen(prev => !prev);
           }}
-          className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-xl border-[1.5px] shadow-xl transition-all active:scale-95 cursor-pointer ${
+          className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-xl transition-all active:scale-95 cursor-pointer ${
             isGlossaryOpen
-              ? 'bg-[#0F1E40]/85 border-[#1D4ED8] text-blue-200 shadow-blue-900/40'
-              : 'bg-black/65 hover:bg-black/85 border-[#1E3A8A] text-blue-300'
+              ? 'bg-[#007AFF]/75 text-white border border-white/40 shadow-[0_6px_20px_rgba(0,122,255,0.4),inset_0_1px_0_rgba(255,255,255,0.45)]'
+              : 'bg-white/[0.16] hover:bg-white/[0.26] text-white border border-white/25 shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]'
           }`}
           title={lang === 'ru' ? 'Термины урока' : 'Dars terminlari'}
         >
@@ -919,9 +919,9 @@ export default function VideoPlayer({
         >
           <button
             onClick={resetZoom}
-            className="h-8 px-3 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-xl border border-white/20 text-xs font-bold text-cyan-300 flex items-center gap-1.5 active:scale-95 shadow-xl"
+            className="h-8 px-3 rounded-full bg-white/[0.16] hover:bg-white/[0.26] backdrop-blur-xl border border-white/25 text-xs font-bold text-white flex items-center gap-1.5 active:scale-95 transition-all shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]"
           >
-            <ZoomOut className="w-3.5 h-3.5 text-cyan-400" />
+            <ZoomOut className="w-3.5 h-3.5 text-cyan-300" />
             <span>{zoomScale.toFixed(1)}x • {lang === 'ru' ? 'Сбросить' : 'Qaytarish'}</span>
           </button>
         </div>
@@ -1337,13 +1337,13 @@ export default function VideoPlayer({
           })}
         </div>
 
-        {/* Action Controls Row */}
+        {/* Action Controls Row (Frosted Glass Pills) */}
         <div className="flex items-center justify-between pt-1">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {/* Play / Pause */}
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-[#007AFF] hover:bg-blue-600 flex items-center justify-center text-white active:scale-95 transition-transform shadow-lg shadow-blue-500/25"
+              className="w-10 h-10 rounded-full bg-white/[0.22] hover:bg-white/[0.32] backdrop-blur-xl border border-white/30 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_20px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.4)]"
               title={isPlaying ? (lang === 'ru' ? 'Пауза' : "To'xtatish") : (lang === 'ru' ? 'Воспроизвести' : "O'ynatish")}
             >
               {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white ml-0.5" />}
@@ -1355,7 +1355,7 @@ export default function VideoPlayer({
               data-testid="video-rewind-10"
               onClick={() => seekDelta(-10)}
               whileTap={{ scale: 0.88 }}
-              className="relative w-9 h-9 rounded-full bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/10 flex items-center justify-center text-white/90 transition-colors cursor-pointer"
+              className="relative w-9 h-9 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 flex items-center justify-center text-white transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
               title={lang === 'ru' ? '-10 секунд' : '-10 soniya'}
             >
               <motion.div
@@ -1376,7 +1376,7 @@ export default function VideoPlayer({
                     animate={{ opacity: [0, 1, 0], y: -22, scale: [0.85, 1.05, 0.95] }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.65, ease: 'easeOut' }}
-                    className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-[#00C6FF] whitespace-nowrap drop-shadow"
+                    className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 text-[10px] font-extrabold text-[#FF2E7E] whitespace-nowrap drop-shadow"
                   >
                     -10s
                   </motion.span>
@@ -1384,8 +1384,8 @@ export default function VideoPlayer({
               </AnimatePresence>
             </motion.button>
 
-            {/* Time labels */}
-            <div className="text-xs font-mono text-[#8E8E93] flex items-center gap-1 ml-1">
+            {/* Time Pill (YouTube-style translucent glass badge) */}
+            <div className="px-3 py-1 rounded-full bg-white/[0.12] backdrop-blur-xl border border-white/20 text-[11px] font-mono text-white/70 flex items-center gap-1 shadow-[0_4px_14px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)]">
               <span className="text-white font-semibold">{formatTime(currentTime)}</span>
               <span>/</span>
               <span>{formatTime(duration)}</span>
@@ -1396,7 +1396,7 @@ export default function VideoPlayer({
             {/* Playback rate speed (strictly max 1.3x) */}
             <button
               onClick={handleCycleSpeed}
-              className="px-2.5 py-1.5 rounded-xl bg-[#1C1C1E] border border-white/10 text-xs font-bold text-white hover:text-cyan-300 active:scale-95 transition-all"
+              className="h-9 px-3 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 text-xs font-bold text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
               title={lang === 'ru' ? 'Скорость (макс. 1.3x)' : 'Tezlik (Maksimal 1.3x)'}
             >
               {playbackRate}x
@@ -1405,7 +1405,7 @@ export default function VideoPlayer({
             {/* Fullscreen */}
             <button
               onClick={toggleFullscreen}
-              className="w-9 h-9 rounded-xl bg-[#1C1C1E] border border-white/10 flex items-center justify-center text-white/80 hover:text-white active:scale-95 transition-transform"
+              className="w-9 h-9 rounded-full bg-white/[0.14] hover:bg-white/[0.24] backdrop-blur-xl border border-white/25 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer shadow-[0_6px_18px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.28)]"
               title={lang === 'ru' ? 'Полный экран' : "To'liq ekran"}
             >
               <Maximize className="w-3.5 h-3.5" />
