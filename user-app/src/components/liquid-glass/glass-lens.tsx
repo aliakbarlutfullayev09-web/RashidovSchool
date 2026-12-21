@@ -58,6 +58,7 @@ function cornerOf(el: Element, w: number, h: number) {
 
 const svgCache = new WeakMap<Element, Map<string, HTMLImageElement>>()
 const isAndroidBlink = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent || '')
+const isWindowsBlink = typeof navigator !== 'undefined' && /windows/i.test(navigator.userAgent || '')
 
 function drawSvg(ctx: CanvasRenderingContext2D, el: SVGSVGElement, color: string, x: number, y: number, w: number, h: number, redraw: () => void) {
   let byColor = svgCache.get(el)
@@ -104,7 +105,8 @@ function paintOptions(
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
-    const x = r.left - o.left
+    const xOffset = isWindowsBlink ? -1 : 0
+    const x = r.left - o.left + xOffset
     const y = r.top - o.top
     if (el instanceof SVGSVGElement) {
       if (r.width < 1 || r.height < 1) return
@@ -149,9 +151,10 @@ function paintOptions(
           ctx.textBaseline = 'alphabetic'
           const mt = ctx.measureText(text)
           ctx.fillStyle = color
+          const labelYOffset = isAndroidBlink ? 1 : isWindowsBlink ? -1 : 0
           const baselineY =
-            m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent + (isAndroidBlink ? 1 : 0)
-          ctx.fillText(text, m.left - o.left, baselineY)
+            m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent + labelYOffset
+          ctx.fillText(text, m.left - o.left + xOffset, baselineY)
         }
       }
     }
