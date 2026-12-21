@@ -13,6 +13,7 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { GlassCard } from './liquid-glass/glass-card';
+import { GlassLayer } from './liquid-glass/glass-layer';
 import AppGlassButton from './AppGlassButton';
 import { getWatchProgress, saveWatchProgress, incrementViewCount, saveLessonQuizProgress } from '../api/supabase';
 
@@ -1394,11 +1395,15 @@ export default function VideoPlayer({
               </AnimatePresence>
             </div>
 
-            {/* Time Pill (YouTube-style translucent glass badge) */}
-            <div className="px-3 py-1 rounded-full bg-white/[0.12] backdrop-blur-xl border border-white/20 text-[11px] font-mono text-white/70 flex items-center gap-1 shadow-[0_4px_14px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)]">
-              <span className="text-white font-semibold">{formatTime(currentTime)}</span>
-              <span>/</span>
-              <span>{formatTime(duration)}</span>
+            {/* Time Pill (Liquid Glass from the same liquid-glass kit) */}
+            <div
+              data-glass-host={liquidGlass ? '' : undefined}
+              className="relative inline-flex items-center gap-1 h-9 px-3 rounded-full bg-white/[0.12] backdrop-blur-xl border border-white/25 text-[11px] font-mono text-white/75 select-none shadow-[0_4px_14px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.25)]"
+            >
+              {liquidGlass && <GlassLayer material="clear" pull={false} />}
+              <span className="relative z-10 text-white font-semibold">{formatTime(currentTime)}</span>
+              <span className="relative z-10">/</span>
+              <span className="relative z-10">{formatTime(duration)}</span>
             </div>
           </div>
 
