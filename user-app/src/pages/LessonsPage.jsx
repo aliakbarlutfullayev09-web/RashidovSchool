@@ -290,14 +290,14 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
   subjectNavRef.current = { next: handleNextSubject, prev: handlePrevSubject };
 
-  // Two-finger trackpad horizontal swipe (Windows/Mac) for narrow-window subject carousel
-  // Strictly 1 swipe gesture = 1 subject card (locked until momentum stops or direction reverses)
+  // Two-finger trackpad horizontal swipe + mouse wheel (vertical deltaY) for narrow-window subject carousel
+  // Strictly 1 swipe/scroll gesture = 1 subject card (locked until momentum stops or direction reverses)
   useEffect(() => {
     if (currentView !== 'carousel' || isDesktop) return;
     const el = mobileCarouselRef.current;
     if (!el || (subjects.length || 0) <= 1) return;
 
-    let accX = 0;
+    let acc = 0;
     let locked = false;
     let lastDir = 0;
     let idleTimer = 0;
@@ -306,38 +306,35 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       const dx = e.deltaX * unitScale;
       const dy = e.deltaY * unitScale;
-      const isHorizontal = Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0;
-      const isShiftScroll = e.shiftKey && Math.abs(dy) > 0;
-      if (!isHorizontal && !isShiftScroll) return;
+      const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+      if (!Number.isFinite(delta) || Math.abs(delta) < 0.5) return;
 
-      const delta = isHorizontal ? dx : dy;
-      if (Math.abs(delta) < 0.5) return;
       e.preventDefault();
 
       const dir = Math.sign(delta);
       clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
-        accX = 0;
+        acc = 0;
         locked = false;
         lastDir = 0;
       }, 160);
 
       if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
         locked = false;
-        accX = 0;
+        acc = 0;
       }
       if (locked) return;
 
-      accX += delta;
-      if (Math.abs(accX) >= 28) {
-        if (accX > 0) {
+      acc += delta;
+      if (Math.abs(acc) >= 28) {
+        if (acc > 0) {
           subjectNavRef.current.next();
           lastDir = 1;
         } else {
           subjectNavRef.current.prev();
           lastDir = -1;
         }
-        accX = 0;
+        acc = 0;
         locked = true;
       }
     };

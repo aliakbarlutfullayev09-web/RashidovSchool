@@ -177,13 +177,13 @@ export default function DesktopSubjectCarousel({
     return () => clearInterval(timer);
   }, [goToNext, isPaused, isHovered, isFocused, prefersReducedMotion, total]);
 
-  // Two-finger trackpad horizontal swipe (Windows Precision Touchpad & macOS Trackpad) + Shift+Wheel
-  // Strictly 1 swipe gesture = 1 subject card (locked until momentum stops or direction reverses)
+  // Two-finger trackpad horizontal swipe + mouse wheel (vertical deltaY) support
+  // Strictly 1 swipe/scroll gesture = 1 subject card (locked until momentum stops or direction reverses)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || total <= 1) return;
 
-    let accX = 0;
+    let acc = 0;
     let locked = false;
     let lastDir = 0;
     let idleTimer = 0;
@@ -192,38 +192,35 @@ export default function DesktopSubjectCarousel({
       const unitScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       const dx = e.deltaX * unitScale;
       const dy = e.deltaY * unitScale;
-      const isHorizontal = Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0;
-      const isShiftScroll = e.shiftKey && Math.abs(dy) > 0;
-      if (!isHorizontal && !isShiftScroll) return;
+      const delta = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
+      if (!Number.isFinite(delta) || Math.abs(delta) < 0.5) return;
 
-      const delta = isHorizontal ? dx : dy;
-      if (Math.abs(delta) < 0.5) return;
       e.preventDefault();
 
       const dir = Math.sign(delta);
       clearTimeout(idleTimer);
       idleTimer = window.setTimeout(() => {
-        accX = 0;
+        acc = 0;
         locked = false;
         lastDir = 0;
       }, 160);
 
       if (locked && dir !== lastDir && Math.abs(delta) >= 8) {
         locked = false;
-        accX = 0;
+        acc = 0;
       }
-      if (locked) return;
+      if (locked || isResettingRef.current) return;
 
-      accX += delta;
-      if (Math.abs(accX) >= 28) {
-        if (accX > 0) {
+      acc += delta;
+      if (Math.abs(acc) >= 28) {
+        if (acc > 0) {
           goToNext();
           lastDir = 1;
         } else {
           goToPrev();
           lastDir = -1;
         }
-        accX = 0;
+        acc = 0;
         locked = true;
       }
     };
