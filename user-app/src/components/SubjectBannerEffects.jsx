@@ -15,14 +15,17 @@ export default function SubjectBannerEffects({ subjectKey = 'biologiya' }) {
   if (isBio) {
     return (
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        {/* Living Bioluminescent Energy Aura */}
+        {/* Living Bioluminescent Energy Aura (radial-gradient avoids blur-3xl banding on Android WebView) */}
         <motion.div
           animate={{ 
             scale: [0.92, 1.15, 0.92],
-            opacity: [0.35, 0.75, 0.35]
+            opacity: [0.4, 0.8, 0.4]
           }}
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-gradient-to-br from-emerald-500/35 via-teal-400/25 to-emerald-950/20 blur-3xl"
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26rem] h-[26rem] rounded-full will-change-transform"
+          style={{
+            background: 'radial-gradient(circle, rgba(16,185,129,0.34) 0%, rgba(45,212,191,0.18) 38%, rgba(6,78,59,0) 72%)',
+          }}
         />
 
         {/* Floating Living Spores & Microscopic Cells */}
@@ -77,14 +80,17 @@ export default function SubjectBannerEffects({ subjectKey = 'biologiya' }) {
   if (isChem) {
     return (
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        {/* Violet / Magenta Plasma Reaction Glow */}
+        {/* Violet / Magenta Plasma Reaction Glow (radial-gradient avoids blur-3xl banding on Android WebView) */}
         <motion.div
           animate={{ 
             scale: [0.95, 1.2, 0.95],
-            opacity: [0.35, 0.7, 0.35]
+            opacity: [0.4, 0.78, 0.4]
           }}
           transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-gradient-to-br from-purple-600/35 via-fuchsia-500/25 to-indigo-900/20 blur-3xl"
+          className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26rem] h-[26rem] rounded-full will-change-transform"
+          style={{
+            background: 'radial-gradient(circle, rgba(147,51,234,0.34) 0%, rgba(217,70,239,0.18) 38%, rgba(49,46,129,0) 72%)',
+          }}
         />
 
         {/* Bubbling Reaction Particles (Rising Upwards) */}
@@ -163,14 +169,17 @@ export default function SubjectBannerEffects({ subjectKey = 'biologiya' }) {
   // ──────────────────────────────────────────────────────────
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      {/* Electric Cyber Blue Geometric Glow */}
+      {/* Electric Cyber Blue Geometric Glow (radial-gradient avoids blur-3xl banding on Android WebView) */}
       <motion.div
         animate={{ 
           scale: [0.92, 1.15, 0.92],
-          opacity: [0.35, 0.7, 0.35]
+          opacity: [0.4, 0.78, 0.4]
         }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-gradient-to-br from-blue-600/35 via-cyan-500/25 to-indigo-900/20 blur-3xl"
+        className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[26rem] h-[26rem] rounded-full will-change-transform"
+        style={{
+          background: 'radial-gradient(circle, rgba(37,99,235,0.34) 0%, rgba(6,182,212,0.18) 38%, rgba(30,27,75,0) 72%)',
+        }}
       />
 
       {/* Floating Mathematical Symbols: π, ∑, √x, ∞, ∫, f(x) */}

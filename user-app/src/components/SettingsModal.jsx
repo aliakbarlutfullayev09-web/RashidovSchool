@@ -9,6 +9,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
+import LiquidGlassSwitch from './LiquidGlassSwitch';
 import AppGlassButton from './AppGlassButton';
 import { sweepPage, sweepFrom } from './liquid-glass/glass-sweep';
 
@@ -34,18 +35,14 @@ const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass 
     );
   }
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={ariaLabel}
-      className={`w-12 h-7 rounded-full p-0.5 transition-colors duration-200 ease-in-out focus:outline-none ${
-        checked ? 'bg-[#34C759]' : isLight ? 'bg-gray-300' : 'bg-[#3A3A3C]'
-      }`}
-    >
-      <div className={`w-6 h-6 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out ${
-        checked ? 'translate-x-5' : 'translate-x-0'
-      }`} />
-    </button>
+    <LiquidGlassSwitch
+      checked={checked}
+      onChange={(next) => {
+        if (next !== checked) onToggle();
+      }}
+      isLight={isLight}
+      ariaLabel={ariaLabel}
+    />
   );
 };
 

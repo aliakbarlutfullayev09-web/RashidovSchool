@@ -36,8 +36,13 @@ export default function AppGlassButton({
     );
   }
 
+  const hasCorners = /(^|\s)!?rounded-/.test(className);
+  const baseFallback = `inline-flex shrink-0 cursor-pointer items-center justify-center ${
+    hasCorners ? '' : 'rounded-full'
+  } font-semibold whitespace-nowrap select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:opacity-40 [&_svg]:shrink-0 active:scale-[0.97] transition-transform`;
+
   return (
-    <button type={type} className={className} {...rest}>
+    <button type={type} className={`${baseFallback} ${className}`} {...rest}>
       {children}
     </button>
   );

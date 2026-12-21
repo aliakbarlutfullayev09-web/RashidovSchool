@@ -194,8 +194,8 @@ export default function TabBar({ activeTab, onTabChange }) {
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                     className={`absolute inset-0 rounded-full border ${
                       isLight
-                        ? 'bg-[#007AFF]/15 border-[#007AFF]/25 shadow-[0_2px_10px_rgba(0,122,255,0.14)]'
-                        : 'bg-white/12 border-white/10'
+                        ? 'bg-[#E5E7EB]/85 border-white/80 shadow-[0_2px_10px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                        : 'bg-white/[0.14] border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
                     }`}
                   />
                 )

@@ -113,11 +113,11 @@ export function useTelegram() {
       const isFullscreen = Boolean(tg.isFullscreen);
 
       if (isFullscreen) {
-        // In fullscreen mode, the app renders edge-to-edge under device status/nav bars
-        topInset = Math.max(
-          Number(safeArea.top) || 0,
-          Number(contentSafeArea.top) || 0
-        );
+        // In fullscreen mode, the app renders edge-to-edge under device status/nav bars.
+        // Use device safeArea.top (status bar / notch) so header titles align horizontally
+        // with Telegram's native Back / Close / Menu buttons instead of dropping below them
+        // (on Android, contentSafeAreaInset.top covers the entire button row).
+        topInset = Number(safeArea.top) || 0;
         bottomInset = Math.max(
           Number(safeArea.bottom) || 0,
           Number(contentSafeArea.bottom) || 0
@@ -145,7 +145,8 @@ export function useTelegram() {
 
     // Fallback: If in Telegram and topInset is 0 in fullscreen, provide comfortable status bar breathing room
     if (isTelegram && topInset === 0 && Boolean(tg?.isFullscreen)) {
-      topInset = 40;
+      const platform = tg?.platform?.toLowerCase?.() || '';
+      topInset = platform === 'android' ? 32 : 44;
     } else if (!isTelegram && topInset === 0) {
       topInset = 16; // Standard non-Telegram viewport breathing room
     }
