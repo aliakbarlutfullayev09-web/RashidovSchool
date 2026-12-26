@@ -3,7 +3,7 @@ asyncpg==0.30.0
 python-dotenv==1.1.0
 pydantic-settings==2.7.1
 apscheduler==3.11.0
-google-generativeai==0.8.0
+google-generativeai==0.8.6
 aiohttp==3.11.18
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
