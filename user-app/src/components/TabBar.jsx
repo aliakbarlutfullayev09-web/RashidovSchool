@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import { GlassLens } from './liquid-glass/glass-lens';
+import { GlassTabBar } from './liquid-glass/glass-tab-bar';
 
 export default function TabBar({ activeTab, onTabChange }) {
   const { selectionChanged } = useHaptic();
@@ -77,6 +78,54 @@ export default function TabBar({ activeTab, onTabChange }) {
     { id: 2, label: t('pomodoro'), icon: Timer },
     { id: 3, label: t('profil'), icon: User },
   ];
+
+  // Official liquidglass.onemorethink.dev GlassTabBar (horizontal on mobile, vertical rail on desktop)
+  if (liquidGlass) {
+    const tabBarItems = tabs.map((tab) => {
+      const Icon = tab.icon;
+      return {
+        value: String(tab.id),
+        label: tab.label,
+        icon: (
+          <span className="grid place-items-center">
+            <Icon className="w-[22px] h-[22px]" strokeWidth={1.9} />
+          </span>
+        ),
+      };
+    });
+
+    return (
+      <nav
+        className={`fixed z-40 ${
+          isDesktop ? 'top-1/2 -translate-y-1/2 w-auto' : 'left-1/2 -translate-x-1/2 w-[92%] max-w-[420px]'
+        }`}
+        style={{
+          bottom: isDesktop ? 'auto' : 'calc(var(--safe-area-bottom, 0px) + 12px)',
+          left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : undefined,
+        }}
+      >
+        <motion.div
+          initial={isDesktop ? { x: -120 } : { y: 120 }}
+          animate={{ x: 0, y: 0 }}
+          exit={isDesktop ? { x: -120 } : { y: 120 }}
+          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <GlassTabBar
+            key={isDesktop ? 'vertical' : 'horizontal'}
+            orientation={isDesktop ? 'vertical' : 'horizontal'}
+            aria-label="Navigation"
+            items={tabBarItems}
+            value={String(activeTab)}
+            onValueChange={(next) => handleTabClick(Number(next))}
+            style={{
+              ...(isDesktop ? {} : { width: '100%' }),
+              '--tab-bar-accent': isLight ? '#007AFF' : '#3B95FF',
+            }}
+          />
+        </motion.div>
+      </nav>
+    );
+  }
 
   return (
     <nav 

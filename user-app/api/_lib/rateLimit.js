@@ -60,36 +60,45 @@ async function checkBucketUpstash(key, limit, windowSeconds, { upstashUrl, upsta
   };
 }
 
-export async function enforceRateLimit(
-  req,
-  res,
-  { buckets = [], fetchImpl = fetch, env = process.env, limiterFn = null } = {}
+export async function checkRateLimitVerdict(
+  bucket,
+  { fetchImpl = fetch, env = process.env, limiterFn = null } = {}
 ) {
+  if (!bucket?.key) return { allowed: true, remaining: null, retry_after: 0 };
+
   const sbUrl = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
   const sbServiceKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_KEY || '';
   const upstashUrl = env.UPSTASH_REDIS_REST_URL || '';
   const upstashToken = env.UPSTASH_REDIS_REST_TOKEN || '';
 
+  if (typeof limiterFn === 'function') {
+    return limiterFn(bucket.key, bucket.limit, bucket.windowSeconds);
+  }
+  if (upstashUrl && upstashToken) {
+    return checkBucketUpstash(bucket.key, bucket.limit, bucket.windowSeconds, {
+      upstashUrl,
+      upstashToken,
+      fetchImpl,
+    });
+  }
+  if (sbUrl && sbServiceKey) {
+    return checkBucketSupabase(bucket.key, bucket.limit, bucket.windowSeconds, {
+      sbUrl,
+      sbServiceKey,
+      fetchImpl,
+    });
+  }
+  throw new Error('Distributed rate limiter is not configured');
+}
+
+export async function enforceRateLimit(
+  req,
+  res,
+  { buckets = [], fetchImpl = fetch, env = process.env, limiterFn = null } = {}
+) {
   for (const bucket of buckets) {
     if (!bucket?.key) continue;
-    let verdict;
-    if (typeof limiterFn === 'function') {
-      verdict = await limiterFn(bucket.key, bucket.limit, bucket.windowSeconds);
-    } else if (upstashUrl && upstashToken) {
-      verdict = await checkBucketUpstash(bucket.key, bucket.limit, bucket.windowSeconds, {
-        upstashUrl,
-        upstashToken,
-        fetchImpl,
-      });
-    } else if (sbUrl && sbServiceKey) {
-      verdict = await checkBucketSupabase(bucket.key, bucket.limit, bucket.windowSeconds, {
-        sbUrl,
-        sbServiceKey,
-        fetchImpl,
-      });
-    } else {
-      throw new Error('Distributed rate limiter is not configured');
-    }
+    const verdict = await checkRateLimitVerdict(bucket, { fetchImpl, env, limiterFn });
 
     if (verdict && verdict.allowed === false) {
       const retryAfter = Math.max(1, Number(verdict.retry_after || bucket.windowSeconds || 60));
