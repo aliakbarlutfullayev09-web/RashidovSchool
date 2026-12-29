@@ -55,6 +55,7 @@ export type GlassTabBarItem<T extends string> = {
 }
 
 export type GlassTabBarLens = 'frosted' | 'liquid'
+export type GlassTabBarOrientation = 'horizontal' | 'vertical'
 
 export type GlassTabBarProps<T extends string> = {
   items: readonly GlassTabBarItem<T>[]
@@ -63,6 +64,8 @@ export type GlassTabBarProps<T extends string> = {
   defaultValue?: NoInfer<T>
   onValueChange?: (value: NoInfer<T>) => void
   'aria-label': string
+  /** Layout axis of the bar. Default: `horizontal`. */
+  orientation?: GlassTabBarOrientation
   /** Which glass: the kit's own `liquid`, the milky `frosted`, or `hybrid`, frosted with a brighter rim whose light follows the pointer (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid` (`liquid` where you tint or tune the glass yourself). */
   surface?: GlassSurface
   /** The glass of the lens the selection lifts into: `frosted`, lit from above with a fine line round it, or `liquid`, the kit's own clear glass with a bright rim. Default: `frosted` on a `hybrid` or `frosted` bar, `liquid` on a `liquid` one. */
@@ -101,7 +104,17 @@ const PAD = { x: 32, top: 20, bottom: 44 }
 /** From here on the lens covers what is under it, and the tabs read as unchosen around it. */
 const COVERS = 0.25
 /** Runs the lens and the bar's stretch on the host (the tab list). */
-function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject<HTMLSpanElement | null>, canvasRef: RefObject<HTMLCanvasElement | null>, index: number, count: number, live: boolean, lensGlass: GlassTabBarLens) {
+function useTabBar(
+  hostRef: RefObject<HTMLDivElement | null>,
+  pillRef: RefObject<HTMLSpanElement | null>,
+  canvasRef: RefObject<HTMLCanvasElement | null>,
+  index: number,
+  count: number,
+  live: boolean,
+  lensGlass: GlassTabBarLens,
+  orientation: GlassTabBarOrientation = 'horizontal',
+) {
+  const vertical = orientation === 'vertical'
   const selectRef = useRef<((i: number) => void) | null>(null)
   const liveRef = useRef(live)
   liveRef.current = live
@@ -115,13 +128,32 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     if (!host || !pill || !canvas || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
+    // Vertical mode transposes axes (along = Y, cross = X) so the 1D motion model runs unchanged.
+    const pad = vertical ? { x: 32, top: 32, bottom: 32 } : PAD
     const tabs = () => [...host.querySelectorAll<HTMLElement>('[role="tab"]')]
     const chosen = () => tabs().findIndex((el) => el.getAttribute('aria-selected') === 'true')
-    const measure = (): TabBarSize => ({
-      w: host.offsetWidth,
-      h: host.offsetHeight,
-      slots: tabs().map((el) => ({ x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth + 2 * PILL_OVER, off: el.matches(':disabled, [aria-disabled="true"]') })),
-    })
+    const measure = (): TabBarSize =>
+      vertical
+        ? {
+            w: host.offsetHeight,
+            h: host.offsetWidth,
+            slots: tabs().map((el) => ({
+              x: el.offsetTop + el.offsetHeight / 2,
+              w: el.offsetHeight + 2 * PILL_OVER,
+              off: el.matches(':disabled, [aria-disabled="true"]'),
+            })),
+          }
+        : {
+            w: host.offsetWidth,
+            h: host.offsetHeight,
+            slots: tabs().map((el) => ({
+              x: el.offsetLeft + el.offsetWidth / 2,
+              w: el.offsetWidth + 2 * PILL_OVER,
+              off: el.matches(':disabled, [aria-disabled="true"]'),
+            })),
+          }
+    const domW = () => (vertical ? size.h : size.w)
+    const domH = () => (vertical ? size.w : size.h)
     let size = measure()
     const motion = createTabBarMotion(size, Math.max(0, chosen()))
     let now: TabBarFrame | null = null
@@ -146,21 +178,25 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     /** Where the bar rests in the window, its pull left out. */
     const restAt = () => {
       const r = host.getBoundingClientRect()
-      return { left: r.left + r.width / 2 - (now?.bar.x ?? 0) - size.w / 2, top: r.top + r.height / 2 - (now?.bar.y ?? 0) - size.h / 2 }
+      const tx = vertical ? (now?.bar.y ?? 0) : (now?.bar.x ?? 0)
+      const ty = vertical ? (now?.bar.x ?? 0) : (now?.bar.y ?? 0)
+      return { left: r.left + r.width / 2 - tx - domW() / 2, top: r.top + r.height / 2 - ty - domH() / 2 }
     }
     const takePage = () => {
       page.stale = false
       const s = engine.resolveColor(surfaceColorOf(host.parentElement))
       surface = [s[0], s[1], s[2]]
-      const x = PAD.x + ROOM
-      const y = PAD.bottom + ROOM
+      const rx = pad.x + ROOM
+      const ry = pad.bottom + ROOM
+      const hostW = domW()
+      const hostH = domH()
       const at = restAt()
-      const pc = fit(page.canvas, size.w + 2 * x, size.h + 2 * y)
+      const pc = fit(page.canvas, hostW + 2 * rx, hostH + 2 * ry)
       pc.fillStyle = rgbCss(surface)
-      pc.fillRect(0, 0, size.w + 2 * x, size.h + 2 * y)
+      pc.fillRect(0, 0, hostW + 2 * rx, hostH + 2 * ry)
       drawDom(pc, document.body, {
-        origin: { left: at.left - x, top: at.top - y },
-        region: { left: at.left - x, top: at.top - y, right: at.left + size.w + x, bottom: at.top + size.h + y },
+        origin: { left: at.left - rx, top: at.top - ry },
+        region: { left: at.left - rx, top: at.top - ry, right: at.left + hostW + rx, bottom: at.top + hostH + ry },
         skip: (el) => el === host || el.hasAttribute('data-glass-skip'),
         onStale: () => {
           page.stale = true
@@ -173,7 +209,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       const st = getComputedStyle(pill)
       const accent = st.color
       pillColor = st.backgroundColor
-      const lc = fit(labels.canvas, size.w, size.h)
+      const lc = fit(labels.canvas, domW(), domH())
       // The tabs are read as they are laid out, not as the bar is stretched on this frame.
       const { translate, scale } = host.style
       host.style.translate = host.style.scale = ''
@@ -213,16 +249,29 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       }
       now = f
       const { bar, lens, up } = f
-      host.style.translate = `${bar.x.toFixed(3)}px ${bar.y.toFixed(3)}px`
-      host.style.scale = `${bar.sx.toFixed(5)} ${bar.sy.toFixed(5)}`
-      stretchGlass(host, bar.sx, bar.sy, STRETCH)
-      const h = pillHeight(f)
-      pill.style.left = `${(lens.x - lens.w / 2).toFixed(2)}px`
-      pill.style.right = 'auto'
-      pill.style.top = `${((size.h - h) / 2).toFixed(2)}px`
-      pill.style.bottom = 'auto'
-      pill.style.width = `${lens.w.toFixed(2)}px`
-      pill.style.height = `${h.toFixed(2)}px`
+      const tx = vertical ? bar.y : bar.x
+      const ty = vertical ? bar.x : bar.y
+      const sx = vertical ? bar.sy : bar.sx
+      const sy = vertical ? bar.sx : bar.sy
+      host.style.translate = `${tx.toFixed(3)}px ${ty.toFixed(3)}px`
+      host.style.scale = `${sx.toFixed(5)} ${sy.toFixed(5)}`
+      stretchGlass(host, sx, sy, STRETCH)
+      const cross = pillHeight(f)
+      if (vertical) {
+        pill.style.top = `${(lens.x - lens.w / 2).toFixed(2)}px`
+        pill.style.bottom = 'auto'
+        pill.style.left = `${((size.h - cross) / 2).toFixed(2)}px`
+        pill.style.right = 'auto'
+        pill.style.height = `${lens.w.toFixed(2)}px`
+        pill.style.width = `${cross.toFixed(2)}px`
+      } else {
+        pill.style.left = `${(lens.x - lens.w / 2).toFixed(2)}px`
+        pill.style.right = 'auto'
+        pill.style.top = `${((size.h - cross) / 2).toFixed(2)}px`
+        pill.style.bottom = 'auto'
+        pill.style.width = `${lens.w.toFixed(2)}px`
+        pill.style.height = `${cross.toFixed(2)}px`
+      }
       pill.style.opacity = (1 - up).toFixed(3)
       canvas.style.opacity = Math.min(1, up / COVERS).toFixed(3)
       if (up >= COVERS) host.dataset.glassMoving = ''
@@ -252,25 +301,33 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
         const f = now
         if (!f || f.up < 0.002) return null
         const { bar, lens, up } = f
-        const h = pillHeight(f)
+        const cross = pillHeight(f)
+        const hostW = domW()
+        const hostH = domH()
+        const tx = vertical ? bar.y : bar.x
+        const ty = vertical ? bar.x : bar.y
+        const sx = vertical ? bar.sy : bar.sx
+        const sy = vertical ? bar.sx : bar.sy
+        const lensW = vertical ? cross : lens.w
+        const lensH = vertical ? lens.w : cross
         // Shaded as GlassLens is when open: designed for a lens 120 units tall over an option of 80.
         const unit = (size.h - 2 * PILL_OVER) / 80
-        const width = size.w + 2 * PAD.x
-        const height = size.h + PAD.top + PAD.bottom
+        const width = hostW + 2 * pad.x
+        const height = hostH + pad.top + pad.bottom
         const at = restAt()
         return {
-          left: -PAD.x,
-          top: -PAD.top,
+          left: -pad.x,
+          top: -pad.top,
           width,
           height,
           unit,
-          cx: PAD.x + lens.x,
-          cy: PAD.top + size.h / 2,
-          hx: lens.w / 2,
-          hy: h / 2,
+          cx: vertical ? pad.x + hostW / 2 : pad.x + lens.x,
+          cy: vertical ? pad.top + lens.x : pad.top + hostH / 2,
+          hx: lensW / 2,
+          hy: lensH / 2,
           radius: 999,
           bodyX: 0,
-          face: lensGlass === 'frosted' ? faceOf(lensGlass, lens.w, h, host.dataset.glassTone === 'dark') : undefined,
+          face: lensGlass === 'frosted' ? faceOf(lensGlass, lensW, lensH, host.dataset.glassTone === 'dark') : undefined,
           bevel: 62 * SHADE,
           shadow: 0.12,
           shadowSoftness: 34 * SHADE,
@@ -285,14 +342,19 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
             paint: (back, front, kept) => {
               if (page.stale || liveRef.current) takePage()
               if (labels.stale) takeLabels()
-              back.translate(PAD.x, PAD.top)
-              const { w, h: tall } = size
+              back.translate(pad.x, pad.top)
               // The page and the bar's glass are not stretched with the host: undone here, as on the bar's own canvas.
               back.save()
-              back.translate(w / 2, tall / 2)
-              back.scale(1 / bar.sx, 1 / bar.sy)
-              back.translate(-w / 2, -tall / 2)
-              back.drawImage(page.canvas, -bar.x - PAD.x - ROOM, -bar.y - PAD.bottom - ROOM, w + 2 * (PAD.x + ROOM), tall + 2 * (PAD.bottom + ROOM))
+              back.translate(hostW / 2, hostH / 2)
+              back.scale(1 / sx, 1 / sy)
+              back.translate(-hostW / 2, -hostH / 2)
+              back.drawImage(
+                page.canvas,
+                -tx - pad.x - ROOM,
+                -ty - pad.bottom - ROOM,
+                hostW + 2 * (pad.x + ROOM),
+                hostH + 2 * (pad.bottom + ROOM),
+              )
               const glass = host.querySelector<HTMLCanvasElement>(':scope > canvas')
               if (glass && glass !== canvas && glass.width > 1) back.drawImage(settled(glass), parseFloat(glass.style.left), parseFloat(glass.style.top), parseFloat(glass.style.width), parseFloat(glass.style.height))
               back.restore()
@@ -300,7 +362,11 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
                 back.globalAlpha = 1 - up
                 back.fillStyle = pillColor
                 back.beginPath()
-                back.roundRect(lens.x - lens.w / 2, (tall - h) / 2, lens.w, h, Math.min(lens.w, h) / 2)
+                if (vertical) {
+                  back.roundRect((hostW - cross) / 2, lens.x - lens.w / 2, cross, lens.w, Math.min(cross, lens.w) / 2)
+                } else {
+                  back.roundRect(lens.x - lens.w / 2, (hostH - cross) / 2, lens.w, cross, Math.min(lens.w, cross) / 2)
+                }
                 back.fill()
                 back.globalAlpha = 1
               }
@@ -308,8 +374,8 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
               // stay where they are while it moves: painted once a press, and not once a frame.
               if (kept && labels.shown) return 'back'
               labels.shown = true
-              front.translate(PAD.x, PAD.top)
-              front.drawImage(labels.canvas, 0, 0, w, tall)
+              front.translate(pad.x, pad.top)
+              front.drawImage(labels.canvas, 0, 0, hostW, hostH)
             },
             refract: 0,
             magnify: 0,
@@ -321,16 +387,16 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
           },
           // What the lens's rim mirrors: the page around the bar.
           reflection: {
-            height: size.h,
+            height: vertical ? hostW : hostH,
             paint: (around, reach) => {
-              drawAround(around, document.body, { left: at.left - PAD.x, top: at.top - PAD.top, width, height }, reach, {
+              drawAround(around, document.body, { left: at.left - pad.x, top: at.top - pad.top, width, height }, reach, {
                 skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
                 onStale: again,
               })
             },
           },
-          screenX: at.left + bar.x + size.w / 2 + (lens.x - size.w / 2) * bar.sx,
-          screenY: at.top + bar.y + size.h / 2,
+          screenX: vertical ? at.left + tx + hostW / 2 : at.left + tx + hostW / 2 + (lens.x - hostW / 2) * sx,
+          screenY: vertical ? at.top + ty + hostH / 2 + (lens.x - hostH / 2) * sy : at.top + ty + hostH / 2,
         }
       },
       lost: () => {
@@ -363,7 +429,10 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     let rest = { left: 0, top: 0 }
     /** When a press of ours last chose: the click the browser makes of it is not a second choice. */
     let letGoAt = -Infinity
-    const local = (e: PointerEvent) => ({ x: e.clientX - rest.left, y: e.clientY - rest.top })
+    const local = (e: PointerEvent) =>
+      vertical
+        ? { x: e.clientY - rest.top, y: e.clientX - rest.left }
+        : { x: e.clientX - rest.left, y: e.clientY - rest.top }
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== finger) return
       motion.move(local(e))
@@ -436,7 +505,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
     })
     io.observe(host)
     const ro = new ResizeObserver(() => {
-      if (host.offsetWidth === size.w && host.offsetHeight === size.h) return
+      if (host.offsetWidth === domW() && host.offsetHeight === domH()) return
       size = measure()
       motion.layout(size)
       page.stale = labels.stale = true
@@ -461,38 +530,65 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       removeEventListener('scroll', onScroll, { capture: true })
       selectRef.current = null
     }
-  }, [hostRef, pillRef, canvasRef, count, lensGlass])
+  }, [hostRef, pillRef, canvasRef, count, lensGlass, vertical])
 
   useEffect(() => {
     selectRef.current?.(index)
   }, [index])
 }
 
-function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics, live = false, 'aria-label': label }: Pick<GlassTabBarProps<T>, 'items' | 'surface' | 'lens' | 'tint' | 'blur' | 'optics' | 'live' | 'aria-label'> & { value: T | null }) {
+function Bar<T extends string>({
+  items,
+  value,
+  orientation = 'horizontal',
+  surface,
+  lens,
+  tint,
+  blur,
+  optics,
+  live = false,
+  'aria-label': label,
+}: Pick<GlassTabBarProps<T>, 'items' | 'orientation' | 'surface' | 'lens' | 'tint' | 'blur' | 'optics' | 'live' | 'aria-label'> & { value: T | null }) {
   const host = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const vertical = orientation === 'vertical'
   const glass = useGlassSurface(surface, tint === undefined && blur === undefined && !optics ? DEFAULT_SURFACE : 'liquid') // (A tint, a frost or optics of yours are those of `liquid`.)
   const index = items.findIndex((item) => item.value === value)
-  useTabBar(host, pill, canvas, index, items.length, live, lens ?? (glass === 'liquid' ? 'liquid' : 'frosted'))
-  const column = `(100% - ${2 * ROW_IN}px) / ${items.length}`
+  useTabBar(host, pill, canvas, index, items.length, live, lens ?? (glass === 'liquid' ? 'liquid' : 'frosted'), orientation)
+  const slot = `(100% - ${2 * ROW_IN}px) / ${items.length}`
   return (
     <TabsList
       ref={host}
+      orientation={orientation}
       aria-label={label}
       data-glass-host=""
-      className="relative isolate flex h-[62px] w-full touch-pan-y rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
-      style={{ padding: `4px ${ROW_IN}px` }}
+      className={`relative isolate flex ${
+        vertical ? 'h-full w-full flex-col touch-pan-x' : 'h-[62px] w-full touch-pan-y'
+      } rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900`}
+      style={{ padding: vertical ? `${ROW_IN}px 4px` : `4px ${ROW_IN}px` }}
     >
       {/* The glass layer must be the host's first child. */}
       <GlassLayer surface={glass} floating tint={tint} blur={blur} live={live} swell={false} flash={FLASH} slack={{ x: 40, y: 40, fixedWidth: true }} optics={optics ? { ...OPTICS, ...optics } : OPTICS} />
-      {/* The resting selection. Its width is a variable, so that the motion can write `width` and take it away again. While it moves its place is written by the motion, and it fades as the lens takes over. */}
+      {/* The resting selection. Its length along the bar is a variable, so that the motion can write width/height and take it away again. */}
       <span
         ref={pill}
         aria-hidden
         data-glass-highlight=""
-        className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
-        style={{ insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${column})`, ['--tab-bar-pill' as string]: `calc(${column} + ${2 * PILL_OVER}px)` }}
+        className={`pointer-events-none absolute ${
+          vertical ? 'inset-x-1 h-[var(--tab-bar-pill)]' : 'inset-y-1 w-[var(--tab-bar-pill)]'
+        } rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
+        style={
+          vertical
+            ? {
+                insetBlockStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${slot})`,
+                ['--tab-bar-pill' as string]: `calc(${slot} + ${2 * PILL_OVER}px)`,
+              }
+            : {
+                insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${slot})`,
+                ['--tab-bar-pill' as string]: `calc(${slot} + ${2 * PILL_OVER}px)`,
+              }
+        }
       />
       {items.map((item) => (
         <TabsTab
@@ -514,7 +610,8 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
   )
 }
 
-export function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, className = '', style, children, ...bar }: GlassTabBarProps<T>) {
+export function GlassTabBar<T extends string>({ items, value, defaultValue, onValueChange, orientation = 'horizontal', className = '', style, children, ...bar }: GlassTabBarProps<T>) {
+  const vertical = orientation === 'vertical'
   return (
     <Tabs<T>
       value={value}
@@ -527,8 +624,15 @@ export function GlassTabBar<T extends string>({ items, value, defaultValue, onVa
       {({ value: chosen }) => (
         <>
           {children}
-          <div className={`max-w-full ${className}`} style={{ width: items.length * 86 + 2 * ROW_IN, ...style }}>
-            <Bar items={items} value={chosen} {...bar} />
+          <div
+            className={`max-w-full ${className}`}
+            style={
+              vertical
+                ? { width: 76, height: items.length * 70 + 2 * ROW_IN, ...style }
+                : { width: items.length * 86 + 2 * ROW_IN, ...style }
+            }
+          >
+            <Bar items={items} value={chosen} orientation={orientation} {...bar} />
           </div>
         </>
       )}

@@ -62,17 +62,22 @@ export function Tabs<T extends string>({
   )
 }
 
-export type TabsListProps = ComponentPropsWithoutRef<'div'>
+export type TabsListProps = ComponentPropsWithoutRef<'div'> & {
+  orientation?: 'horizontal' | 'vertical'
+}
 
 export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsList(
-  { onKeyDown, ...rest },
+  { onKeyDown, orientation = 'horizontal', ...rest },
   ref
 ) {
+  const vertical = orientation === 'vertical'
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e)
     if (e.defaultPrevented) return
 
-    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+    const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft'
+    const nextKey = vertical ? 'ArrowDown' : 'ArrowRight'
+    const keys = [prevKey, nextKey, 'Home', 'End']
     if (!keys.includes(e.key)) return
 
     const list = e.currentTarget
@@ -84,8 +89,8 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
     const currentIdx = enabledTabs.indexOf(document.activeElement as HTMLButtonElement)
     let nextIdx = currentIdx
 
-    if (e.key === 'ArrowRight') nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % enabledTabs.length
-    else if (e.key === 'ArrowLeft')
+    if (e.key === nextKey) nextIdx = currentIdx < 0 ? 0 : (currentIdx + 1) % enabledTabs.length
+    else if (e.key === prevKey)
       nextIdx = currentIdx < 0 ? enabledTabs.length - 1 : (currentIdx - 1 + enabledTabs.length) % enabledTabs.length
     else if (e.key === 'Home') nextIdx = 0
     else if (e.key === 'End') nextIdx = enabledTabs.length - 1
@@ -96,7 +101,7 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
     target.click()
   }
 
-  return <div ref={ref} role="tablist" aria-orientation="horizontal" onKeyDown={handleKeyDown} {...rest} />
+  return <div ref={ref} role="tablist" aria-orientation={orientation} onKeyDown={handleKeyDown} {...rest} />
 })
 
 export type TabsTabProps = Omit<ComponentPropsWithoutRef<'button'>, 'value'> & {

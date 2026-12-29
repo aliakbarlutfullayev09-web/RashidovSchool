@@ -79,8 +79,8 @@ export default function TabBar({ activeTab, onTabChange }) {
     { id: 3, label: t('profil'), icon: User },
   ];
 
-  // Official liquidglass.onemorethink.dev GlassTabBar for mobile floating navigation
-  if (liquidGlass && !isDesktop) {
+  // Official liquidglass.onemorethink.dev GlassTabBar (horizontal on mobile, vertical rail on desktop)
+  if (liquidGlass) {
     const tabBarItems = tabs.map((tab) => {
       const Icon = tab.icon;
       return {
@@ -96,24 +96,29 @@ export default function TabBar({ activeTab, onTabChange }) {
 
     return (
       <nav
-        className="fixed left-1/2 -translate-x-1/2 w-[92%] max-w-[420px] z-40"
+        className={`fixed z-40 ${
+          isDesktop ? 'top-1/2 -translate-y-1/2 w-auto' : 'left-1/2 -translate-x-1/2 w-[92%] max-w-[420px]'
+        }`}
         style={{
-          bottom: 'calc(var(--safe-area-bottom, 0px) + 12px)',
+          bottom: isDesktop ? 'auto' : 'calc(var(--safe-area-bottom, 0px) + 12px)',
+          left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : undefined,
         }}
       >
         <motion.div
-          initial={{ y: 120 }}
-          animate={{ y: 0 }}
-          exit={{ y: 120 }}
+          initial={isDesktop ? { x: -120 } : { y: 120 }}
+          animate={{ x: 0, y: 0 }}
+          exit={isDesktop ? { x: -120 } : { y: 120 }}
           transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
         >
           <GlassTabBar
+            key={isDesktop ? 'vertical' : 'horizontal'}
+            orientation={isDesktop ? 'vertical' : 'horizontal'}
             aria-label="Navigation"
             items={tabBarItems}
             value={String(activeTab)}
             onValueChange={(next) => handleTabClick(Number(next))}
             style={{
-              width: '100%',
+              ...(isDesktop ? {} : { width: '100%' }),
               '--tab-bar-accent': isLight ? '#007AFF' : '#3B95FF',
             }}
           />
