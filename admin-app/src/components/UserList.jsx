@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
-import { Search, Gift, Send, Users, User, Flame, X, ExternalLink, Copy, Check, Loader2 } from 'lucide-react';
+import { Search, Gift, Send, Users, User, Flame, X, ExternalLink, Copy, Check } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import { UsersTableSkeleton } from './Skeletons';
 
@@ -243,7 +243,7 @@ export default function UserList() {
                         pull={false}
                         onClick={() => handleOpenProfile(u)}
                         disabled={profileLoadingId === u.telegram_id}
-                        icon={profileLoadingId === u.telegram_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <User className="w-3.5 h-3.5" />}
+                        icon={<User className="w-3.5 h-3.5" />}
                         title="O'quvchi profiliga o'tish"
                       >
                         Profil

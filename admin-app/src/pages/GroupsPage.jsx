@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   School, Plus, Copy, Check, RefreshCw, Trash2,
-  ChevronDown, ChevronUp, Clock, Flame, UserMinus, ArrowRightLeft, Loader2
+  ChevronDown, ChevronUp, Clock, Flame, UserMinus, ArrowRightLeft
 } from 'lucide-react';
 import { adminGroupsApi } from '../api/supabase';
 import GlassButton from '../components/liquid-glass/glass-button';
@@ -152,7 +152,7 @@ export default function GroupsPage() {
           size="sm"
           onClick={loadGroups}
           disabled={loading}
-          icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
+          icon={<RefreshCw className="w-3.5 h-3.5" />}
           className="self-start sm:self-auto"
         >
           Yangilash
@@ -190,7 +190,7 @@ export default function GroupsPage() {
           material="tinted"
           size="md"
           disabled={!newName.trim() || creating}
-          icon={creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          icon={<Plus className="w-4 h-4" />}
           className="bg-[#007AFF] text-white shrink-0"
         >
           Guruh yaratish
@@ -268,7 +268,7 @@ export default function GroupsPage() {
                       size="sm"
                       onClick={() => handleRegenerate(group)}
                       disabled={busyId === `regen-${group.id}`}
-                      icon={<RefreshCw className={`w-3.5 h-3.5 ${busyId === `regen-${group.id}` ? 'animate-spin' : ''}`} />}
+                      icon={<RefreshCw className="w-3.5 h-3.5" />}
                       title="Yangi havola yaratish"
                     >
                       <span className="hidden sm:inline">Yangilash</span>

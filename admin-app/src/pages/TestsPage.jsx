@@ -13,7 +13,6 @@ import {
   FileText,
   X,
   Check,
-  Loader2,
   HelpCircle
 } from 'lucide-react';
 import { api } from '../api/supabase';

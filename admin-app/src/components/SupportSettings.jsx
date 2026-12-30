@@ -124,7 +124,7 @@ export default function SupportSettings({ user }) {
             size="md"
             onClick={handleSave}
             disabled={saving || loading || !isSuperAdmin}
-            icon={saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            icon={<Save className="w-4 h-4" />}
             className="bg-[#007AFF] text-white"
           >
             {saving ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}
@@ -363,7 +363,7 @@ export default function SupportSettings({ user }) {
           size="lg"
           onClick={handleSave}
           disabled={saving || loading || !isSuperAdmin}
-          icon={saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          icon={<Save className="w-4 h-4" />}
           className="w-full md:w-auto bg-[#007AFF] text-white"
         >
           {saving ? 'Saqlanmoqda...' : 'Barcha o‘zgarishlarni saqlash'}
