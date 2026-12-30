@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import VideoPlayer from '../components/VideoPlayer';
 import RashidovLogo from '../components/RashidovLogo';
@@ -21,6 +21,51 @@ import DesktopSubjectCarousel from '../components/DesktopSubjectCarousel';
 import AppGlassButton from '../components/AppGlassButton';
 
 const DEFAULT_COVER_IMAGE = 'https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=800&q=80';
+
+const SEARCH_EXAMPLE_TOPICS = {
+  biologiya: {
+    uz: [
+      'Mitoz', 'Meyoz', 'Fotosintez', 'DNK replikatsiyasi', 'Hujayra membranasi',
+      'Mitoxondriya', 'Ribosoma', 'Glikoliz', 'Krebs sikli', 'Transkripsiya',
+      'Translyatsiya', 'Mendel qonunlari', 'Krossingover', 'Xromosomalar', 'RNK turlari',
+      'Fermentlar', 'Osmos', 'Golji majmuasi', 'Lizosoma', 'Mutatsiyalar',
+      'Evolyutsiya', 'Ekotizim', 'Qon aylanishi', 'Nefron', 'Neyron va sinaps',
+    ],
+    ru: [
+      'Митоз', 'Мейоз', 'Фотосинтез', 'Репликация ДНК', 'Клеточная мембрана',
+      'Митохондрия', 'Рибосома', 'Гликолиз', 'Цикл Кребса', 'Транскрипция',
+      'Трансляция', 'Законы Менделя', 'Кроссинговер', 'Хромосомы', 'Виды РНК',
+      'Ферменты', 'Осмос', 'Аппарат Гольджи', 'Лизосома', 'Мутации',
+      'Эволюция', 'Экосистема', 'Кровообращение', 'Нефрон', 'Нейрон и синапс',
+    ],
+  },
+  kimyo: {
+    uz: [
+      'Atom tuzilishi', 'Mendeleyev jadvali', "Kovalent bog'lanish", "Ion bog'lanish", "Vodorod bog'lanish",
+      'Mol va molar massa', 'Oksidlanish-qaytarilish', 'Elektroliz', 'Gidroliz', 'Kislotalar va asoslar',
+      'Tuzlar', 'pH shkalasi', 'Kimyoviy muvozanat', 'Reaksiya tezligi', 'Katalizatorlar',
+      'Alkanlar', 'Alkenlar', 'Alkinlar', 'Benzol halqasi', 'Spirtlar',
+      'Aldegidlar', 'Karbon kislotalar', 'Esterlar', 'Polimerlar', 'Termokimyo',
+    ],
+    ru: [
+      'Строение атома', 'Таблица Менделеева', 'Ковалентная связь', 'Ионная связь', 'Водородная связь',
+      'Моль и молярная масса', 'ОВР', 'Электролиз', 'Гидролиз', 'Кислоты и основания',
+      'Соли', 'Шкала pH', 'Химическое равновесие', 'Скорость реакции', 'Катализаторы',
+      'Алканы', 'Алкены', 'Алкины', 'Бензольное кольцо', 'Спирты',
+      'Альдегиды', 'Карбоновые кислоты', 'Эфиры', 'Полимеры', 'Термохимия',
+    ],
+  },
+  matematika: {
+    uz: [
+      'Kvadrat tenglama', 'Logarifm', 'Hosila', 'Integral', 'Trigonometriya',
+      'Progressiya', 'Vektorlar', 'Ehtimollar nazariyasi', 'Matritsalar', 'Tengsizliklar',
+    ],
+    ru: [
+      'Квадратные уравнения', 'Логарифмы', 'Производная', 'Интеграл', 'Тригонометрия',
+      'Прогрессия', 'Векторы', 'Теория вероятностей', 'Матрицы', 'Неравенства',
+    ],
+  },
+};
 
 function parseDurationToSeconds(dur) {
   if (!dur) return 0;
@@ -132,6 +177,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'unwatched' | 'continue' | 'saved'
+  const randomSeedRef = useRef(Math.floor(Math.random() * 100000));
   const [savedLessonIds, setSavedLessonIds] = useState(() => {
     try {
       const saved = localStorage.getItem('rb_saved_lessons');
@@ -199,6 +245,19 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
     border_class: 'border-emerald-500/35',
     shadow_class: 'shadow-[0_0_50px_rgba(16,185,129,0.22)]'
   };
+
+  const searchPlaceholder = useMemo(() => {
+    const rawKey = `${activeSubject?.key || ''} ${activeSubject?.name || ''}`.toLowerCase();
+    const bucket = rawKey.includes('kim') || rawKey.includes('хим') || rawKey.includes('chem')
+      ? 'kimyo'
+      : rawKey.includes('mat') || rawKey.includes('мат')
+      ? 'matematika'
+      : 'biologiya';
+    const pool = SEARCH_EXAMPLE_TOPICS[bucket]?.[lang === 'ru' ? 'ru' : 'uz'] || SEARCH_EXAMPLE_TOPICS.biologiya.uz;
+    const topicIdx = (randomSeedRef.current + (Number(activeSubject?.id) || 0) * 7) % pool.length;
+    const topic = pool[topicIdx];
+    return lang === 'ru' ? `Например: ${topic}` : `Masalan: ${topic}`;
+  }, [activeSubject?.key, activeSubject?.name, activeSubject?.id, lang]);
 
   // Load courses & lessons whenever active subject changes
   useEffect(() => {
@@ -1159,7 +1218,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                   setCurrentView('lesson_list');
                 }
               }}
-              placeholder={lang === 'ru' ? 'Тема, термин или параграф' : 'Mavzu, termin yoki paragraf'}
+              placeholder={searchPlaceholder}
               className={`w-full backdrop-blur-md border focus:border-[#007AFF] rounded-full py-2.5 pl-10 pr-4 text-xs outline-none transition-colors shadow-sm ${
                 isLight
                   ? 'bg-white border-black/10 text-[#1C1C1E] placeholder-gray-400'
@@ -1357,7 +1416,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={lang === 'ru' ? 'Тема, термин или параграф' : 'Mavzu, termin yoki paragraf'}
+              placeholder={searchPlaceholder}
               className={`w-full backdrop-blur-md border focus:border-[#007AFF] rounded-full py-2.5 pl-10 pr-9 text-xs outline-none transition-colors shadow-sm ${
                 isLight
                   ? 'bg-white border-black/10 text-[#1C1C1E] placeholder-gray-400'
