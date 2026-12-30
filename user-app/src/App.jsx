@@ -371,11 +371,10 @@ function MainApp() {
       */}
       {!isVideoPlaying && !isDesktop && (
         <Header 
-          showBackButton={!isTelegramWithBack && (
+          showBackButton={!isTelegramWithBack && !isExamInProgress && (
             (activeTab === 0 && typeof lessonsBackAction === 'function') ||
             (activeTab === 1 && typeof testlarBackAction === 'function') ||
-            (activeTab === 3 && typeof profileBackAction === 'function') ||
-            (activeTab > 0)
+            (activeTab === 3 && typeof profileBackAction === 'function')
           )}
           onBack={() => {
             if (activeTab === 0 && typeof lessonsBackAction === 'function') {
@@ -384,8 +383,6 @@ function MainApp() {
               testlarBackAction();
             } else if (activeTab === 3 && typeof profileBackAction === 'function') {
               profileBackAction();
-            } else if (activeTab !== 0) {
-              setActiveTab(0);
             }
           }}
         />

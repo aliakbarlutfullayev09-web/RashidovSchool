@@ -467,7 +467,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
       return (
         <div className="space-y-4">
           {sharedImage && (
-            <div className={`w-full max-h-60 rounded-2xl overflow-hidden border flex items-center justify-center p-2 ${
+            <div className={`w-full max-h-60 rounded-[24px] overflow-hidden border flex items-center justify-center p-2 ${
               isLight ? 'bg-gray-100 border-black/10' : 'bg-[#2C2C2E] border-white/10'
             }`}>
               <img
@@ -487,7 +487,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
           )}
 
           {/* 6 Shared Available Variants (A..F) */}
-          <div className={`rounded-2xl border p-3.5 space-y-2 ${
+          <div className={`rounded-[24px] border p-3.5 space-y-2 ${
             isLight ? 'bg-[#F2F2F7] border-black/[0.08]' : 'bg-[#242426] border-white/[0.08]'
           }`}>
             <span className={`text-[10px] font-bold uppercase tracking-wider block ${
@@ -499,13 +499,13 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               {sharedOptions.map((opt, oIdx) => (
                 <div
                   key={oIdx}
-                  className={`flex items-start gap-2.5 p-2 rounded-xl border text-xs ${
+                  className={`flex items-start gap-2.5 p-2 rounded-[18px] border text-xs ${
                     isLight
                       ? 'bg-white border-black/[0.06] text-[#1C1C1E]'
                       : 'bg-[#1C1C1E] border-white/[0.06] text-white/90'
                   }`}
                 >
-                  <span className="w-6 h-6 rounded-lg bg-[#007AFF]/15 text-[#007AFF] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 rounded-full bg-[#007AFF]/15 text-[#007AFF] font-extrabold text-[11px] flex items-center justify-center shrink-0">
                     {letters[oIdx] || oIdx + 1}
                   </span>
                   <span className="leading-snug pt-0.5">{opt}</span>
@@ -525,7 +525,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                   key={item.idx}
                   data-testid={`matching-item-${item.idx + 1}`}
                   onClick={() => setCurrentQIndex(item.idx)}
-                  className={`p-3.5 rounded-2xl border transition-all space-y-2.5 ${
+                  className={`p-3.5 rounded-[24px] border transition-all space-y-2.5 ${
                     isFocused
                       ? isLight
                         ? 'bg-blue-50/70 border-[#007AFF]/60'
@@ -561,7 +561,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                             setCurrentQIndex(item.idx);
                             handleSelectAnswer(item.idx, oIdx);
                           }}
-                          className={`py-2 rounded-xl font-extrabold text-xs transition-all active:scale-95 border cursor-pointer ${
+                          className={`py-2 rounded-full font-extrabold text-xs transition-all active:scale-95 border cursor-pointer ${
                             active
                               ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-sm'
                               : isLight
@@ -613,7 +613,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               value={userAnswers[qIndex] || ''}
               onChange={(e) => handleSelectAnswer(qIndex, e.target.value)}
               placeholder={lang === 'ru' ? 'Введите ответ...' : 'Javobni kiriting...'}
-              className={`w-full border rounded-2xl p-4 text-base font-bold outline-none transition-colors ${
+              className={`w-full border rounded-full px-5 py-4 text-base font-bold outline-none transition-colors ${
                 isLight
                   ? 'bg-[#F2F2F7] border-black/10 text-[#1C1C1E] focus:border-[#007AFF]'
                   : 'bg-[#2C2C2E] border-white/10 text-white focus:border-[#007AFF]'
@@ -810,7 +810,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                   type="button"
                   onClick={() => setCurrentQIndex(prev => Math.max(0, prev - 1))}
                   disabled={currentQIndex === 0}
-                  className={`px-6 py-3 rounded-2xl disabled:opacity-30 border font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed ${
+                  className={`px-6 py-3 rounded-full disabled:opacity-30 border font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed ${
                     isLight
                       ? 'bg-[#F2F2F7] hover:bg-gray-200 border-black/10 text-[#1C1C1E]'
                       : 'bg-[#2C2C2E] hover:bg-[#3A3A3C] border-white/[0.08] text-white'
@@ -835,7 +835,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                         }
                       }
                     }}
-                    className="px-8 py-3 rounded-2xl font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer bg-[#007AFF] hover:bg-[#0066D6] text-white"
+                    className="px-8 py-3 rounded-full font-extrabold text-xs inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm cursor-pointer bg-[#007AFF] hover:bg-[#0066D6] text-white"
                   >
                     {currentQIndex === activeQuestions.length - 1 ? (
                       <>
@@ -858,7 +858,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             <div className="w-80 shrink-0 sticky top-4 flex flex-col gap-4">
               
               {/* Question Map Card */}
-              <div className={`border rounded-3xl p-5 shadow-lg flex flex-col ${
+              <div className={`border rounded-[32px] p-5 shadow-lg flex flex-col ${
                 isLight ? 'bg-white border-black/[0.08]' : 'bg-[#1C1C1E] border-white/[0.08]'
               }`}>
                 <div className={`flex items-center justify-end mb-3 pb-2 border-b ${
@@ -903,7 +903,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                         onClick={() => setCurrentQIndex(idx)}
                         title={lang === 'ru' ? `Вопрос ${idx + 1}` : `Savol ${idx + 1}`}
                         aria-label={lang === 'ru' ? `Вопрос ${idx + 1}` : `Savol ${idx + 1}`}
-                        className={`h-10 rounded-xl flex items-center justify-center font-mono text-xs transition-colors cursor-pointer ${statusClass}`}
+                        className={`h-10 rounded-full flex items-center justify-center font-mono text-xs transition-colors cursor-pointer ${statusClass}`}
                       >
                         <span>{idx + 1}</span>
                         {icon}
@@ -947,7 +947,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
           {/* Anti-cheat Warning Modal */}
           {showWarningModal && (
             <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-6 text-center">
-              <div className={`border border-red-500/30 p-6 rounded-3xl max-w-xs w-full space-y-3 shadow-2xl ${
+              <div className={`border border-red-500/30 p-6 rounded-[36px] max-w-xs w-full space-y-3 shadow-2xl ${
                 isLight ? 'bg-white text-[#1C1C1E]' : 'bg-[#1C1C1E] text-white'
               }`}>
                 <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto">
@@ -963,7 +963,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 </p>
                 <button
                   onClick={() => setShowWarningModal(false)}
-                  className="w-full bg-[#007AFF] text-white py-3 rounded-xl font-bold text-xs cursor-pointer hover:bg-blue-600"
+                  className="w-full bg-[#007AFF] text-white py-3 rounded-full font-bold text-xs cursor-pointer hover:bg-blue-600"
                 >
                   {lang === 'ru' ? 'Понятно, продолжить' : 'Tushundim, davom etaman'}
                 </button>
@@ -1015,7 +1015,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               <button
                 key={idx}
                 onClick={() => setCurrentQIndex(idx)}
-                className={`w-9 h-9 rounded-xl flex-shrink-0 font-bold text-xs transition-all ${
+                className={`w-9 h-9 rounded-full flex-shrink-0 font-bold text-xs transition-all ${
                   isCurrent
                     ? 'bg-[#007AFF] text-white border border-[#007AFF] shadow-sm'
                     : isAnswered
@@ -1034,7 +1034,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
         </div>
 
         {/* Current Question Card */}
-        <div className={`border rounded-3xl p-5 mb-5 space-y-4 ${
+        <div className={`border rounded-[32px] p-5 mb-5 space-y-4 ${
           isLight ? 'bg-white border-black/[0.08] shadow-md' : 'bg-[#1C1C1E] border-white/5'
         }`}>
           <div className={`flex items-center justify-between text-xs ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
@@ -1106,7 +1106,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
         {/* Anti-cheat Warning Modal */}
         {showWarningModal && (
           <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-md flex items-center justify-center p-6 text-center">
-            <div className={`border border-red-500/30 p-6 rounded-3xl max-w-xs w-full space-y-3 ${
+            <div className={`border border-red-500/30 p-6 rounded-[36px] max-w-xs w-full space-y-3 ${
               isLight ? 'bg-white text-[#1C1C1E]' : 'bg-[#1C1C1E] text-white'
             }`}>
               <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center mx-auto">
@@ -1122,7 +1122,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
               </p>
               <button
                 onClick={() => setShowWarningModal(false)}
-                className="w-full bg-[#007AFF] text-white py-3 rounded-xl font-bold text-xs"
+                className="w-full bg-[#007AFF] text-white py-3 rounded-full font-bold text-xs"
               >
                 {lang === 'ru' ? 'Понятно, продолжить' : 'Tushundim, davom etaman'}
               </button>
@@ -1157,7 +1157,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
         <ConfettiBurst key={confettiKey} active={examFinished && serverResult !== null && !serverResult?.error} />
 
         {/* Results Card */}
-        <div className={`border rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-lg ${
+        <div className={`border rounded-[32px] p-6 sm:p-8 text-center space-y-5 shadow-lg ${
           isLight ? 'bg-white border-black/[0.06]' : 'bg-[#1C1C1E] border-white/[0.08]'
         }`}>
           <div
@@ -1361,7 +1361,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             <button
               type="button"
               onClick={() => handleStartExam(revTest)}
-              className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3.5 px-4 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>{lang === 'ru' ? 'Пересдать' : 'Qayta topshirish'}</span>
@@ -1666,7 +1666,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                 <div
                   key={modeKey}
                   onClick={() => handleSelectMode(modeKey)}
-                  className={`relative border rounded-3xl p-5 sm:p-7 cursor-pointer group active:scale-[0.99] transition-all ${
+                  className={`relative border rounded-[32px] p-5 sm:p-7 cursor-pointer group active:scale-[0.99] transition-all ${
                     isLight
                       ? 'bg-white border-blue-500/30 shadow-[0_8px_28px_rgba(0,122,255,0.10)] hover:border-blue-500/55'
                       : 'bg-[#1C1C1E] border-blue-500/25 shadow-lg hover:border-blue-500/45'
@@ -1767,7 +1767,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                         e.stopPropagation();
                         handleSelectMode(modeKey);
                       }}
-                      className="w-full font-bold py-3.5 px-5 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer z-10 bg-[#007AFF] hover:bg-[#0066D6] text-white shadow-sm"
+                      className="w-full font-bold py-3.5 px-5 rounded-full text-xs sm:text-sm flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer z-10 bg-[#007AFF] hover:bg-[#0066D6] text-white shadow-sm"
                     >
                       <span>{lang === 'ru' ? 'Смотреть варианты' : "Variantlarni ko'rish"}</span>
                       <ChevronRight className="w-4 h-4" />
@@ -1908,7 +1908,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
             return (
               <div 
                 key={test.id || index}
-                className={`border rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all group ${
+                className={`border rounded-[32px] p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all group ${
                   isLight
                     ? 'bg-white border-black/[0.08] hover:border-blue-500/40 shadow-md'
                     : 'bg-[#1C1C1E] border-white/[0.08] hover:border-white/20 shadow-md'
@@ -1970,7 +1970,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                       impactLight();
                       setReviewEntry({ test, result: savedResult });
                     }}
-                    className={`w-full border font-bold py-2.5 px-3.5 rounded-2xl text-xs flex items-center justify-between gap-2 active:scale-95 transition-all cursor-pointer ${
+                    className={`w-full border font-bold py-2.5 px-3.5 rounded-full text-xs flex items-center justify-between gap-2 active:scale-95 transition-all cursor-pointer ${
                       isLight
                         ? 'bg-emerald-50 hover:bg-emerald-100/80 border-emerald-500/30 text-emerald-800'
                         : 'bg-[#2C2C2E] hover:bg-[#3A3A3C] border-emerald-500/35 text-emerald-300'
@@ -1998,7 +1998,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                     type="button"
                     data-testid={`variant-start-${test.id || index}`}
                     onClick={() => handleStartExam(test)}
-                    className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
+                    className="w-full bg-[#007AFF] hover:bg-[#0066D6] text-white font-bold py-3 px-4 rounded-full text-xs flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
                   >
                     <span>{lang === 'ru' ? 'Начать тест' : 'Testni boshlash'}</span>
                     <ChevronRight className="w-4 h-4" />

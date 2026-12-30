@@ -123,10 +123,10 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
         isLight ? 'bg-white border-black/10 text-[#1C1C1E]' : 'bg-[#1C1C1E] border-white/10 text-white'
       } ${
         isDesktop && inlineDesktop
-          ? 'w-full rounded-[32px] p-6 shadow-lg'
+          ? 'w-full rounded-[36px] p-6 shadow-lg'
           : isDesktop
-          ? 'fixed right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] rounded-[32px] p-6 shadow-2xl'
-          : 'rounded-[28px] p-6 w-full max-w-sm shadow-2xl'
+          ? 'fixed right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] rounded-[36px] p-6 shadow-2xl'
+          : 'rounded-[36px] p-6 w-full max-w-sm shadow-2xl'
       }`}
     >
       <AppGlassButton
@@ -157,7 +157,7 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Aliakbar Lutfullayev"
-            className={`w-full border rounded-2xl p-3.5 outline-none focus:border-[#007AFF] text-sm ${
+            className={`w-full border rounded-full px-4 py-3.5 outline-none focus:border-[#007AFF] text-sm ${
               isLight ? 'bg-[#F2F2F7] border-black/10 text-[#1C1C1E]' : 'bg-[#2C2C2E] border-white/5 text-white'
             }`}
           />
@@ -184,7 +184,7 @@ export default function Profile({ user, isOpen, onClose, onUpdateUser, onPreview
             <Palette className="w-3.5 h-3.5 text-cyan-500" />
             {lang === 'ru' ? 'Цвет профиля' : 'Profil rangi'}
           </label>
-          <div className={`border rounded-2xl py-3 px-4 grid grid-cols-4 gap-3 justify-items-center ${
+          <div className={`border rounded-[28px] py-3.5 px-4 grid grid-cols-4 gap-3 justify-items-center ${
             isLight ? 'bg-[#F2F2F7] border-black/10' : 'bg-[#2C2C2E] border-white/5'
           }`}>
             {PROFILE_BG_COLORS.map((preset) => {

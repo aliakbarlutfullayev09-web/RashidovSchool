@@ -9,7 +9,7 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 const HORIZONTAL_REEL = {
-  col: 88,
+  col: 132,
   height: 48,
   angle: (22 * Math.PI) / 180,
   radius: 2.35,
@@ -413,7 +413,7 @@ export default function HorizontalGlassReel({
     };
   }, []);
 
-  const lensWidth = 108;
+  const lensWidth = 122;
   const sideMask =
     'linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%)';
 
@@ -437,7 +437,7 @@ export default function HorizontalGlassReel({
           settle(land(stateRef.current.pos - 1), { commit: true });
         }
       }}
-      className={`relative w-full rounded-2xl border overflow-hidden select-none touch-none overscroll-x-contain cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/60 ${
+      className={`relative w-full rounded-full border overflow-hidden select-none touch-none overscroll-x-contain cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]/60 ${
         isLight
           ? 'bg-[#F2F2F7] border-black/10'
           : 'bg-[#2C2C2E] border-white/5'

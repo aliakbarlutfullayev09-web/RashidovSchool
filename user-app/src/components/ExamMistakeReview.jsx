@@ -144,7 +144,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
   return (
     <div
       data-testid="exam-mistake-review"
-      className={`border rounded-3xl p-5 sm:p-6 space-y-4 ${
+      className={`border rounded-[32px] p-5 sm:p-6 space-y-4 ${
         isLight ? 'bg-white border-black/[0.06] shadow-md' : 'bg-[#1C1C1E] border-white/[0.08] shadow-lg'
       }`}
     >
@@ -159,7 +159,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
           </h4>
         </div>
 
-        <div className={`inline-flex p-1 rounded-xl relative ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
+        <div className={`inline-flex p-1 rounded-full relative ${isLight ? 'bg-[#F2F2F7]' : 'bg-[#2C2C2E]'}`}>
           {[
             {
               id: 'mistakes',
@@ -176,7 +176,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
                 key={tab.id}
                 type="button"
                 onClick={() => setFilterMode(tab.id)}
-                className={`relative px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                className={`relative px-3.5 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                   isActive
                     ? 'text-white'
                     : isLight ? 'text-gray-600 hover:text-[#1C1C1E]' : 'text-[#8E8E93] hover:text-white'
@@ -186,7 +186,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
                   <motion.div
                     layoutId={`mistakeFilterPill_${pillLayoutId}`}
                     transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    className="absolute inset-0 rounded-lg bg-[#007AFF] shadow-sm"
+                    className="absolute inset-0 rounded-full bg-[#007AFF] shadow-sm"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -200,7 +200,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
       {filterMode === 'mistakes' && mistakes.length === 0 ? (
         <div
           data-testid="no-mistakes-banner"
-          className={`p-5 rounded-2xl border flex items-center gap-3 ${
+          className={`p-5 rounded-[24px] border flex items-center gap-3 ${
             isLight
               ? 'bg-emerald-50 border-emerald-500/20 text-emerald-800'
               : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
@@ -233,7 +233,7 @@ export default function ExamMistakeReview({ questions = [], userAnswers = {}, is
                 key={q.id ?? idx}
                 data-question-review-index={idx}
                 data-is-correct={String(isCorrect)}
-                className={`p-4 rounded-2xl border space-y-2.5 ${
+                className={`p-4 rounded-[24px] border space-y-2.5 ${
                   isCorrect
                     ? isLight
                       ? 'bg-[#F8FAF9] border-emerald-500/25'
