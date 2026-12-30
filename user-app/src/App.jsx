@@ -4,6 +4,7 @@ import Header from './components/Header';
 import TabBar from './components/TabBar';
 import TopUpModal from './components/TopUpModal';
 import TelegramRequiredScreen from './components/TelegramRequiredScreen';
+import LoadingScreen from './components/LoadingScreen';
 import LessonsPage from './pages/LessonsPage';
 import TestlarPage from './pages/TestlarPage';
 import PomodoroPage from './pages/PomodoroPage';
@@ -14,7 +15,6 @@ import { authenticateTelegram, getUserData, syncUserSession, getSupportContacts,
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { getSavedProfileColor } from './utils/profileColors';
-import { Loader2 } from 'lucide-react';
 
 function MainApp() {
   const { resolvedTheme } = useTheme();
@@ -305,19 +305,7 @@ function MainApp() {
   }
 
   if (loading || !dbUser) {
-    return (
-      <div className={`h-screen w-full flex items-center justify-center p-6 text-center ${
-        isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
-      }`}>
-        <div className="flex flex-col items-center">
-          <Loader2 className="w-10 h-10 text-[#007AFF] animate-spin mb-4" />
-          <h2 className="text-xl font-bold mb-1">Rashidov School</h2>
-          <p className={`text-xs max-w-[240px] ${isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'}`}>
-            {lang === 'ru' ? 'Загрузка...' : 'Yuklanmoqda...'}
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingScreen isLight={isLight} lang={lang} />;
   }
 
   const renderTabContent = () => {
