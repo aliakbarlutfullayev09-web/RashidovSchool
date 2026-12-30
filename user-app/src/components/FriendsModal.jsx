@@ -209,7 +209,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
 
   const content = (
     <div
-      className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
+      className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-[36px] border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
     >
       {/* Top Bar (matches TopUpModal / SettingsModal centered header on both desktop & mobile) */}
       <div
@@ -219,7 +219,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
         }}
       >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
+          <div className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
             <Users className="w-4 h-4" />
           </div>
           <h2 className="text-base font-extrabold leading-tight text-center">
@@ -249,7 +249,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mx-4 mt-3 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-bold text-center"
+            className="mx-4 mt-3 px-3.5 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-bold text-center"
           >
             {toast}
           </motion.div>
@@ -386,7 +386,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
             </div>
           ) : (
             filteredFriends.map((friend) => (
-              <div key={friend.telegram_id} className={`rounded-2xl border p-3.5 ${cardBg}`}>
+              <div key={friend.telegram_id} className={`rounded-[24px] border p-3.5 ${cardBg}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="relative">
@@ -438,7 +438,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                   <button
                     disabled={invitingId === friend.telegram_id}
                     onClick={() => handleInviteToStudy(friend)}
-                    className="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-500 hover:bg-orange-500 hover:text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95"
+                    className="px-3.5 py-1.5 rounded-full bg-orange-500/15 text-orange-500 hover:bg-orange-500 hover:text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95"
                   >
                     {invitingId === friend.telegram_id && (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -453,7 +453,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
           leaderboard.map((entry, idx) => (
             <div
               key={entry.telegram_id || idx}
-              className={`rounded-2xl border p-3 flex items-center justify-between ${
+              className={`rounded-[24px] border p-3 flex items-center justify-between ${
                 entry.isMe
                   ? 'bg-orange-500/10 border-orange-500/40'
                   : cardBg
@@ -501,7 +501,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
             ) : (
               <>
                 {incoming.map((req) => (
-                  <div key={req.friendship_id} className={`rounded-2xl border p-3 flex items-center justify-between ${cardBg}`}>
+                  <div key={req.friendship_id} className={`rounded-[24px] border p-3 flex items-center justify-between ${cardBg}`}>
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FriendAvatar friend={req} size="w-9 h-9" />
                       <div className="min-w-0">
@@ -514,13 +514,13 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => handleRespond(req.friendship_id, 'accept')}
-                        className="p-2 rounded-xl bg-emerald-500 text-white active:scale-95 transition"
+                        className="p-2 rounded-full bg-emerald-500 text-white active:scale-95 transition"
                       >
                         <Check className="w-4 h-4" />
                       </button>
                       <button
                         onClick={() => handleRespond(req.friendship_id, 'decline')}
-                        className="p-2 rounded-xl bg-red-500/15 text-red-500 active:scale-95 transition"
+                        className="p-2 rounded-full bg-red-500/15 text-red-500 active:scale-95 transition"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -529,7 +529,7 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
                 ))}
 
                 {outgoing.map((req) => (
-                  <div key={req.friendship_id} className={`rounded-2xl border p-3 flex items-center justify-between opacity-75 ${cardBg}`}>
+                  <div key={req.friendship_id} className={`rounded-[24px] border p-3 flex items-center justify-between opacity-75 ${cardBg}`}>
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FriendAvatar friend={req} size="w-9 h-9" />
                       <div className="min-w-0">

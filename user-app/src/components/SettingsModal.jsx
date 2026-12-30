@@ -224,9 +224,9 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
       transition={{ duration: 0.18 }}
       className={`${
         isDesktop && inlineDesktop
-          ? 'w-full rounded-[32px] border shadow-lg overflow-hidden flex flex-col select-none'
+          ? 'w-full rounded-[36px] border shadow-lg overflow-hidden flex flex-col select-none'
           : isDesktop
-          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[32px] border shadow-2xl overflow-hidden'
+          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[36px] border shadow-2xl overflow-hidden'
           : 'fixed inset-0 z-10 flex flex-col select-none pointer-events-auto'
       } ${
         isLight
@@ -244,7 +244,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
             }}
           >
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 font-bold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 font-bold shrink-0">
                 <Settings className="w-4 h-4 text-blue-400" />
               </div>
               <h3 className="font-extrabold text-base leading-tight text-center">
@@ -360,7 +360,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {t('ovoz_sarlavha')} & {t('vibratsiya_sarlavha')}
             </span>
 
-            <div className={`rounded-2xl border overflow-visible divide-y ${
+            <div className={`rounded-[28px] border overflow-visible divide-y ${
               isLight 
                 ? 'bg-white border-black/5 divide-black/5' 
                 : 'bg-[#1C1C1E] border-white/5 divide-white/5 shadow-md'
@@ -368,7 +368,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {/* Sound FX Toggle */}
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center ${
                     soundEnabled 
                       ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30' 
                       : isLight ? 'bg-black/5 text-gray-400' : 'bg-white/5 text-white/40'
@@ -390,7 +390,7 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {/* Vibration Toggle */}
               <div className="p-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center ${
                     hapticEnabled 
                       ? 'bg-blue-500/20 text-blue-500 border border-blue-500/30' 
                       : isLight ? 'bg-black/5 text-gray-400' : 'bg-white/5 text-white/40'
@@ -419,11 +419,11 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {t('push_sarlavha')}
             </span>
 
-            <div className={`rounded-2xl border p-3.5 flex items-center justify-between ${
+            <div className={`rounded-[28px] border p-3.5 flex items-center justify-between ${
               isLight ? 'bg-white border-black/5' : 'bg-[#1C1C1E] border-white/5 shadow-md'
             }`}>
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center ${
                   pushEnabled 
                     ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' 
                     : isLight ? 'bg-black/5 text-gray-400' : 'bg-white/5 text-white/40'
@@ -451,11 +451,11 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               Liquid Glass
             </span>
 
-            <div className={`rounded-2xl border p-3.5 flex items-center justify-between ${
+            <div className={`rounded-[28px] border p-3.5 flex items-center justify-between ${
               isLight ? 'bg-white border-black/5' : 'bg-[#1C1C1E] border-white/5 shadow-md'
             }`}>
               <div className="flex items-center gap-3 min-w-0 pr-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
                   liquidGlass
                     ? 'bg-cyan-500/20 text-cyan-500 border border-cyan-500/30'
                     : isLight ? 'bg-black/5 text-gray-400' : 'bg-white/5 text-white/40'

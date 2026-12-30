@@ -164,7 +164,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
 
   const content = (
     <div
-      className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-3xl border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
+      className={`relative flex flex-col h-full ${inlineDesktop ? 'rounded-[36px] border overflow-hidden max-h-[82vh]' : ''} ${containerBg} ${isLight ? 'border-black/[0.06]' : 'border-white/10'}`}
     >
       {/* Header */}
       <div
@@ -174,7 +174,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
         }}
       >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
+          <div className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-500 shrink-0">
             <School className="w-4 h-4" />
           </div>
           <h2 className="text-base font-extrabold leading-tight text-center">
@@ -204,7 +204,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className={`mx-4 mt-3 px-3.5 py-2 rounded-xl border text-xs font-bold text-center ${
+            className={`mx-4 mt-3 px-3.5 py-2 rounded-full border text-xs font-bold text-center ${
               toast.tone === 'error'
                 ? 'bg-red-500/15 border-red-500/30 text-red-500'
                 : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500'
@@ -239,8 +239,8 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
             ))}
           </div>
         ) : !group ? (
-          <div className={`rounded-3xl border p-7 text-center space-y-3 my-4 ${cardBg}`}>
-            <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center ${
+          <div className={`rounded-[28px] border p-7 text-center space-y-3 my-4 ${cardBg}`}>
+            <div className={`w-14 h-14 rounded-full mx-auto flex items-center justify-center ${
               isLight ? 'bg-white text-blue-600 shadow-sm' : 'bg-white/10 text-blue-400'
             }`}>
               <Link2 className="w-7 h-7" />
@@ -257,7 +257,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
         ) : (
           <>
             {/* Group Summary Banner */}
-            <div className={`rounded-2xl border p-4 space-y-3 ${
+            <div className={`rounded-[28px] border p-4 space-y-3 ${
               isLight
                 ? 'bg-gradient-to-br from-blue-50 to-sky-50/60 border-blue-500/20'
                 : 'bg-gradient-to-br from-blue-500/15 to-sky-500/5 border-blue-500/25'
@@ -270,7 +270,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                   type="button"
                   onClick={requestLeaveGroup}
                   disabled={leaving}
-                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition cursor-pointer disabled:opacity-50 ${
+                  className={`px-3 py-1.5 rounded-full border text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 transition cursor-pointer disabled:opacity-50 ${
                     isLight
                       ? 'bg-white border-red-500/25 text-red-600 hover:bg-red-50'
                       : 'bg-black/25 border-red-500/30 text-red-400 hover:bg-red-500/15'
@@ -309,7 +309,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                 return (
                   <div
                     key={member.telegram_id}
-                    className={`rounded-2xl border p-3 flex items-center gap-3 transition-colors ${
+                    className={`rounded-[24px] border p-3 flex items-center gap-3 transition-colors ${
                       isMe
                         ? isLight
                           ? 'bg-emerald-50/90 border-emerald-500/40 shadow-sm'
@@ -350,7 +350,7 @@ export default function GroupModal({ isOpen, onClose, user, inlineDesktop = fals
                       </div>
                     </div>
 
-                    <div className={`px-2.5 py-1 rounded-xl flex items-center gap-1 text-xs font-extrabold shrink-0 ${
+                    <div className={`px-2.5 py-1 rounded-full flex items-center gap-1 text-xs font-extrabold shrink-0 ${
                       isLight
                         ? 'bg-white text-blue-600 border border-black/[0.06]'
                         : 'bg-black/30 text-blue-400'

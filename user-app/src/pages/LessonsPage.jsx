@@ -667,7 +667,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
           >
             {/* Final Results Banner Card matching DTM Mock */}
             <div
-              className={`border rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-lg ${
+              className={`border rounded-[32px] p-6 sm:p-8 text-center space-y-5 shadow-lg ${
                 isLight ? 'bg-white border-black/[0.06]' : 'bg-[#1C1C1E] border-white/[0.08]'
               }`}
             >
@@ -843,13 +843,13 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                   key={optIdx}
                   type="button"
                   onClick={() => handleAnswerQuiz(optIdx)}
-                  className={`w-full p-3.5 sm:p-4 rounded-2xl border hover:border-[#007AFF]/60 text-left text-sm font-semibold flex items-center gap-3 active:scale-[0.98] transition-all cursor-pointer ${
+                  className={`w-full p-3.5 sm:p-4 rounded-full border hover:border-[#007AFF]/60 text-left text-sm font-semibold flex items-center gap-3 active:scale-[0.98] transition-all cursor-pointer ${
                     isLight
                       ? 'bg-white border-black/[0.08] text-[#1C1C1E] shadow-sm hover:bg-blue-50/40'
                       : 'bg-[#1C1C1E] border-white/[0.08] text-white hover:bg-[#242428]'
                   }`}
                 >
-                  <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${
                     isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#2C2C2E] text-white/90'
                   }`}>
                     {['A', 'B', 'C', 'D'][optIdx]}
@@ -1655,7 +1655,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
                   setSelectedCourse(null);
                   setActiveFilter('all');
                 }}
-                className={`px-4 py-2 text-xs font-bold rounded-xl ${
+                className={`px-4 py-2 text-xs font-bold rounded-full ${
                   isLight ? 'bg-gray-100 hover:bg-gray-200 text-[#1C1C1E]' : 'bg-[#2C2C2E] text-white'
                 }`}
               >
@@ -1673,7 +1673,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       {downloadToast && (
         <div
           data-testid="lesson-download-toast"
-          className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl border backdrop-blur-xl flex items-center gap-2.5 animate-in fade-in zoom-in-95 duration-200 max-w-[92vw] ${
+          className={`fixed bottom-24 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full text-xs font-bold shadow-2xl border backdrop-blur-xl flex items-center gap-2.5 animate-in fade-in zoom-in-95 duration-200 max-w-[92vw] ${
             downloadToast.tone === 'success'
               ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
               : downloadToast.tone === 'error'
@@ -1690,7 +1690,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
             <button
               type="button"
               onClick={downloadToast.action.onClick}
-              className="ml-1 px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-[11px] font-extrabold whitespace-nowrap active:scale-95 transition cursor-pointer shrink-0"
+              className="ml-1 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-[11px] font-extrabold whitespace-nowrap active:scale-95 transition cursor-pointer shrink-0"
             >
               {downloadToast.action.label}
             </button>

@@ -542,7 +542,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mb-4 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-3"
+            className="mb-4 p-3.5 rounded-[24px] bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />
@@ -561,7 +561,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             </div>
             <button
               onClick={handleStart}
-              className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold shrink-0 active:scale-95 transition"
+              className="px-3.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold shrink-0 active:scale-95 transition"
             >
               {isRu ? 'Продолжить' : 'Davom etish'}
             </button>
@@ -573,7 +573,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mb-4 p-3 rounded-2xl bg-red-500/15 border border-red-500/30 text-xs flex items-center gap-2.5"
+            className="mb-4 p-3 rounded-[24px] bg-red-500/15 border border-red-500/30 text-xs flex items-center gap-2.5"
           >
             <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
             <span className={isLight ? 'text-red-800' : 'text-red-200'}>
@@ -589,7 +589,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="mb-4 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs flex items-center gap-2.5"
+            className="mb-4 p-3 rounded-[24px] bg-emerald-500/15 border border-emerald-500/30 text-xs flex items-center gap-2.5"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
             <span className={isLight ? 'text-emerald-800' : 'text-emerald-200'}>
@@ -612,7 +612,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               ? `fixed inset-0 z-50 flex flex-col items-center justify-center p-6 ${
                   isLight ? 'bg-[#F2F2F7]' : 'bg-[#000000]'
                 }`
-              : `${isDesktop ? (isCycleActive ? 'max-w-lg mx-auto' : 'col-span-7') : ''} relative rounded-3xl border p-5 backdrop-blur-xl ${cardBg}`
+              : `${isDesktop ? (isCycleActive ? 'max-w-lg mx-auto' : 'col-span-7') : ''} relative rounded-[32px] border p-5 backdrop-blur-xl ${cardBg}`
           }
         >
           {/* Fullscreen Toggle Button (visible when timer is active) */}
@@ -808,7 +808,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               className={`${isDesktop ? 'col-span-5' : ''} space-y-4`}
             >
               {/* Cycle Picker Card (Liquid Glass Date-Reel style drum picker) */}
-              <div className={`rounded-3xl border p-4 backdrop-blur-xl ${cardBg}`}>
+              <div className={`rounded-[32px] border p-4 backdrop-blur-xl ${cardBg}`}>
             <div className="flex items-center justify-between mb-2">
               <span className={`text-xs font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
                 <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -858,7 +858,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
 
           {/* Stats Summary */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className={`rounded-2xl border p-3.5 backdrop-blur-xl ${cardBg}`}>
+            <div className={`rounded-[24px] border p-3.5 backdrop-blur-xl ${cardBg}`}>
               <div className="flex items-center gap-1.5 text-orange-500 mb-1">
                 <Clock className="w-4 h-4" />
                 <span className="text-[11px] font-bold">{isRu ? 'Сегодня' : 'Bugun'}</span>
@@ -868,7 +868,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-3.5 backdrop-blur-xl ${cardBg}`}>
+            <div className={`rounded-[24px] border p-3.5 backdrop-blur-xl ${cardBg}`}>
               <div className="flex items-center gap-1.5 text-emerald-500 mb-1">
                 <Flame className="w-4 h-4" />
                 <span className="text-[11px] font-bold">{isRu ? 'За неделю' : 'Haftalik'}</span>
@@ -984,7 +984,7 @@ export default function PomodoroPage({ user, onFocusActiveChange, onStatsUpdated
               exit={{ opacity: 0, scale: 0.94, y: 8 }}
               transition={{ duration: 0.2 }}
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-[320px] rounded-[28px] p-5 border shadow-2xl text-center ${
+              className={`w-full max-w-[320px] rounded-[36px] p-5 border shadow-2xl text-center ${
                 isLight
                   ? 'bg-white/95 border-black/10 text-slate-900'
                   : 'bg-[#1C1C1E]/95 border-white/10 text-white'

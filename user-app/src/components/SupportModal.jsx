@@ -168,9 +168,9 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
       transition={{ duration: 0.18 }}
       className={`${
         isDesktop && inlineDesktop
-          ? 'w-full rounded-[32px] border border-white/10 shadow-lg overflow-hidden flex flex-col select-none'
+          ? 'w-full rounded-[36px] border border-white/10 shadow-lg overflow-hidden flex flex-col select-none'
           : isDesktop
-          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[32px] border border-white/10 shadow-2xl overflow-hidden'
+          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[36px] border border-white/10 shadow-2xl overflow-hidden'
           : 'fixed inset-0 z-10 flex flex-col select-none pointer-events-auto'
       } ${
         isLight 
@@ -189,7 +189,7 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
           >
             {/* Centered Title */}
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 font-bold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 font-bold shrink-0">
                 <Headphones className="w-4 h-4 text-emerald-400" />
               </div>
               <h3 className="font-extrabold text-base leading-tight text-center">
@@ -227,17 +227,17 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
             [0, 1, 2].map((skeletonIdx) => (
               <div
                 key={skeletonIdx}
-                className={`p-3.5 rounded-2xl border animate-pulse ${
+                className={`p-3.5 rounded-[24px] border animate-pulse ${
                   isLight ? 'bg-white border-black/5 shadow-sm' : 'bg-[#1C1C1E] border-white/5 shadow-md'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className={`w-8 h-8 rounded-xl ${isLight ? 'bg-gray-200' : 'bg-white/10'}`} />
-                  <div className={`h-4 w-40 rounded-lg ${isLight ? 'bg-gray-200' : 'bg-white/10'}`} />
+                  <div className={`w-8 h-8 rounded-full ${isLight ? 'bg-gray-200' : 'bg-white/10'}`} />
+                  <div className={`h-4 w-40 rounded-full ${isLight ? 'bg-gray-200' : 'bg-white/10'}`} />
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className={`flex-1 h-9 rounded-xl ${isLight ? 'bg-gray-100' : 'bg-white/5'}`} />
-                  <div className={`w-28 h-9 rounded-xl ${isLight ? 'bg-gray-100' : 'bg-white/5'}`} />
+                  <div className={`flex-1 h-9 rounded-full ${isLight ? 'bg-gray-100' : 'bg-white/5'}`} />
+                  <div className={`w-28 h-9 rounded-full ${isLight ? 'bg-gray-100' : 'bg-white/5'}`} />
                 </div>
               </div>
             ))
@@ -249,7 +249,7 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
             return (
               <div
                 key={cat.id}
-                className={`p-3.5 rounded-2xl border transition-all ${
+                className={`p-3.5 rounded-[24px] border transition-all ${
                   isLight 
                     ? 'bg-white border-black/5 shadow-sm' 
                     : 'bg-[#1C1C1E] border-white/5 shadow-md'
@@ -257,7 +257,7 @@ export default function SupportModal({ isOpen, onClose, inlineDesktop = false })
               >
                 {/* Compact Header: SVG Icon + Title */}
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${cat.iconBg}`}>
+                  <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${cat.iconBg}`}>
                     {cat.icon}
                   </div>
                   <h4 className={`font-bold text-sm leading-tight ${isLight ? 'text-[#1C1C1E]' : 'text-white/95'}`}>

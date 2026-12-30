@@ -241,9 +241,9 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
       transition={{ duration: 0.18 }}
       className={`${
         isDesktop && inlineDesktop
-          ? 'w-full rounded-[32px] border shadow-lg overflow-hidden flex flex-col select-none'
+          ? 'w-full rounded-[36px] border shadow-lg overflow-hidden flex flex-col select-none'
           : isDesktop
-          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[32px] border shadow-2xl overflow-hidden'
+          ? 'fixed z-10 flex flex-col select-none pointer-events-auto right-10 top-1/2 -translate-y-1/2 w-[420px] max-w-[420px] h-[min(720px,calc(100vh-60px))] rounded-[36px] border shadow-2xl overflow-hidden'
           : 'fixed inset-0 z-10 flex flex-col select-none pointer-events-auto'
       } ${
         isLight
@@ -261,7 +261,7 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
         }}
       >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 font-bold shrink-0">
+          <div className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-500/25 flex items-center justify-center text-blue-400 font-bold shrink-0">
             <Wallet className="w-4 h-4 text-blue-400" />
           </div>
           <h3 className="font-extrabold text-base leading-tight text-center">
@@ -296,12 +296,12 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
         }}
       >
         {/* Top Balance Overview & Tabs Card */}
-        <div className={`p-4 rounded-2xl border flex flex-col items-center ${
+        <div className={`p-4 rounded-[28px] border flex flex-col items-center ${
           isLight ? 'bg-white border-black/5 shadow-sm' : 'bg-[#1C1C1E] border-white/5 shadow-md'
         }`}>
           <div className="relative mb-2">
             <div className="absolute inset-0 bg-blue-500/20 blur-xl rounded-full" />
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-blue-600/25 border border-blue-400/35 flex items-center justify-center text-blue-400 shadow-lg relative">
+            <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-500/20 to-blue-600/25 border border-blue-400/35 flex items-center justify-center text-blue-400 shadow-lg relative">
               <NeuronSvgIcon className="w-7 h-7" />
             </div>
           </div>
@@ -393,18 +393,18 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
                     type="button"
                     disabled={buyingStars !== null}
                     onClick={() => handleBuyStars(pkg)}
-                    className={`border p-4 rounded-2xl overflow-hidden flex flex-col items-center justify-center gap-2 transition-all active:scale-95 relative disabled:opacity-70 ${
+                    className={`border p-4 rounded-[24px] overflow-hidden flex flex-col items-center justify-center gap-2 transition-all active:scale-95 relative disabled:opacity-70 ${
                       isLight
                         ? 'bg-white hover:bg-gray-50 border-black/5 shadow-sm'
                         : 'bg-[#1C1C1E] hover:bg-[#242426] border-white/5 shadow-md'
                     }`}
                   >
                     {pkg.hit && (
-                      <div className="absolute top-0 right-0 bg-red-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-bl-lg rounded-tr-2xl">
+                      <div className="absolute top-0 right-0 bg-red-500 text-white text-[9px] font-bold px-2.5 py-0.5 rounded-bl-xl rounded-tr-[24px]">
                         {lang === 'ru' ? 'ХИТ' : 'XIT'}
                       </div>
                     )}
-                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                    <div className="w-10 h-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                       {isPkgLoading ? (
                         <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
                       ) : (
@@ -430,7 +430,7 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
         {/* TAB 2: PROMO */}
         {activeTab === 'promo' && (
           <div className="space-y-4">
-            <div className={`border p-5 rounded-2xl flex flex-col gap-3 ${
+            <div className={`border p-5 rounded-[28px] flex flex-col gap-3 ${
               isLight ? 'bg-white border-black/5 shadow-sm' : 'bg-[#1C1C1E] border-white/5 shadow-md'
             }`}>
               <label className={`text-xs ${isLight ? 'text-gray-500' : 'text-[#8E8E93]'}`}>
@@ -449,7 +449,7 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
               />
 
               {promoMessage && (
-                <div className={`p-3 rounded-xl text-xs font-medium text-center ${
+                <div className={`p-3 rounded-full text-xs font-medium text-center ${
                   promoMessage.type === 'success'
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                     : 'bg-red-500/20 text-red-400 border border-red-500/30'
@@ -476,10 +476,10 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
 
         {/* TAB 3: BEPUL ("Tez kunlarda") */}
         {activeTab === 'quests' && (
-          <div className={`border rounded-2xl py-14 px-6 flex flex-col items-center justify-center text-center ${
+          <div className={`border rounded-[28px] py-14 px-6 flex flex-col items-center justify-center text-center ${
             isLight ? 'bg-white border-black/5 shadow-sm' : 'bg-[#1C1C1E] border-white/5 shadow-md'
           }`}>
-            <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center mb-3 ${
+            <div className={`w-12 h-12 rounded-full border flex items-center justify-center mb-3 ${
               isLight
                 ? 'bg-blue-500/10 border-blue-500/20 text-blue-500'
                 : 'bg-white/5 border-white/10 text-[#8E8E93]'

@@ -305,7 +305,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
         {/* Profile Column */}
         <div className={isDesktop ? 'flex-1 min-w-0 space-y-5' : 'w-full space-y-5'}>
         {/* Profile Header Card */}
-      <div className={`border rounded-3xl p-6 relative overflow-hidden flex flex-col items-center text-center transition-colors ${
+      <div className={`border rounded-[32px] p-6 relative overflow-hidden flex flex-col items-center text-center transition-colors ${
         isLight ? 'bg-white border-black/[0.06] shadow-lg' : 'bg-[#1C1C1E] border-white/5 shadow-2xl'
       }`}>
         {/* Telegram-Style Colored Profile Header Backdrop behind/around Avatar (full-card inset-0 prevents any horizontal seam) */}
@@ -410,7 +410,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           <button
             type="button"
             onClick={handleRankTap}
-            className={`relative overflow-visible border p-3 rounded-2xl flex flex-col items-center justify-center cursor-pointer select-none transition-all duration-150 ${
+            className={`relative overflow-visible border p-3 rounded-[24px] flex flex-col items-center justify-center cursor-pointer select-none transition-all duration-150 ${
               isRankGrayed
                 ? isLight
                   ? 'bg-gray-200 border-gray-300 opacity-70 scale-[0.98]'
@@ -462,7 +462,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
             </AnimatePresence>
           </button>
 
-          <div className={`border p-3 rounded-2xl flex flex-col items-center ${
+          <div className={`border p-3 rounded-[24px] flex flex-col items-center ${
             isLight ? 'bg-[#F2F2F7] border-black/[0.06]' : 'bg-[#2C2C2E] border-white/5'
           }`}>
             <StreakFlameSvgIcon className="w-5 h-5 mb-1" />
@@ -476,7 +476,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
 
           <button
             onClick={() => toggleModal('topup')}
-            className={`border p-3 rounded-2xl flex flex-col items-center active:scale-95 transition-all ${
+            className={`border p-3 rounded-[24px] flex flex-col items-center active:scale-95 transition-all ${
               isDesktop && isTopUpOpen
                 ? isLight
                   ? 'border-blue-500 ring-2 ring-blue-500/30 bg-blue-50'
@@ -499,7 +499,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
       </div>
 
       {/* iOS-Style Grouped Squircle Menu (Every Row is Clickable) */}
-      <div className={`card-grouped border rounded-3xl overflow-hidden ${
+      <div className={`card-grouped border rounded-[32px] overflow-hidden ${
         isLight ? 'bg-white border-black/[0.06] shadow-lg' : 'bg-[#1C1C1E] border-white/5 shadow-2xl'
       }`}>
         
@@ -515,7 +515,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <Users className="w-5 h-5" />
             </div>
             <div>
@@ -539,7 +539,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
               <School className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -568,7 +568,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
@@ -592,7 +592,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <Settings className="w-5 h-5" />
             </div>
             <div>
@@ -614,7 +614,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <Headphones className="w-5 h-5" />
             </div>
             <div>
@@ -634,7 +634,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <TelegramIcon className="w-5 h-5" />
             </div>
             <div>
@@ -654,7 +654,7 @@ export default function ProfilePage({ user, onUpdateUser, onRegisterBackAction, 
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
+            <div className="w-10 h-10 rounded-full bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-500">
               <Globe className="w-5 h-5" />
             </div>
             <div>

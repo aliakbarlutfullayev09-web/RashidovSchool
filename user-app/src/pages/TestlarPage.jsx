@@ -631,7 +631,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                   key={oIdx}
                   type="button"
                   onClick={() => handleSelectAnswer(qIndex, oIdx)}
-                  className={`w-full p-3.5 rounded-2xl border text-left text-sm font-semibold flex items-center justify-between transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
+                  className={`w-full p-3.5 rounded-full border text-left text-sm font-semibold flex items-center justify-between transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
                     isSelected
                       ? isLight
                         ? 'bg-blue-50 border-[#007AFF] text-blue-950 shadow-sm'
@@ -642,7 +642,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                   }`}
                 >
                   <div className="flex items-center gap-3.5 min-w-0 pr-3">
-                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                       isSelected
                         ? 'bg-[#007AFF] text-white font-black'
                         : isLight
@@ -699,13 +699,13 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
           isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
         }`}>
           {/* Top CAT Header Bar */}
-          <div className={`max-w-7xl mx-auto flex items-center justify-between py-2.5 px-5 mb-4 rounded-2xl border shadow-sm ${
+          <div className={`max-w-7xl mx-auto flex items-center justify-between py-2.5 px-5 mb-4 rounded-full border shadow-sm ${
             isLight ? 'bg-white border-black/[0.08]' : 'bg-[#1C1C1E] border-white/[0.08]'
           }`}>
             <div className="flex items-center gap-4">
               <button
                 onClick={handleExitExam}
-                className={`w-9 h-9 rounded-xl border flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
+                className={`w-9 h-9 rounded-full border flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
                   isLight
                     ? 'bg-[#F2F2F7] hover:bg-gray-200 border-black/10 text-[#1C1C1E]'
                     : 'bg-[#2C2C2E] hover:bg-[#3A3A3C] border-white/10 text-white/90'
@@ -739,7 +739,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
 
             {/* Timer Capsule & Finish Button */}
             <div className="flex items-center gap-4">
-              <div className={`flex items-center gap-2 border px-4 py-2 rounded-2xl text-sm font-mono font-bold shadow-sm ${
+              <div className={`flex items-center gap-2 border px-4 py-2 rounded-full text-sm font-mono font-bold shadow-sm ${
                 isLight
                   ? 'bg-amber-50 border-amber-500/35 text-amber-700'
                   : 'bg-[#2C2C2E] border-white/10 text-amber-400'
@@ -755,7 +755,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
                     handleFinishExam();
                   }
                 }}
-                className={`border px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 cursor-pointer ${
+                className={`border px-4 py-2 rounded-full text-xs font-bold transition-all active:scale-95 cursor-pointer ${
                   isLight
                     ? 'bg-red-50 hover:bg-red-100 border-red-500/30 text-red-600'
                     : 'bg-red-500/15 hover:bg-red-500/25 border-red-500/25 text-red-400 hover:text-red-300'
@@ -770,7 +770,7 @@ export default function TestlarPage({ user, onRegisterBackAction, onExamActiveCh
           <div className="max-w-7xl mx-auto flex flex-row gap-6 items-start">
             
             {/* Left Column: Question area and Options */}
-            <div className={`flex-1 min-w-0 flex flex-col justify-between border rounded-3xl p-6 shadow-lg relative min-h-[450px] ${
+            <div className={`flex-1 min-w-0 flex flex-col justify-between border rounded-[32px] p-6 shadow-lg relative min-h-[450px] ${
               isLight ? 'bg-white border-black/[0.08]' : 'bg-[#1C1C1E] border-white/[0.08]'
             }`}>
               
