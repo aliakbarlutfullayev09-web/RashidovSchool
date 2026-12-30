@@ -4,6 +4,7 @@ import {
   Sparkles, RefreshCw, AlertCircle, ShieldAlert, Globe, ExternalLink 
 } from 'lucide-react';
 import { api } from '../api/supabase';
+import GlassButton from './liquid-glass/glass-button';
 
 export default function SupportSettings({ user }) {
   const isSuperAdmin = user?.role === 'superadmin' || user?.role === 'admin';
@@ -102,7 +103,7 @@ export default function SupportSettings({ user }) {
     <div className="space-y-6 max-w-4xl mx-auto pb-16">
       
       {/* Header Banner */}
-      <div className="bg-[#121214] border border-white/[0.08] p-6 rounded-3xl relative overflow-hidden shadow-2xl">
+      <div className="bg-[#121214] border border-white/[0.08] p-6 rounded-[28px] relative overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-80 h-40 bg-teal-500/10 blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -117,18 +118,16 @@ export default function SupportSettings({ user }) {
             </div>
           </div>
 
-          <button
+          <GlassButton
+            material="tinted"
+            size="md"
             onClick={handleSave}
             disabled={saving || loading || !isSuperAdmin}
-            className="flex items-center justify-center gap-2 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-lg shadow-blue-500/25 active:scale-95 transition-all cursor-pointer"
+            icon={saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            className="bg-[#007AFF] text-white"
           >
-            {saving ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            <span>{saving ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}</span>
-          </button>
+            {saving ? 'Saqlanmoqda...' : 'O‘zgarishlarni saqlash'}
+          </GlassButton>
         </div>
       </div>
 
@@ -151,7 +150,7 @@ export default function SupportSettings({ user }) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         {/* 1. Biologiya */}
-        <div className="bg-[#161618] border border-white/[0.06] rounded-3xl p-5 shadow-xl flex flex-col justify-between">
+        <div className="bg-[#161618] border border-white/[0.06] rounded-[28px] p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center">
@@ -174,7 +173,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.bio.telegram}
                   onChange={(e) => handleChange('bio', 'telegram', e.target.value)}
                   placeholder="@rashidov_bio_mentor"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
 
@@ -188,7 +187,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.bio.phone}
                   onChange={(e) => handleChange('bio', 'phone', e.target.value)}
                   placeholder="+998 90 123 45 67"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
             </div>
@@ -200,7 +199,7 @@ export default function SupportSettings({ user }) {
         </div>
 
         {/* 2. Kimyo */}
-        <div className="bg-[#161618] border border-white/[0.06] rounded-3xl p-5 shadow-xl flex flex-col justify-between">
+        <div className="bg-[#161618] border border-white/[0.06] rounded-[28px] p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl p-2.5 rounded-2xl bg-purple-500/15 border border-purple-500/25 flex items-center justify-center">
@@ -223,7 +222,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.chem.telegram}
                   onChange={(e) => handleChange('chem', 'telegram', e.target.value)}
                   placeholder="@rashidov_chem_mentor"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
 
@@ -237,7 +236,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.chem.phone}
                   onChange={(e) => handleChange('chem', 'phone', e.target.value)}
                   placeholder="+998 90 765 43 21"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
             </div>
@@ -249,7 +248,7 @@ export default function SupportSettings({ user }) {
         </div>
 
         {/* 3. Texnik yordam */}
-        <div className="bg-[#161618] border border-white/[0.06] rounded-3xl p-5 shadow-xl flex flex-col justify-between">
+        <div className="bg-[#161618] border border-white/[0.06] rounded-[28px] p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-4">
               <span className="text-2xl p-2.5 rounded-2xl bg-blue-500/15 border border-blue-500/25 flex items-center justify-center">
@@ -272,7 +271,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.tech.telegram}
                   onChange={(e) => handleChange('tech', 'telegram', e.target.value)}
                   placeholder="@rashidov_support"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
 
@@ -286,7 +285,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.tech.phone}
                   onChange={(e) => handleChange('tech', 'phone', e.target.value)}
                   placeholder="+998 71 200 00 00"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
             </div>
@@ -298,7 +297,7 @@ export default function SupportSettings({ user }) {
         </div>
 
         {/* Card 4: Rasmiy veb-sayt (Official Website) */}
-        <div className="bg-[#1C1C1E] border border-white/5 rounded-3xl p-5 shadow-xl flex flex-col justify-between">
+        <div className="bg-[#1C1C1E] border border-white/5 rounded-[28px] p-5 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
               <div className="flex items-center gap-2.5">
@@ -339,7 +338,7 @@ export default function SupportSettings({ user }) {
                   value={contacts.website || ''}
                   onChange={(e) => setContacts(prev => ({ ...prev, website: e.target.value }))}
                   placeholder="https://rashidovschool.uz"
-                  className="w-full bg-[#202023] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
+                  className="w-full bg-[#202023] border border-white/10 rounded-full px-4 py-2.5 text-xs text-white placeholder-[#636366] focus:border-[#007AFF] outline-none"
                 />
               </div>
             </div>
@@ -354,18 +353,16 @@ export default function SupportSettings({ user }) {
 
       {/* Save Button Bottom Bar */}
       <div className="flex justify-end pt-2">
-        <button
+        <GlassButton
+          material="tinted"
+          size="lg"
           onClick={handleSave}
           disabled={saving || loading || !isSuperAdmin}
-          className="w-full md:w-auto flex items-center justify-center gap-2 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white font-bold text-sm px-8 py-3.5 rounded-2xl shadow-lg shadow-blue-500/25 active:scale-95 transition-all cursor-pointer"
+          icon={saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          className="w-full md:w-auto bg-[#007AFF] text-white"
         >
-          {saving ? (
-            <RefreshCw className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
-          <span>{saving ? 'Saqlanmoqda...' : 'Barcha o‘zgarishlarni saqlash'}</span>
-        </button>
+          {saving ? 'Saqlanmoqda...' : 'Barcha o‘zgarishlarni saqlash'}
+        </GlassButton>
       </div>
 
     </div>

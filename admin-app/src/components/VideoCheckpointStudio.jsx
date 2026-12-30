@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
+import GlassButton from './liquid-glass/glass-button';
 import { 
   Play, Pause, Plus, Trash2, Sparkles, Save, Clock, Rewind, FastForward, 
   Maximize, CheckCircle2, ArrowLeft, HelpCircle 
@@ -147,15 +148,18 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
     <div className="space-y-6 text-white pb-24 max-w-7xl mx-auto">
       
       {/* Top Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1C1C1E] border border-white/5 p-4 rounded-3xl shadow-lg">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1C1C1E] border border-white/5 p-4 rounded-[28px] shadow-lg">
         <div className="flex items-center gap-3">
           {onBack && (
-            <button 
-              onClick={onBack} 
-              className="w-10 h-10 rounded-full bg-[#2C2C2E] border border-white/5 hover:bg-[#3A3A3C] flex items-center justify-center text-white active:scale-95 transition-all"
+            <GlassButton
+              size="icon"
+              material="clear"
+              pull={false}
+              onClick={onBack}
+              aria-label="Orqaga"
             >
               <ArrowLeft className="w-5 h-5" />
-            </button>
+            </GlassButton>
           )}
           <div>
             <h2 className="text-lg font-bold text-white leading-tight">Video Checkpoint Studio</h2>
@@ -163,25 +167,16 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
           </div>
         </div>
 
-        <button 
-          onClick={handleSave} 
+        <GlassButton
+          material="tinted"
+          size="md"
+          onClick={handleSave}
           disabled={saving}
-          className="btn-primary py-2.5 px-5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all"
+          icon={savedSuccess ? <CheckCircle2 className="w-4 h-4 text-emerald-200" /> : <Save className="w-4 h-4" />}
+          className="bg-[#007AFF] text-white"
         >
-          {savedSuccess ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-              <span>Saqlandi!</span>
-            </>
-          ) : saving ? (
-            <span>Saqlanmoqda...</span>
-          ) : (
-            <>
-              <Save className="w-4 h-4" />
-              <span>Saqlash ({checkpoints.length})</span>
-            </>
-          )}
-        </button>
+          {savedSuccess ? 'Saqlandi!' : saving ? 'Saqlanmoqda...' : `Saqlash (${checkpoints.length})`}
+        </GlassButton>
       </div>
 
       {/* Main Studio Grid: 2-Column on Desktop, Stacked on Mobile/Tablet */}
@@ -211,41 +206,54 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
             {/* Custom Playback Controls */}
             <div className="flex items-center justify-between mt-4">
               <div className="flex items-center gap-3">
-                <button 
+                <GlassButton
+                  size="icon"
+                  material="tinted"
+                  pull={false}
                   onClick={togglePlay}
-                  className="w-11 h-11 rounded-full bg-[#007AFF] text-white flex items-center justify-center active:scale-95 transition-transform shadow-lg shadow-blue-500/20"
+                  className="w-11 h-11 bg-[#007AFF] text-white"
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
                 >
                   {isPlaying ? <Pause className="w-5 h-5 fill-white" /> : <Play className="w-5 h-5 fill-white ml-0.5" />}
-                </button>
+                </GlassButton>
 
-                <button 
+                <GlassButton
+                  size="icon"
+                  material="clear"
+                  pull={false}
                   onClick={() => seekRelative(-5)}
-                  className="w-9 h-9 rounded-full bg-[#2C2C2E] border border-white/5 hover:bg-[#3A3A3C] flex items-center justify-center text-white/80 active:scale-95 transition-transform"
                   title="-5 soniya"
+                  aria-label="-5 soniya"
                 >
                   <Rewind className="w-4 h-4" />
-                </button>
+                </GlassButton>
 
-                <button 
+                <GlassButton
+                  size="icon"
+                  material="clear"
+                  pull={false}
                   onClick={() => seekRelative(5)}
-                  className="w-9 h-9 rounded-full bg-[#2C2C2E] border border-white/5 hover:bg-[#3A3A3C] flex items-center justify-center text-white/80 active:scale-95 transition-transform"
                   title="+5 soniya"
+                  aria-label="+5 soniya"
                 >
                   <FastForward className="w-4 h-4" />
-                </button>
+                </GlassButton>
 
-                <span className="text-xs font-mono text-[#8E8E93] bg-[#2C2C2E] px-2.5 py-1.5 rounded-lg border border-white/5">
+                <span className="text-xs font-mono text-[#8E8E93] bg-[#2C2C2E] px-3 py-1.5 rounded-full border border-white/5">
                   {formatTime(currentTime)} / {formatTime(duration)}
                 </span>
               </div>
 
-              <button 
+              <GlassButton
+                size="icon"
+                material="clear"
+                pull={false}
                 onClick={toggleFullscreen}
-                className="w-9 h-9 rounded-full bg-[#2C2C2E] border border-white/5 hover:bg-[#3A3A3C] flex items-center justify-center text-white/80 active:scale-95 transition-transform"
                 title="To'liq ekran"
+                aria-label="To'liq ekran"
               >
                 <Maximize className="w-4 h-4" />
-              </button>
+              </GlassButton>
             </div>
 
             {/* Interactive Timeline with Touch Scrubbing (Min 44px touch height) */}
@@ -299,13 +307,15 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
               </span>
             </h3>
 
-            <button 
-              onClick={() => addCheckpoint(currentTime)} 
-              className="bg-[#007AFF]/10 border border-[#007AFF]/30 hover:bg-[#007AFF]/20 text-[#007AFF] text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 active:scale-95 transition-all"
+            <GlassButton
+              material="tinted"
+              size="sm"
+              onClick={() => addCheckpoint(currentTime)}
+              icon={<Plus className="w-3.5 h-3.5" />}
+              className="bg-[#007AFF]/20 text-blue-400"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Qo'shish</span>
-            </button>
+              Qo'shish
+            </GlassButton>
           </div>
 
           <div className="space-y-4">
@@ -316,7 +326,7 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, x: -20 }}
-                  className="card p-5 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-xl space-y-4 relative"
+                  className="card p-5 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-xl space-y-4 relative"
                 >
                   {/* Card Header */}
                   <div className="flex items-center justify-between border-b border-white/5 pb-3">
@@ -324,13 +334,17 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
                       #{idx + 1}-Stop-Test
                     </span>
 
-                    <button 
+                    <GlassButton
+                      size="icon-sm"
+                      material="tinted"
+                      pull={false}
                       onClick={() => removeCheckpoint(idx)}
-                      className="w-8 h-8 rounded-full bg-red-500/10 border border-red-500/20 hover:bg-red-500 hover:text-white text-red-400 flex items-center justify-center transition-colors"
+                      className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                       title="O'chirish"
+                      aria-label="O'chirish"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </GlassButton>
                   </div>
 
                   {/* Timing Inputs */}
@@ -425,13 +439,15 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
                 <p className="text-xs text-[#8E8E93] max-w-xs mx-auto">
                   Videoni ko'rish davomida timeline ustiga bosing yoki yangi checkpoint qo'shish tugmasini bosing.
                 </p>
-                <button 
-                  onClick={() => addCheckpoint(currentTime)} 
-                  className="btn-primary text-xs py-2 px-4"
+                <GlassButton
+                  material="tinted"
+                  size="sm"
+                  onClick={() => addCheckpoint(currentTime)}
+                  icon={<Plus className="w-4 h-4" />}
+                  className="bg-[#007AFF] text-white"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Birinchi savolni qo'shish</span>
-                </button>
+                  Birinchi savolni qo'shish
+                </GlassButton>
               </div>
             )}
           </div>

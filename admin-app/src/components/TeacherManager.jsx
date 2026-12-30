@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { UserPlus, GraduationCap, Shield, Trash2, Key, Check, BookOpen } from 'lucide-react';
+import GlassButton from './liquid-glass/glass-button';
 
 export default function TeacherManager() {
   const [teachers, setTeachers] = useState([]);
@@ -48,7 +49,7 @@ export default function TeacherManager() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-20 text-white">
       {/* Add Teacher Card */}
-      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-2xl">
+      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
             <UserPlus className="w-5 h-5" />
@@ -152,14 +153,16 @@ export default function TeacherManager() {
             </div>
           </div>
 
-          <button 
-            type="submit" 
-            disabled={!tgId || loading} 
-            className="btn-primary py-3 px-6 text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 active:scale-95 transition-all"
+          <GlassButton
+            type="submit"
+            material="tinted"
+            size="lg"
+            disabled={!tgId || loading}
+            icon={<UserPlus className="w-4 h-4" />}
+            className="bg-[#007AFF] text-white"
           >
-            <UserPlus className="w-4 h-4" />
-            <span>{loading ? "Qo'shilmoqda..." : "O'qituvchini qo'shish"}</span>
-          </button>
+            {loading ? "Qo'shilmoqda..." : "O'qituvchini qo'shish"}
+          </GlassButton>
         </form>
       </div>
 
@@ -176,7 +179,7 @@ export default function TeacherManager() {
           {teachers.map((t, idx) => (
             <div 
               key={idx} 
-              className="card p-5 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-xl flex flex-col justify-between space-y-4 hover:border-white/10 transition-all"
+              className="card p-5 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-xl flex flex-col justify-between space-y-4 hover:border-white/10 transition-all"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
@@ -191,13 +194,17 @@ export default function TeacherManager() {
                   </div>
                 </div>
 
-                <button 
+                <GlassButton
+                  size="icon-sm"
+                  material="tinted"
+                  pull={false}
                   onClick={() => handleDelete(t.telegram_id)}
-                  className="w-8 h-8 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors"
+                  className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                   title="Huquqni o'chirish"
+                  aria-label="Huquqni o'chirish"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </GlassButton>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-white/5">

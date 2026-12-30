@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Search, Gift, Send, Users, User, Flame, X, ExternalLink, Copy, Check, Loader2 } from 'lucide-react';
+import GlassButton from './liquid-glass/glass-button';
 
 export default function UserList() {
   const [users, setUsers] = useState([]);
@@ -156,7 +157,7 @@ export default function UserList() {
   return (
     <div className="space-y-6 text-white pb-24">
       {/* Top Search & Filter Bar */}
-      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
             <Users className="w-5 h-5" />
@@ -180,7 +181,7 @@ export default function UserList() {
       </div>
 
       {/* Users Table Card */}
-      <div className="card bg-[#1C1C1E] border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
+      <div className="card bg-[#1C1C1E] border border-white/5 rounded-[28px] overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-white/80">
             <thead className="bg-[#161618] text-[#8E8E93] text-[11px] uppercase tracking-wider">
@@ -227,38 +228,42 @@ export default function UserList() {
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <button
+                      <GlassButton
                         type="button"
+                        material="clear"
+                        size="xs"
+                        pull={false}
                         onClick={() => handleOpenProfile(u)}
                         disabled={profileLoadingId === u.telegram_id}
-                        className="bg-white/5 hover:bg-[#007AFF] hover:text-white border border-white/10 text-white/90 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 active:scale-95 disabled:opacity-60"
+                        icon={profileLoadingId === u.telegram_id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <User className="w-3.5 h-3.5" />}
                         title="O'quvchi profiliga o'tish"
                       >
-                        {profileLoadingId === u.telegram_id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <User className="w-3.5 h-3.5" />
-                        )}
-                        <span>Profil</span>
-                      </button>
+                        Profil
+                      </GlassButton>
 
-                      <button 
+                      <GlassButton
+                        material="tinted"
+                        size="xs"
+                        pull={false}
                         onClick={() => setSelectedUserForGift(u)}
-                        className="bg-emerald-500/10 hover:bg-emerald-500 hover:text-white border border-emerald-500/20 text-emerald-400 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 active:scale-95"
+                        icon={<Gift className="w-3.5 h-3.5" />}
+                        className="bg-emerald-500/20 text-emerald-400"
                         title="Neyron qo'shish"
                       >
-                        <Gift className="w-3.5 h-3.5" />
-                        <span>Neyron</span>
-                      </button>
+                        Neyron
+                      </GlassButton>
 
-                      <button 
+                      <GlassButton
+                        material="tinted"
+                        size="xs"
+                        pull={false}
                         onClick={() => handleMessageUser(u)}
-                        className="bg-blue-500/10 hover:bg-blue-500 hover:text-white border border-blue-500/20 text-blue-400 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 active:scale-95"
+                        icon={<Send className="w-3.5 h-3.5" />}
+                        className="bg-blue-500/20 text-blue-400"
                         title="O'quvchiga yozish"
                       >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Yozish</span>
-                      </button>
+                        Yozish
+                      </GlassButton>
                     </div>
                   </td>
                 </tr>
@@ -279,7 +284,7 @@ export default function UserList() {
       {/* Profile Fallback Modal (when user has no public @username) */}
       {selectedUserForProfile && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl relative">
+          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-[28px] max-w-sm w-full space-y-4 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setSelectedUserForProfile(null)}
@@ -340,28 +345,30 @@ export default function UserList() {
             </div>
 
             <div className="flex flex-col gap-2 pt-1">
-              <a
-                href={`tg://openmessage?user_id=${selectedUserForProfile.telegram_id}`}
-                className="btn-primary w-full py-2.5 text-xs justify-center"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Telegramda topish (ID orqali)</span>
-              </a>
+              <GlassButton asChild material="tinted" size="md" className="w-full bg-[#007AFF] text-white">
+                <a href={`tg://openmessage?user_id=${selectedUserForProfile.telegram_id}`}>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Telegramda topish (ID orqali)</span>
+                </a>
+              </GlassButton>
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <GlassButton
                   type="button"
+                  material="clear"
+                  size="sm"
                   onClick={() => {
                     const target = selectedUserForProfile;
                     setSelectedUserForProfile(null);
                     setSelectedUserForGift(target);
                   }}
-                  className="btn-secondary py-2.5 text-xs"
+                  icon={<Gift className="w-3.5 h-3.5 text-emerald-400" />}
                 >
-                  <Gift className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Neyron</span>
-                </button>
-                <button
+                  Neyron
+                </GlassButton>
+                <GlassButton
                   type="button"
+                  material="clear"
+                  size="sm"
                   onClick={() => {
                     const target = selectedUserForProfile;
                     setSelectedUserForProfile(null);
@@ -369,11 +376,10 @@ export default function UserList() {
                     setDirectMessageText('');
                     setSelectedUserForMessage(target);
                   }}
-                  className="btn-secondary py-2.5 text-xs"
+                  icon={<Send className="w-3.5 h-3.5 text-blue-400" />}
                 >
-                  <Send className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Yozish</span>
-                </button>
+                  Yozish
+                </GlassButton>
               </div>
             </div>
           </div>
@@ -383,7 +389,7 @@ export default function UserList() {
       {/* Direct Message Modal (for students without public @username) */}
       {selectedUserForMessage && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-3xl max-w-md w-full space-y-4 shadow-2xl relative">
+          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-[28px] max-w-md w-full space-y-4 shadow-2xl relative">
             <button
               type="button"
               onClick={() => setSelectedUserForMessage(null)}
@@ -406,13 +412,12 @@ export default function UserList() {
               </div>
             </div>
 
-            <a
-              href={`tg://openmessage?user_id=${selectedUserForMessage.telegram_id}`}
-              className="btn-secondary w-full py-2.5 text-xs justify-center"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
-              <span>Telegramda lichkani ochish (ID orqali)</span>
-            </a>
+            <GlassButton asChild material="clear" size="md" className="w-full">
+              <a href={`tg://openmessage?user_id=${selectedUserForMessage.telegram_id}`}>
+                <ExternalLink className="w-3.5 h-3.5 text-blue-400" />
+                <span>Telegramda lichkani ochish (ID orqali)</span>
+              </a>
+            </GlassButton>
 
             <form onSubmit={handleSendDirectMessage} className="space-y-3 pt-1 border-t border-white/10">
               <label className="block text-xs font-semibold text-[#8E8E93]">
@@ -438,21 +443,25 @@ export default function UserList() {
               )}
 
               <div className="flex gap-2">
-                <button
+                <GlassButton
                   type="button"
+                  material="clear"
+                  size="md"
                   onClick={() => setSelectedUserForMessage(null)}
-                  className="btn-secondary flex-1 py-2.5 text-xs"
+                  className="flex-1"
                 >
                   Bekor qilish
-                </button>
-                <button
+                </GlassButton>
+                <GlassButton
                   type="submit"
+                  material="tinted"
+                  size="md"
                   disabled={sendingMsg || !directMessageText.trim()}
-                  className="btn-primary flex-1 py-2.5 text-xs"
+                  icon={<Send className="w-3.5 h-3.5" />}
+                  className="flex-1 bg-[#007AFF] text-white"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{sendingMsg ? 'Yuborilmoqda...' : 'Yuborish'}</span>
-                </button>
+                  {sendingMsg ? 'Yuborilmoqda...' : 'Yuborish'}
+                </GlassButton>
               </div>
             </form>
           </div>
@@ -462,7 +471,7 @@ export default function UserList() {
       {/* Gift Modal */}
       {selectedUserForGift && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl relative">
+          <div className="card p-6 bg-[#1C1C1E] border border-white/10 rounded-[28px] max-w-sm w-full space-y-4 shadow-2xl relative">
             <button
               onClick={() => setSelectedUserForGift(null)}
               className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-white/70 absolute top-4 right-4"
@@ -496,20 +505,24 @@ export default function UserList() {
               </div>
 
               <div className="flex gap-2">
-                <button 
-                  type="button" 
-                  onClick={() => setSelectedUserForGift(null)} 
-                  className="btn-secondary flex-1 py-3 text-xs"
+                <GlassButton
+                  type="button"
+                  material="clear"
+                  size="md"
+                  onClick={() => setSelectedUserForGift(null)}
+                  className="flex-1"
                 >
                   Bekor qilish
-                </button>
-                <button 
-                  type="submit" 
-                  disabled={loading || !giftAmount} 
-                  className="btn-primary flex-1 py-3 text-xs"
+                </GlassButton>
+                <GlassButton
+                  type="submit"
+                  material="tinted"
+                  size="md"
+                  disabled={loading || !giftAmount}
+                  className="flex-1 bg-[#007AFF] text-white"
                 >
                   {loading ? "Bajarilmoqda..." : "Tasdiqlash"}
-                </button>
+                </GlassButton>
               </div>
             </form>
           </div>

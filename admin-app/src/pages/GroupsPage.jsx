@@ -4,6 +4,7 @@ import {
   ChevronDown, ChevronUp, Clock, Flame, UserMinus, ArrowRightLeft, Loader2
 } from 'lucide-react';
 import { adminGroupsApi } from '../api/supabase';
+import GlassButton from '../components/liquid-glass/glass-button';
 
 const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'Rashidovschool_bot';
 
@@ -144,15 +145,17 @@ export default function GroupsPage() {
           </p>
         </div>
 
-        <button
+        <GlassButton
           type="button"
+          material="clear"
+          size="sm"
           onClick={loadGroups}
           disabled={loading}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-[#1C1C1E] border border-white/10 hover:bg-[#2C2C2E] text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+          icon={<RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />}
+          className="self-start sm:self-auto"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Yangilash
-        </button>
+        </GlassButton>
       </div>
 
       {/* Toast */}
@@ -171,7 +174,7 @@ export default function GroupsPage() {
       {/* Create Group Form */}
       <form
         onSubmit={handleCreate}
-        className="bg-[#1C1C1E] border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row gap-3"
+        className="bg-[#1C1C1E] border border-white/[0.08] rounded-[28px] p-4 sm:p-5 flex flex-col sm:flex-row gap-3"
       >
         <input
           type="text"
@@ -179,30 +182,32 @@ export default function GroupsPage() {
           onChange={(e) => setNewName(e.target.value)}
           maxLength={80}
           placeholder="Yangi guruh nomi (masalan: Biologiya 11-A)"
-          className="flex-1 bg-[#2C2C2E] border border-white/10 focus:border-[#007AFF] rounded-2xl px-4 py-3 text-sm outline-none placeholder:text-[#8E8E93]"
+          className="flex-1 bg-[#2C2C2E] border border-white/10 focus:border-[#007AFF] rounded-full px-5 py-2.5 text-sm outline-none placeholder:text-[#8E8E93]"
         />
-        <button
+        <GlassButton
           type="submit"
+          material="tinted"
+          size="md"
           disabled={!newName.trim() || creating}
-          className="px-5 py-3 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-sm font-bold flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50 cursor-pointer shrink-0"
+          icon={creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          className="bg-[#007AFF] text-white shrink-0"
         >
-          {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-          <span>Guruh yaratish</span>
-        </button>
+          Guruh yaratish
+        </GlassButton>
       </form>
 
       {/* Groups List */}
       {loading && groups.length === 0 ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="bg-[#1C1C1E] border border-white/[0.06] rounded-3xl p-5 animate-pulse space-y-3">
+            <div key={i} className="bg-[#1C1C1E] border border-white/[0.06] rounded-[28px] p-5 animate-pulse space-y-3">
               <div className="h-5 w-48 bg-white/10 rounded-lg" />
               <div className="h-3 w-72 bg-white/5 rounded-md" />
             </div>
           ))}
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-[#1C1C1E] border border-white/[0.08] rounded-3xl p-10 text-center space-y-2">
+        <div className="bg-[#1C1C1E] border border-white/[0.08] rounded-[28px] p-10 text-center space-y-2">
           <School className="w-10 h-10 text-[#8E8E93] mx-auto opacity-50" />
           <h3 className="font-bold text-sm">Hozircha guruhlar yo‘q</h3>
           <p className="text-xs text-[#8E8E93]">Yuqoridagi maydon orqali birinchi guruhni yarating.</p>
@@ -217,7 +222,7 @@ export default function GroupsPage() {
             return (
               <div
                 key={group.id}
-                className="bg-[#1C1C1E] border border-white/[0.08] rounded-3xl overflow-hidden"
+                className="bg-[#1C1C1E] border border-white/[0.08] rounded-[28px] overflow-hidden"
               >
                 {/* Group Header Row */}
                 <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -251,36 +256,43 @@ export default function GroupsPage() {
 
                   {/* Actions */}
                   <div className="flex items-center flex-wrap gap-2 shrink-0">
-                    <button
+                    <GlassButton
                       type="button"
+                      material="tinted"
+                      size="sm"
                       onClick={() => handleCopy(group)}
-                      className="px-3.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-400 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+                      icon={copiedId === group.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      className="bg-[#007AFF]/20 text-blue-400"
                       title={inviteLink}
                     >
-                      {copiedId === group.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedId === group.id ? 'Nusxalandi' : 'Havolani nusxalash'}</span>
-                    </button>
+                      {copiedId === group.id ? 'Nusxalandi' : 'Havolani nusxalash'}
+                    </GlassButton>
 
-                    <button
+                    <GlassButton
                       type="button"
+                      material="clear"
+                      size="sm"
                       onClick={() => handleRegenerate(group)}
                       disabled={busyId === `regen-${group.id}`}
-                      className="px-3 py-2 rounded-xl bg-[#2C2C2E] hover:bg-[#3A3A3C] border border-white/10 text-white/90 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      icon={<RefreshCw className={`w-3.5 h-3.5 ${busyId === `regen-${group.id}` ? 'animate-spin' : ''}`} />}
                       title="Yangi havola yaratish"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${busyId === `regen-${group.id}` ? 'animate-spin' : ''}`} />
                       <span className="hidden sm:inline">Yangilash</span>
-                    </button>
+                    </GlassButton>
 
-                    <button
+                    <GlassButton
                       type="button"
+                      material="tinted"
+                      size="icon-sm"
+                      pull={false}
                       onClick={() => handleDeleteGroup(group)}
                       disabled={busyId === `del-${group.id}`}
-                      className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 transition cursor-pointer disabled:opacity-50"
+                      className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                       title="Guruhni o‘chirish"
+                      aria-label="Guruhni o‘chirish"
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </GlassButton>
                   </div>
                 </div>
 
@@ -337,7 +349,7 @@ export default function GroupsPage() {
                                   value=""
                                   disabled={busyId === `mv-${member.telegram_id}`}
                                   onChange={(e) => handleMoveMember(member, e.target.value)}
-                                  className="pl-7 pr-2.5 py-1.5 rounded-xl bg-[#2C2C2E] border border-white/10 text-[11px] font-bold text-white outline-none cursor-pointer"
+                                  className="pl-7 pr-3 py-1.5 rounded-full bg-[#2C2C2E] border border-white/10 text-[11px] font-bold text-white outline-none cursor-pointer"
                                 >
                                   <option value="">Ko‘chirish...</option>
                                   {otherGroups.map((og) => (
@@ -349,15 +361,19 @@ export default function GroupsPage() {
                               </div>
                             )}
 
-                            <button
+                            <GlassButton
                               type="button"
+                              material="tinted"
+                              size="icon-sm"
+                              pull={false}
                               onClick={() => handleRemoveMember(group, member)}
                               disabled={busyId === `rm-${member.telegram_id}`}
-                              className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 transition cursor-pointer disabled:opacity-50"
+                              className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                               title="Guruhdan chiqarish"
+                              aria-label="Guruhdan chiqarish"
                             >
                               <UserMinus className="w-3.5 h-3.5" />
-                            </button>
+                            </GlassButton>
                           </div>
                         </div>
                       ))

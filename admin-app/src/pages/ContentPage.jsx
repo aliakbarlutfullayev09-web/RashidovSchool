@@ -3,7 +3,9 @@ import SubjectBuilder from '../components/SubjectBuilder';
 import CourseBuilder from '../components/CourseBuilder';
 import LessonBuilder from '../components/LessonBuilder';
 import QuizBuilder from '../components/QuizBuilder';
-import { Layers, ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import GlassButton from '../components/liquid-glass/glass-button';
+import KontentBookIcon from '../components/icons/KontentBookIcon';
 
 export default function ContentPage({ user }) {
   const isSuperAdmin = user?.role === 'superadmin' || user?.role === 'admin';
@@ -48,16 +50,19 @@ export default function ContentPage({ user }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           {view !== 'subjects' && isSuperAdmin && (
-            <button 
-              onClick={handleBack} 
-              className="w-10 h-10 rounded-full bg-[#1C1C1E] border border-white/5 hover:bg-[#2C2C2E] flex items-center justify-center text-white active:scale-95 transition-all"
+            <GlassButton
+              size="icon"
+              material="clear"
+              pull={false}
+              onClick={handleBack}
+              aria-label="Orqaga"
             >
               <ArrowLeft className="w-5 h-5" />
-            </button>
+            </GlassButton>
           )}
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-              <Layers className="w-6 h-6 text-[#007AFF]" />
+              <KontentBookIcon className="w-8 h-8" />
               <span>Kontent boshqaruvi</span>
             </h1>
           </div>

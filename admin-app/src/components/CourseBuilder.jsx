@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Plus, Trash2, FolderGit2, ChevronRight, ArrowLeft, Image as ImageIcon, X, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
+import GlassButton from './liquid-glass/glass-button';
 
 export default function CourseBuilder({ user, subjectId, subjectName, onSelectCourse, onBack }) {
   const [courses, setCourses] = useState([]);
@@ -155,14 +156,16 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
               className="input-field flex-1 text-xs"
               placeholder="Kurs muqova rasmi URL (ixtiyoriy)"
             />
-            <button 
-              type="submit" 
-              disabled={loading || !title.trim()} 
-              className="btn-primary py-3 px-6 whitespace-nowrap active:scale-95 transition-all text-sm"
+            <GlassButton
+              type="submit"
+              material="tinted"
+              size="lg"
+              disabled={loading || !title.trim()}
+              icon={<Plus className="w-4 h-4" />}
+              className="bg-[#007AFF] text-white"
             >
-              <Plus className="w-4 h-4" />
-              <span>{loading ? "Qo'shilmoqda..." : "Kursni qo'shish"}</span>
-            </button>
+              {loading ? "Qo'shilmoqda..." : "Kursni qo'shish"}
+            </GlassButton>
           </div>
 
           {imageUrl && (
@@ -194,7 +197,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
             <div 
               key={course.id} 
               onClick={() => onSelectCourse(course)}
-              className="card overflow-hidden bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-3xl transition-all shadow-xl cursor-pointer active:scale-[0.98] group flex flex-col justify-between"
+              className="card overflow-hidden bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-[28px] transition-all shadow-xl cursor-pointer active:scale-[0.98] group flex flex-col justify-between"
             >
               {/* Course Cover Preview */}
               <div className="relative w-full aspect-[16/9] bg-[#2C2C2E] overflow-hidden">
@@ -215,60 +218,79 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
                 </div>
 
                 <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon-sm"
+                    material="clear"
+                    pull={false}
                     onClick={(e) => {
                       e.stopPropagation();
                       setRenamingCourse(course);
                       setRenameTitleValue(course.title || '');
                     }}
-                    className="w-8 h-8 rounded-full bg-black/65 hover:bg-blue-600 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    className="bg-black/45 text-white"
                     title="Kurs nomini o'zgartirish"
+                    aria-label="Kurs nomini o'zgartirish"
                   >
                     <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     type="button"
+                    size="xs"
+                    material="clear"
+                    pull={false}
                     onClick={(e) => {
                       e.stopPropagation();
                       setEditingCoursePhoto(course);
                       setEditPhotoValue(course.image_url || '');
                     }}
-                    className="h-8 px-2.5 rounded-full bg-black/65 hover:bg-blue-600 backdrop-blur-md border border-white/15 text-white text-[11px] font-bold flex items-center gap-1 transition-colors"
+                    icon={<ImageIcon className="w-3.5 h-3.5" />}
+                    className="h-8 px-3 bg-black/45 text-white"
                     title="Kurs rasmini yuklash"
                   >
-                    <ImageIcon className="w-3.5 h-3.5" />
-                    <span>Rasm</span>
-                  </button>
-                  <button 
-                    onClick={(e) => handleDelete(e, course.id)} 
-                    className="w-8 h-8 rounded-full bg-black/65 hover:bg-red-500 backdrop-blur-md border border-red-500/30 text-red-400 hover:text-white flex items-center justify-center transition-colors"
+                    Rasm
+                  </GlassButton>
+                  <GlassButton
+                    size="icon-sm"
+                    material="tinted"
+                    pull={false}
+                    onClick={(e) => handleDelete(e, course.id)}
+                    className="bg-red-500/45 text-white hover:bg-red-500"
                     title="Kursni o'chirish"
+                    aria-label="Kursni o'chirish"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </GlassButton>
                 </div>
 
                 {/* Reorder buttons */}
                 <div className="absolute bottom-2.5 right-3 flex items-center gap-1">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon-sm"
+                    material="clear"
+                    pull={false}
                     disabled={idx === 0 || reordering}
                     onClick={(e) => handleMoveCourse(e, idx, -1)}
-                    className="w-7 h-7 rounded-full bg-black/65 hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-black/65 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    className="w-7 h-7 bg-black/45 text-white"
                     title="Yuqoriga surish"
+                    aria-label="Yuqoriga surish"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     type="button"
+                    size="icon-sm"
+                    material="clear"
+                    pull={false}
                     disabled={idx === courses.length - 1 || reordering}
                     onClick={(e) => handleMoveCourse(e, idx, 1)}
-                    className="w-7 h-7 rounded-full bg-black/65 hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-black/65 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition-colors"
+                    className="w-7 h-7 bg-black/45 text-white"
                     title="Pastga surish"
+                    aria-label="Pastga surish"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
 
@@ -303,7 +325,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
       {/* Rename Course Modal */}
       {renamingCourse && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+          <div className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-6 w-full max-w-md space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Kurs nomini o'zgartirish</h3>
               <button
@@ -325,21 +347,25 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
             />
 
             <div className="flex gap-2.5 pt-2">
-              <button
+              <GlassButton
                 type="button"
+                material="clear"
+                size="md"
                 onClick={() => setRenamingCourse(null)}
-                className="flex-1 bg-[#2C2C2E] text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1"
               >
                 Bekor qilish
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
                 type="button"
+                material="tinted"
+                size="md"
                 disabled={savingRename || !renameTitleValue.trim()}
                 onClick={handleSaveCourseTitle}
-                className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1 bg-[#007AFF] text-white"
               >
                 {savingRename ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
+              </GlassButton>
             </div>
           </div>
         </div>
@@ -348,7 +374,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
       {/* Edit Course Cover Photo Modal */}
       {editingCoursePhoto && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+          <div className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-6 w-full max-w-md space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">
                 «{editingCoursePhoto.title}» muqova rasmi
@@ -381,21 +407,25 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
             </div>
 
             <div className="flex gap-2.5 pt-2">
-              <button
+              <GlassButton
                 type="button"
+                material="clear"
+                size="md"
                 onClick={() => setEditingCoursePhoto(null)}
-                className="flex-1 bg-[#2C2C2E] text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1"
               >
                 Bekor qilish
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
                 type="button"
+                material="tinted"
+                size="md"
                 disabled={savingPhoto}
                 onClick={handleSaveCoursePhoto}
-                className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1 bg-[#007AFF] text-white"
               >
                 {savingPhoto ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
+              </GlassButton>
             </div>
           </div>
         </div>

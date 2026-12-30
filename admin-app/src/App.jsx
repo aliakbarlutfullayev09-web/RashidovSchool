@@ -11,6 +11,7 @@ import PromoGenerator from './components/PromoGenerator';
 import SupportSettings from './components/SupportSettings';
 import { authenticateTelegramAdmin } from './api/supabase';
 import { Loader2, ShieldAlert } from 'lucide-react';
+import GlassButton from './components/liquid-glass/glass-button';
 
 const DEV_MOCK_ALLOWED = import.meta.env.DEV && import.meta.env.VITE_DEV_ALLOW_MOCK === 'true';
 
@@ -174,12 +175,14 @@ function App() {
 
         {DEV_MOCK_ALLOWED && (
           <div className="fixed bottom-20 md:bottom-6 right-4 z-50">
-            <button
+            <GlassButton
+              material="clear"
+              size="sm"
               onClick={toggleMockRole}
-              className="bg-[#1C1C1E] border border-purple-500/40 hover:bg-purple-600/30 text-purple-300 text-xs font-bold px-3 py-2 rounded-full shadow-2xl backdrop-blur-md active:scale-95 transition-all"
+              className="text-purple-600 dark:text-purple-300"
             >
               ⟳ {dbUser.role === 'superadmin' ? 'Teacher Mode' : 'Superadmin Mode'}
-            </button>
+            </GlassButton>
           </div>
         )}
       </main>

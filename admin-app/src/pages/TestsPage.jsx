@@ -17,6 +17,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { api } from '../api/supabase';
+import GlassButton from '../components/liquid-glass/glass-button';
 import {
   createSubjectSkeleton,
   formatDurationLabel,
@@ -452,7 +453,7 @@ export default function TestsPage({ user }) {
           </div>
         )}
 
-        <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-5 space-y-3">
+        <div className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
@@ -491,7 +492,7 @@ export default function TestsPage({ user }) {
         <form
           ref={questionFormRef}
           onSubmit={handleSaveQuestion}
-          className={`bg-[#1C1C1E] border rounded-3xl p-5 space-y-4 shadow-xl transition-all scroll-mt-4 ${
+          className={`bg-[#1C1C1E] border rounded-[28px] p-5 space-y-4 shadow-xl transition-all scroll-mt-4 ${
             editingQuestionIdx !== null || editingMatchIndices.length > 0
               ? 'border-[#007AFF] ring-2 ring-[#007AFF]/25'
               : 'border-white/10'
@@ -531,24 +532,22 @@ export default function TestsPage({ user }) {
                   ? (qType === 'choice' || qType === 'image')
                   : qType === tab.id;
                 return (
-                  <button
+                  <GlassButton
                     key={tab.id}
                     type="button"
                     data-testid={`admin-qtype-${tab.id}`}
+                    material={isSelectedTab ? 'tinted' : 'clear'}
+                    size="sm"
                     onClick={() => {
                       setQType(tab.id);
                       if (tab.id !== 'matching_group') {
                         setEditingMatchIndices([]);
                       }
                     }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      isSelectedTab
-                        ? 'bg-[#007AFF] text-white'
-                        : 'bg-[#2C2C2E] text-[#8E8E93] hover:text-white'
-                    }`}
+                    className={isSelectedTab ? 'bg-[#007AFF] text-white' : ''}
                   >
                     {tab.label}
-                  </button>
+                  </GlassButton>
                 );
               })}
             </div>
@@ -587,13 +586,15 @@ export default function TestsPage({ user }) {
                 className="input-field flex-1 min-w-[200px]"
               />
               {qImageUrl && (
-                <button
+                <GlassButton
                   type="button"
+                  material="tinted"
+                  size="sm"
                   onClick={() => setQImageUrl('')}
-                  className="px-3 py-2 rounded-2xl bg-red-500/15 text-red-400 text-xs font-bold"
+                  className="bg-red-500/20 text-red-400"
                 >
                   Olib tashlash
-                </button>
+                </GlassButton>
               )}
             </div>
             {qImageUrl && (
@@ -691,18 +692,17 @@ export default function TestsPage({ user }) {
               <label className="block text-[11px] font-bold text-[#8E8E93] uppercase">Variantlar va to‘g‘ri javobni belgilash</label>
               {['A', 'B', 'C', 'D'].map((letter, idx) => (
                 <div key={letter} className="flex items-center gap-2">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon"
+                    material={qCorrectIndex === idx ? 'tinted' : 'clear'}
+                    pull={false}
                     onClick={() => setQCorrectIndex(idx)}
-                    className={`w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 transition-all border ${
-                      qCorrectIndex === idx
-                        ? 'bg-emerald-500 border-emerald-400 text-black font-black shadow-lg shadow-emerald-500/20'
-                        : 'bg-[#2C2C2E] border-white/10 text-[#8E8E93]'
-                    }`}
+                    className={qCorrectIndex === idx ? 'bg-emerald-500 text-black font-black' : ''}
                     title="To'g'ri javob sifatida belgilash"
                   >
                     {qCorrectIndex === idx ? <Check className="w-4 h-4 stroke-[3]" /> : letter}
-                  </button>
+                  </GlassButton>
                   <input
                     type="text"
                     value={qOptions[idx] || ''}
@@ -730,33 +730,33 @@ export default function TestsPage({ user }) {
             />
           </div>
 
-          <button
+          <GlassButton
             type="submit"
+            material="tinted"
+            size="lg"
             disabled={saving}
-            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-[#007AFF] hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 active:scale-95 transition-all"
+            icon={<Save className="w-4 h-4" />}
+            className="w-full sm:w-auto bg-[#007AFF] text-white"
           >
-            <Save className="w-4 h-4" />
-            <span>
-              {editingMatchIndices.length > 0
-                ? 'Moslashtirish blokini yangilash'
-                : editingQuestionIdx !== null
-                ? 'Savolni yangilash'
-                : selectedMode !== 'dtm' && qType === 'matching_group'
-                ? '3 ta moslashtirish savolini saqlash'
-                : 'Savolni saqlash'}
-            </span>
-          </button>
+            {editingMatchIndices.length > 0
+              ? 'Moslashtirish blokini yangilash'
+              : editingQuestionIdx !== null
+              ? 'Savolni yangilash'
+              : selectedMode !== 'dtm' && qType === 'matching_group'
+              ? '3 ta moslashtirish savolini saqlash'
+              : 'Savolni saqlash'}
+          </GlassButton>
         </form>
 
         {/* Questions List */}
         <div className="space-y-3">
           {questions.length === 0 ? (
-            <div className="bg-[#1C1C1E] border border-white/5 rounded-3xl p-8 text-center text-xs text-[#8E8E93]">
+            <div className="bg-[#1C1C1E] border border-white/5 rounded-[28px] p-8 text-center text-xs text-[#8E8E93]">
               Hozircha bu variantga savollar qo‘shilmagan. Yuqoridagi forma orqali birinchi savolni qo‘shing.
             </div>
           ) : (
             questions.map((q, idx) => (
-              <div key={q.id || idx} className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div key={q.id || idx} className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="space-y-2 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-extrabold bg-blue-500/15 text-blue-400 px-2 py-0.5 rounded-lg">
@@ -800,22 +800,29 @@ export default function TestsPage({ user }) {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon"
+                    material="clear"
+                    pull={false}
                     onClick={() => startEditQuestion(q, idx)}
-                    className="p-2.5 rounded-xl bg-[#2C2C2E] hover:bg-blue-500/20 text-white/80 hover:text-blue-300 transition-colors"
                     title="Tahrirlash"
+                    aria-label="Tahrirlash"
                   >
                     <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
+                  </GlassButton>
+                  <GlassButton
                     type="button"
+                    size="icon"
+                    material="tinted"
+                    pull={false}
                     onClick={() => handleDeleteQuestion(idx)}
-                    className="p-2.5 rounded-xl bg-[#2C2C2E] hover:bg-red-500/20 text-white/80 hover:text-red-400 transition-colors"
+                    className="bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white"
                     title="O'chirish"
+                    aria-label="O'chirish"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             ))
@@ -843,8 +850,12 @@ export default function TestsPage({ user }) {
               {saveNotice.text}
             </div>
           )}
-          <button
+          <GlassButton
             type="button"
+            material="tinted"
+            size="md"
+            icon={<Plus className="w-4 h-4" />}
+            className="bg-[#007AFF] text-white"
             onClick={() =>
               setEditingVariant({
                 __isNew: true,
@@ -859,11 +870,9 @@ export default function TestsPage({ user }) {
                 questions: []
               })
             }
-            className="px-4 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-blue-500/25 active:scale-95 transition-all"
           >
-            <Plus className="w-4 h-4" />
-            <span>Yangi test qo‘shish</span>
-          </button>
+            Yangi test qo‘shish
+          </GlassButton>
         </div>
       </div>
 
@@ -874,19 +883,17 @@ export default function TestsPage({ user }) {
             const key = normalizeSubjectKey(row);
             const active = key === selectedSubjectKey;
             return (
-              <button
+              <GlassButton
                 key={row.id || key}
+                material={active ? 'tinted' : 'clear'}
+                size="sm"
                 onClick={() => {
                   setSelectedSubjectKey(key);
                 }}
-                className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all whitespace-nowrap border ${
-                  active
-                    ? 'bg-[#007AFF] border-blue-400 text-white shadow-lg shadow-blue-500/25'
-                    : 'bg-[#1C1C1E] border-white/10 text-[#8E8E93] hover:text-white'
-                }`}
+                className={active ? 'bg-[#007AFF] text-white' : ''}
               >
                 {row.name}
-              </button>
+              </GlassButton>
             );
           })}
         </div>
@@ -904,7 +911,7 @@ export default function TestsPage({ user }) {
             <div
               key={modeKey}
               onClick={() => setSelectedMode(modeKey)}
-              className={`rounded-3xl p-5 border cursor-pointer transition-all ${
+              className={`rounded-[28px] p-5 border cursor-pointer transition-all ${
                 isSelected
                   ? 'bg-[#1C1C1E] border-[#007AFF] shadow-lg shadow-blue-500/10'
                   : 'bg-[#161618] border-white/5 hover:border-white/15 opacity-80'
@@ -956,7 +963,7 @@ export default function TestsPage({ user }) {
         </div>
 
         {variants.length === 0 ? (
-          <div className="bg-[#1C1C1E] border border-dashed border-white/10 rounded-3xl p-10 text-center space-y-3">
+          <div className="bg-[#1C1C1E] border border-dashed border-white/10 rounded-[28px] p-10 text-center space-y-3">
             <HelpCircle className="w-8 h-8 text-[#8E8E93] mx-auto" />
             <div className="text-sm font-bold text-white">Variantlar mavjud emas</div>
             <p className="text-xs text-[#8E8E93] max-w-md mx-auto">
@@ -968,7 +975,7 @@ export default function TestsPage({ user }) {
             {variants.map((variant, idx) => (
               <div
                 key={variant.id || idx}
-                className="bg-[#1C1C1E] border border-white/10 hover:border-white/20 rounded-3xl p-5 flex flex-col justify-between gap-4 transition-all"
+                className="bg-[#1C1C1E] border border-white/10 hover:border-white/20 rounded-[28px] p-5 flex flex-col justify-between gap-4 transition-all"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1003,35 +1010,44 @@ export default function TestsPage({ user }) {
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-white/5">
-                  <button
+                  <GlassButton
                     type="button"
+                    material="tinted"
+                    size="md"
+                    icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                     onClick={() => {
                       setActiveVariantId(variant.id);
                       resetQuestionForm();
                     }}
-                    className="flex-1 py-2.5 px-3 rounded-2xl bg-[#007AFF] hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+                    className="flex-1 bg-[#007AFF] text-white"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Savollar ({(variant.questions || []).length})</span>
-                  </button>
+                    Savollar ({(variant.questions || []).length})
+                  </GlassButton>
 
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon"
+                    material="clear"
+                    pull={false}
                     onClick={() => setEditingVariant({ ...variant, __isNew: false })}
-                    className="p-2.5 rounded-2xl bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white/90 transition-colors"
                     title="Tahrirlash"
+                    aria-label="Tahrirlash"
                   >
                     <Edit3 className="w-4 h-4" />
-                  </button>
+                  </GlassButton>
 
-                  <button
+                  <GlassButton
                     type="button"
+                    size="icon"
+                    material="tinted"
+                    pull={false}
                     onClick={() => handleDeleteVariant(variant.id)}
-                    className="p-2.5 rounded-2xl bg-[#2C2C2E] hover:bg-red-500/20 text-white/80 hover:text-red-400 transition-colors"
+                    className="bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white"
                     title="O'chirish"
+                    aria-label="O'chirish"
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </GlassButton>
                 </div>
               </div>
             ))}
@@ -1062,7 +1078,7 @@ function VariantFormModal({ initial, saving, onClose, onSubmit }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#1C1C1E] border border-white/15 rounded-3xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
+      <div className="bg-[#1C1C1E] border border-white/15 rounded-[28px] p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-extrabold text-white">
             {form.__isNew ? 'Yangi test varianti qo‘shish' : 'Variantni tahrirlash'}
@@ -1158,17 +1174,19 @@ function VariantFormModal({ initial, saving, onClose, onSubmit }) {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-2xl bg-[#2C2C2E] text-xs font-bold text-white/80">
+            <GlassButton type="button" material="clear" size="md" onClick={onClose}>
               Bekor qilish
-            </button>
-            <button
+            </GlassButton>
+            <GlassButton
               type="submit"
+              material="tinted"
+              size="md"
               disabled={saving}
-              className="px-5 py-2.5 rounded-2xl bg-[#007AFF] hover:bg-blue-600 text-xs font-bold text-white flex items-center gap-1.5"
+              icon={<Save className="w-3.5 h-3.5" />}
+              className="bg-[#007AFF] text-white"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>Saqlash</span>
-            </button>
+              Saqlash
+            </GlassButton>
           </div>
         </form>
       </div>

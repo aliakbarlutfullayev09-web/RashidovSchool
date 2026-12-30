@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import StatsCard from '../components/StatsCard';
 import RedZones from '../components/RedZones';
 import { api } from '../api/supabase';
-import { Sparkles, BarChart2 } from 'lucide-react';
+import { Sparkles, BarChart2, RefreshCw } from 'lucide-react';
+import GlassButton from '../components/liquid-glass/glass-button';
 
 export default function DashboardPage({ user }) {
   const [stats, setStats] = useState(null);
@@ -47,12 +48,14 @@ export default function DashboardPage({ user }) {
           <p className="text-xs text-[#8E8E93] mt-0.5">Real vaqt rejimida yangilanadigan ko'rsatkichlar</p>
         </div>
 
-        <button 
+        <GlassButton
+          material="clear"
+          size="sm"
           onClick={loadData}
-          className="bg-[#1C1C1E] border border-white/5 hover:border-white/10 text-white text-xs font-bold px-3.5 py-2 rounded-2xl flex items-center gap-1.5 active:scale-95 transition-all shadow-md"
+          icon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          <span>⟳ Yangilash</span>
-        </button>
+          Yangilash
+        </GlassButton>
       </div>
       
       {/* 4 Stats Cards Grid */}

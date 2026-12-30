@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Plus, Trash2, HelpCircle, Check, ArrowLeft, Clock, Image as ImageIcon } from 'lucide-react';
+import GlassButton from './liquid-glass/glass-button';
 
 export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }) {
   const [questions, setQuestions] = useState([]);
@@ -155,14 +156,16 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
               ))}
             </div>
 
-            <button 
-              type="submit" 
-              disabled={loading || !text.trim() || options.some(o => !o.trim())} 
-              className="btn-primary py-3 px-6 text-sm w-full sm:w-auto"
+            <GlassButton
+              type="submit"
+              material="tinted"
+              size="lg"
+              disabled={loading || !text.trim() || options.some(o => !o.trim())}
+              icon={<Plus className="w-4 h-4" />}
+              className="w-full sm:w-auto bg-[#007AFF] text-white"
             >
-              <Plus className="w-4 h-4" />
-              <span>{loading ? "Qo'shilmoqda..." : "Savolni qo'shish"}</span>
-            </button>
+              {loading ? "Qo'shilmoqda..." : "Savolni qo'shish"}
+            </GlassButton>
           </form>
         </div>
 
@@ -181,7 +184,7 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
             {questions.map((q, idx) => (
               <div 
                 key={q.id || idx} 
-                className="card p-4 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-xl space-y-3 relative"
+                className="card p-4 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-xl space-y-3 relative"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -193,12 +196,16 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
                     </span>
                   </div>
 
-                  <button 
-                    onClick={(e) => handleDelete(e, q.id)} 
-                    className="w-7 h-7 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors"
+                  <GlassButton
+                    size="icon-sm"
+                    material="tinted"
+                    pull={false}
+                    onClick={(e) => handleDelete(e, q.id)}
+                    className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
+                    aria-label="Savolni o'chirish"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </GlassButton>
                 </div>
 
                 <p className="text-xs font-bold text-white leading-snug">{q.text}</p>

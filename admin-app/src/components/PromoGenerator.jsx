@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { api, supabase } from '../api/supabase';
-import { Ticket, Sparkles, Copy, Check, Coins, Users, Plus, Hash } from 'lucide-react';
+import { Ticket, Copy, Check, Coins, Users, Plus, Hash } from 'lucide-react';
+import GlassButton from './liquid-glass/glass-button';
+import DiceIcon from './icons/DiceIcon';
 
 export default function PromoGenerator({ user }) {
   const [code, setCode] = useState('');
@@ -77,7 +79,7 @@ export default function PromoGenerator({ user }) {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-20 text-white">
       {/* Create Promo Card */}
-      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-2xl">
+      <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-2xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-[#007AFF]">
             <Ticket className="w-5 h-5" />
@@ -104,14 +106,16 @@ export default function PromoGenerator({ user }) {
                   required
                 />
               </div>
-              <button 
-                type="button" 
-                onClick={generateRandomCode} 
-                className="bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white border border-white/5 font-semibold text-xs px-4 rounded-xl flex items-center gap-1.5 active:scale-95 transition-all whitespace-nowrap"
+              <GlassButton
+                type="button"
+                material="clear"
+                size="md"
+                onClick={generateRandomCode}
+                icon={<DiceIcon className="w-[18px] h-[18px] text-amber-500 dark:text-amber-400" />}
+                className="px-4 h-[44px]"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Generatsiya</span>
-              </button>
+                Generatsiya
+              </GlassButton>
             </div>
           </div>
 
@@ -147,14 +151,16 @@ export default function PromoGenerator({ user }) {
             </div>
           </div>
 
-          <button 
-            type="submit" 
-            disabled={!code.trim() || loading} 
-            className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 active:scale-95 transition-all"
+          <GlassButton
+            type="submit"
+            material="tinted"
+            size="lg"
+            disabled={!code.trim() || loading}
+            icon={<Plus className="w-4 h-4" />}
+            className="w-full bg-[#007AFF] text-white"
           >
-            <Plus className="w-4 h-4" />
-            <span>{loading ? "Yaratilmoqda..." : "Promokodni faollashtirish"}</span>
-          </button>
+            {loading ? "Yaratilmoqda..." : "Promokodni faollashtirish"}
+          </GlassButton>
         </form>
       </div>
 
@@ -180,7 +186,7 @@ export default function PromoGenerator({ user }) {
             return (
               <div 
                 key={idx} 
-                className="card p-4 bg-[#1C1C1E] border border-white/5 rounded-2xl hover:border-white/10 transition-all flex flex-col justify-between space-y-3"
+                className="card p-4 bg-[#1C1C1E] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-between space-y-3"
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -188,17 +194,20 @@ export default function PromoGenerator({ user }) {
                       <span className="font-mono text-base font-bold text-[#007AFF] tracking-wider">
                         {p.code}
                       </span>
-                      <button 
+                      <GlassButton
+                        size="icon-sm"
+                        material="clear"
+                        pull={false}
                         onClick={() => copyToClipboard(p.code)}
-                        className="text-[#8E8E93] hover:text-white transition-colors"
                         title="Nusxalash"
+                        aria-label="Nusxalash"
                       >
                         {copiedCode === p.code ? (
-                          <Check className="w-4 h-4 text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-emerald-400" />
                         ) : (
-                          <Copy className="w-4 h-4" />
+                          <Copy className="w-3.5 h-3.5 text-[#8E8E93]" />
                         )}
-                      </button>
+                      </GlassButton>
                     </div>
 
                     <div className="flex items-center gap-2 mt-1">

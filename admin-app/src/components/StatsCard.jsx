@@ -11,7 +11,7 @@ export default function StatsCard({ icon, label, value, trend, color = 'blue' })
   const activeColor = colorMap[color] || colorMap.blue;
 
   return (
-    <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-3xl shadow-xl flex flex-col justify-between hover:border-white/10 transition-all">
+    <div className="card p-6 bg-[#1C1C1E] border border-white/5 rounded-[28px] shadow-xl flex flex-col justify-between hover:border-white/10 transition-all">
       <div className="flex items-center justify-between mb-4">
         <div className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${activeColor} border flex items-center justify-center text-2xl shadow-lg`}>
           {icon}

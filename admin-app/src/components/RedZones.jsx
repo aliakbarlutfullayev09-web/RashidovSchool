@@ -5,7 +5,7 @@ export default function RedZones({ questions = [] }) {
   const list = questions || [];
 
   return (
-    <div className="card mt-6 bg-[#1C1C1E] border border-white/5 rounded-3xl overflow-hidden shadow-2xl">
+    <div className="card mt-6 bg-[#1C1C1E] border border-white/5 rounded-[28px] overflow-hidden shadow-2xl">
       <div className="p-6 border-b border-white/5 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400">

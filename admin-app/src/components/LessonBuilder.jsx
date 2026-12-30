@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { formatDurationFromSeconds } from '../utils/mediaUtils';
 import VideoCheckpointStudio from './VideoCheckpointStudio';
+import GlassButton from './liquid-glass/glass-button';
 import { 
   Plus, Trash2, Video, Check,
   Image as ImageIcon, ArrowLeft, X, BookOpen, Pencil, ArrowUp, ArrowDown 
@@ -300,7 +301,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                 Jonli ko'rinish (Live 16:9 Preview)
               </label>
 
-              <div className="relative w-full aspect-video max-h-[50vh] rounded-3xl overflow-hidden bg-black border border-white/10 flex items-center justify-center shadow-xl">
+              <div className="relative w-full aspect-video max-h-[50vh] rounded-[28px] overflow-hidden bg-black border border-white/10 flex items-center justify-center shadow-xl">
                 {videoUrl ? (
                   <video 
                     src={videoUrl} 
@@ -343,14 +344,16 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
           </div>
 
           <div className="pt-2">
-            <button 
-              type="submit" 
-              disabled={loading || !title.trim()} 
-              className="btn-primary py-3 px-6 text-sm"
+            <GlassButton
+              type="submit"
+              material="tinted"
+              size="lg"
+              disabled={loading || !title.trim()}
+              icon={<Plus className="w-4 h-4" />}
+              className="bg-[#007AFF] text-white"
             >
-              <Plus className="w-4 h-4" />
-              <span>{loading ? "Saqlanmoqda..." : "Darsni saqlash"}</span>
-            </button>
+              {loading ? "Saqlanmoqda..." : "Darsni saqlash"}
+            </GlassButton>
           </div>
         </form>
       </div>
@@ -368,7 +371,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
           {lessons.map((lesson, idx) => (
             <div 
               key={lesson.id || idx}
-              className="card p-4 bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-3xl transition-all shadow-xl flex flex-col justify-between space-y-4"
+              className="card p-4 bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-[28px] transition-all shadow-xl flex flex-col justify-between space-y-4"
             >
               <div className="flex gap-4">
                 {/* Thumbnail */}
@@ -399,24 +402,32 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
+                      <GlassButton
                         type="button"
+                        size="icon-sm"
+                        material="clear"
+                        pull={false}
                         disabled={idx === 0 || reordering}
                         onClick={() => handleMoveLesson(idx, -1)}
-                        className="w-7 h-7 rounded-lg bg-[#2C2C2E] hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-[#2C2C2E] border border-white/10 text-white flex items-center justify-center transition-colors"
+                        className="w-7 h-7"
                         title="Yuqoriga surish"
+                        aria-label="Yuqoriga surish"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
+                      </GlassButton>
+                      <GlassButton
                         type="button"
+                        size="icon-sm"
+                        material="clear"
+                        pull={false}
                         disabled={idx === lessons.length - 1 || reordering}
                         onClick={() => handleMoveLesson(idx, 1)}
-                        className="w-7 h-7 rounded-lg bg-[#2C2C2E] hover:bg-blue-600 disabled:opacity-35 disabled:hover:bg-[#2C2C2E] border border-white/10 text-white flex items-center justify-center transition-colors"
+                        className="w-7 h-7"
                         title="Pastga surish"
+                        aria-label="Pastga surish"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
+                      </GlassButton>
                     </div>
                   </div>
                   <h4 className="font-bold text-white text-sm truncate leading-snug">
@@ -431,51 +442,64 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
               {/* Actions */}
               <div className="flex items-center justify-between pt-3 border-t border-white/5 gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <button
+                  <GlassButton
                     type="button"
+                    material="clear"
+                    size="xs"
+                    pull={false}
                     onClick={() => {
                       setEditingMediaLesson(lesson);
                       setEditTitle(lesson.title || '');
                       setEditThumb(lesson.thumbnail_url || '');
                       setEditDuration(lesson.duration || '');
                     }}
-                    className="bg-[#2C2C2E] hover:bg-white/10 border border-white/5 text-xs font-semibold py-1.5 px-3 rounded-xl transition-all flex items-center gap-1.5"
+                    icon={<Pencil className="w-3.5 h-3.5 text-cyan-400" />}
                   >
-                    <Pencil className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Tahrirlash</span>
-                  </button>
+                    Tahrirlash
+                  </GlassButton>
 
-                  <button 
+                  <GlassButton
                     type="button"
+                    material="clear"
+                    size="xs"
+                    pull={false}
                     onClick={() => handleOpenTermsModal(lesson)}
-                    className="bg-[#2C2C2E] hover:bg-purple-500/20 hover:text-purple-300 border border-white/5 text-xs font-semibold py-1.5 px-3 rounded-xl transition-all flex items-center gap-1.5"
+                    icon={<BookOpen className="w-3.5 h-3.5 text-purple-400" />}
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Terminlar ({lesson.terms?.length || 0})</span>
-                  </button>
+                    Terminlar ({lesson.terms?.length || 0})
+                  </GlassButton>
 
-                  <button 
+                  <GlassButton
+                    material="clear"
+                    size="xs"
+                    pull={false}
                     onClick={() => setEditingCheckpointLesson(lesson)}
-                    className="bg-[#2C2C2E] hover:bg-amber-500/20 hover:text-amber-300 border border-white/5 text-xs font-semibold py-1.5 px-3 rounded-xl transition-all flex items-center gap-1.5"
                   >
-                    <span>⏱ Stop-Testlar</span>
-                  </button>
+                    ⏱ Stop-Testlar
+                  </GlassButton>
 
-                  <button 
+                  <GlassButton
+                    material="tinted"
+                    size="xs"
+                    pull={false}
                     onClick={() => onSelectLesson(lesson)}
-                    className="bg-[#007AFF]/10 hover:bg-[#007AFF]/20 text-[#007AFF] border border-[#007AFF]/30 text-xs font-semibold py-1.5 px-3 rounded-xl transition-all flex items-center gap-1.5"
+                    className="bg-[#007AFF]/20 text-blue-400"
                   >
-                    <span>📝 Test savollari</span>
-                  </button>
+                    📝 Test savollari
+                  </GlassButton>
                 </div>
 
-                <button 
+                <GlassButton
+                  size="icon-sm"
+                  material="tinted"
+                  pull={false}
                   onClick={(e) => handleDelete(e, lesson.id)}
-                  className="w-8 h-8 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors"
+                  className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white"
                   title="O'chirish"
+                  aria-label="O'chirish"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </GlassButton>
               </div>
             </div>
           ))}
@@ -491,7 +515,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
       {/* Edit Lesson Photo / Duration Modal */}
       {editingMediaLesson && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+          <div className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-6 w-full max-w-md space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white truncate pr-2">
                 {editingMediaLesson.title}
@@ -566,21 +590,25 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
             </div>
 
             <div className="flex gap-2.5 pt-2">
-              <button
+              <GlassButton
                 type="button"
+                material="clear"
+                size="md"
                 onClick={() => setEditingMediaLesson(null)}
-                className="flex-1 bg-[#2C2C2E] text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1"
               >
                 Bekor qilish
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
                 type="button"
+                material="tinted"
+                size="md"
                 disabled={savingMedia}
                 onClick={handleSaveLessonMedia}
-                className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1 bg-[#007AFF] text-white"
               >
                 {savingMedia ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
+              </GlassButton>
             </div>
           </div>
         </div>
@@ -589,7 +617,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
       {/* Edit Lesson Terms / Glossary Modal */}
       {editingTermsLesson && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1C1C1E] border border-white/10 rounded-3xl p-6 w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl space-y-4">
+          <div className="bg-[#1C1C1E] border border-white/10 rounded-[28px] p-6 w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
@@ -653,15 +681,19 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                           className="input-field py-2 text-xs w-full text-center font-mono"
                         />
                       </div>
-                      <button
+                      <GlassButton
                         type="button"
+                        size="icon-sm"
+                        material="tinted"
+                        pull={false}
                         onClick={() =>
                           setTermsDraft((prev) => prev.filter((_, i) => i !== tIdx))
                         }
-                        className="w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                        className="bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white shrink-0"
+                        aria-label="Terminni o'chirish"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </GlassButton>
                     </div>
                     <textarea
                       value={item.definition}
@@ -679,36 +711,42 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
               )}
             </div>
 
-            <button
+            <GlassButton
               type="button"
+              material="tinted"
+              size="md"
               onClick={() =>
                 setTermsDraft((prev) => [
                   ...prev,
                   { id: Date.now(), term: '', definition: '', timeInput: '00:05' }
                 ])
               }
-              className="w-full py-2.5 rounded-2xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 font-bold text-xs flex items-center justify-center gap-1.5"
+              icon={<Plus className="w-4 h-4" />}
+              className="w-full bg-purple-500/20 text-purple-300"
             >
-              <Plus className="w-4 h-4" />
-              <span>Yangi termin qo'shish</span>
-            </button>
+              Yangi termin qo'shish
+            </GlassButton>
 
             <div className="flex gap-2.5 pt-1">
-              <button
+              <GlassButton
                 type="button"
+                material="clear"
+                size="md"
                 onClick={() => setEditingTermsLesson(null)}
-                className="flex-1 bg-[#2C2C2E] text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1"
               >
                 Bekor qilish
-              </button>
-              <button
+              </GlassButton>
+              <GlassButton
                 type="button"
+                material="tinted"
+                size="md"
                 disabled={savingTerms}
                 onClick={handleSaveTerms}
-                className="flex-1 bg-[#007AFF] hover:bg-blue-600 disabled:opacity-50 text-white py-3 rounded-2xl font-bold text-xs"
+                className="flex-1 bg-[#007AFF] text-white"
               >
                 {savingTerms ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
+              </GlassButton>
             </div>
           </div>
         </div>

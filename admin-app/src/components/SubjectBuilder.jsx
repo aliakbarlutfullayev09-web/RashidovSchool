@@ -49,7 +49,7 @@ export default function SubjectBuilder({ onSelectSubject }) {
               <div 
                 key={subject.id} 
                 onClick={() => onSelectSubject(subject)}
-                className="card p-5 bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-3xl transition-all shadow-xl cursor-pointer active:scale-[0.98] group flex flex-col justify-between space-y-4"
+                className="card p-5 bg-[#1C1C1E] border border-white/5 hover:border-white/10 rounded-[28px] transition-all shadow-xl cursor-pointer active:scale-[0.98] group flex flex-col justify-between space-y-4"
               >
                 <div className="flex items-start justify-between">
                   <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shadow ${colorClass}`}>
