@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { useIsDesktop } from '../hooks/useIsDesktop';
 import AppGlassButton from './AppGlassButton';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 import { applyPromoCode, createStarsInvoiceLink, getUserData } from '../api/supabase';
 
 const STARS_PACKAGES = [
@@ -27,10 +28,10 @@ const NeuronSvgIcon = ({ className = "w-7 h-7" }) => (
   </svg>
 );
 
-// Authentic rounded Telegram Star SVG icon (replaces star emoji)
+// Authentic static yellow Telegram Star icon (from menu_prem.tgs)
 const TelegramStarIcon = ({ className = "w-3.5 h-3.5" }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12.001 2.5c.63 0 1.21.35 1.5.91l2.12 4.11 4.55.73c.62.1 1.13.53 1.32 1.13.19.6.02 1.25-.44 1.68l-3.25 3.24.71 4.55c.1.62-.16 1.24-.67 1.61-.51.37-1.18.42-1.74.13L12 18.48l-4.1 2.11c-.56.29-1.23.24-1.74-.13a1.69 1.69 0 0 1-.67-1.61l.71-4.55-3.25-3.24a1.68 1.68 0 0 1-.44-1.68c.19-.6.7-1.03 1.32-1.13l4.55-.73 2.12-4.11c.29-.56.87-.91 1.5-.91z" />
+  <svg className={className} viewBox="-29.43 -28.72 59.74 57.62" fill="#FFB800">
+    <path d="M-1.416,19.082 C-1.416,19.082 -14.338,26.998 -14.338,26.998 C-15.682,27.821 -17.438,27.399 -18.261,26.055 C-18.663,25.399 -18.782,24.609 -18.593,23.863 C-18.593,23.863 -16.593,15.990 -16.593,15.990 C-15.871,13.148 -13.926,10.772 -11.283,9.503 C-11.283,9.503 2.814,2.735 2.814,2.735 C3.471,2.419 3.749,1.630 3.433,0.973 C3.177,0.441 2.600,0.143 2.018,0.244 C2.018,0.244 -13.674,2.961 -13.674,2.961 C-16.864,3.513 -20.135,2.632 -22.616,0.553 C-22.616,0.553 -27.573,-3.601 -27.573,-3.601 C-28.781,-4.613 -28.939,-6.413 -27.927,-7.621 C-27.435,-8.208 -26.727,-8.572 -25.963,-8.632 C-25.963,-8.632 -10.818,-9.818 -10.818,-9.818 C-9.748,-9.902 -8.815,-10.578 -8.404,-11.570 C-8.404,-11.570 -2.562,-25.674 -2.562,-25.674 C-1.959,-27.130 -0.290,-27.821 1.166,-27.218 C1.865,-26.928 2.420,-26.373 2.710,-25.674 C2.710,-25.674 8.553,-11.570 8.553,-11.570 C8.964,-10.578 9.896,-9.902 10.966,-9.818 C10.966,-9.818 26.194,-8.626 26.194,-8.626 C27.765,-8.503 28.939,-7.130 28.816,-5.559 C28.757,-4.803 28.400,-4.102 27.823,-3.610 C27.823,-3.610 16.209,6.291 16.209,6.291 C15.391,6.988 15.035,8.085 15.286,9.130 C15.286,9.130 18.856,23.962 18.856,23.962 C19.225,25.494 18.282,27.035 16.750,27.404 C16.014,27.581 15.238,27.458 14.592,27.063 C14.592,27.063 1.564,19.082 1.564,19.082 C0.649,18.522 -0.501,18.522 -1.416,19.082 Z" />
   </svg>
 );
 
@@ -315,57 +316,53 @@ export default function TopUpModal({ isOpen, onClose, user, onUpdateUser, inline
             </span>
           </p>
 
-          {/* Segmented 3 Tabs with Dock-Style Sliding Pill */}
-          <div className={`grid grid-cols-3 gap-1.5 w-full p-1 rounded-2xl mt-4 relative ${
-            isLight ? 'bg-gray-100' : 'bg-[#242426]'
-          }`}>
-            {[
-              {
-                id: 'stars',
-                label: 'Stars',
-                icon: (isActive) => (
-                  <TelegramStarIcon
-                    className={`relative z-10 w-3.5 h-3.5 shrink-0 transition-colors ${
-                      isActive ? 'text-amber-300' : 'text-amber-400'
-                    }`}
-                  />
-                ),
-              },
-              {
-                id: 'promo',
-                label: lang === 'ru' ? 'Промо' : 'Promo',
-                icon: () => <Ticket className="relative z-10 w-3.5 h-3.5 shrink-0" />,
-              },
-              {
-                id: 'quests',
-                label: lang === 'ru' ? 'Бесплатно' : 'Bepul',
-                icon: () => <Gift className="relative z-10 w-3.5 h-3.5 shrink-0" />,
-              },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleTabSwitch(tab.id)}
-                  className={`relative py-2 px-1 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
-                    isActive
-                      ? 'text-white'
-                      : isLight ? 'text-gray-500 hover:text-gray-900' : 'text-[#8E8E93] hover:text-white'
-                  }`}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId={inlineDesktop ? 'topUpTabPillDesktop' : 'topUpTabPillModal'}
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-xl bg-[#007AFF] shadow-md"
+          {/* Segmented 3 Tabs — Liquid Glass Tabs */}
+          <div className="w-full mt-4">
+            <GlassTabs
+              aria-label={lang === 'ru' ? 'Способ пополнения' : "To'ldirish usuli"}
+              value={activeTab}
+              onValueChange={handleTabSwitch}
+              size="md"
+              className={`!w-full !grid !grid-cols-3 ${
+                isLight ? 'bg-black/[0.06]' : 'bg-white/[0.08]'
+              }`}
+              highlightClassName={
+                isLight ? 'bg-white shadow-sm' : 'bg-[#3A3A3C] shadow-sm'
+              }
+              activeItemClassName={
+                isLight
+                  ? 'text-[#1C1C1E] [[data-glass-traveling]_&]:text-[#6E6E73]'
+                  : 'text-white [[data-glass-traveling]_&]:text-[#98989D]'
+              }
+              itemClassName={
+                isLight
+                  ? 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                  : 'text-[#98989D] hover:text-white'
+              }
+              options={[
+                {
+                  value: 'stars',
+                  label: 'Stars',
+                  icon: (
+                    <TelegramStarIcon
+                      className={`!w-3.5 !h-3.5 shrink-0 ${
+                        activeTab === 'stars' ? 'text-amber-500' : 'text-amber-400'
+                      }`}
                     />
-                  )}
-                  <span className="relative z-10">{tab.label}</span>
-                  {tab.icon(isActive)}
-                </button>
-              );
-            })}
+                  ),
+                },
+                {
+                  value: 'promo',
+                  label: lang === 'ru' ? 'Промо' : 'Promo',
+                  icon: <Ticket className="!w-3.5 !h-3.5 shrink-0" />,
+                },
+                {
+                  value: 'quests',
+                  label: lang === 'ru' ? 'Бесплатно' : 'Bepul',
+                  icon: <Gift className="!w-3.5 !h-3.5 shrink-0" />,
+                },
+              ]}
+            />
           </div>
         </div>
 

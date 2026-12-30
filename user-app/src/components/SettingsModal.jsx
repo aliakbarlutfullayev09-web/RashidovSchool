@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Moon, Sun, Monitor, Volume2, VolumeX, 
-  Smartphone, Bell, BellOff, Check, Settings, X, Sparkles 
+  Smartphone, Bell, BellOff, Settings, X, Sparkles 
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -11,6 +11,7 @@ import { useIsDesktop } from '../hooks/useIsDesktop';
 import { Switch as RealLiquidGlassSwitch } from './liquid-glass/controls/Switch';
 import LiquidGlassSwitch from './LiquidGlassSwitch';
 import AppGlassButton from './AppGlassButton';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 import { sweepPage, sweepFrom } from './liquid-glass/glass-sweep';
 
 const SettingsToggle = ({ checked, onToggle, isLight, ariaLabel, useLiquidGlass = true }) => {
@@ -286,73 +287,33 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {t('mavzu_sarlavha')}
             </span>
 
-            <div className="grid grid-cols-3 gap-2">
-              {/* Dark Theme (Default) */}
-              <AppGlassButton
-                material="tinted"
-                pull={false}
-                onClick={() => handleThemeChange('dark')}
-                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
-                  theme === 'dark'
-                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
-                    : isLight
-                      ? 'bg-white border-black/5 text-gray-700 hover:border-black/15'
-                      : 'bg-[#1C1C1E] border-white/5 text-[#8E8E93] hover:text-white'
-                }`}
-              >
-                <div className="relative w-full py-3 px-2 flex flex-col items-center justify-center gap-1.5 text-center">
-                  <Moon className="w-5 h-5" />
-                  <span className="text-xs font-bold leading-tight">{t('mavzu_qorongu')}</span>
-                  {theme === 'dark' && (
-                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
-                  )}
-                </div>
-              </AppGlassButton>
-
-              {/* Light Theme */}
-              <AppGlassButton
-                material="tinted"
-                pull={false}
-                onClick={() => handleThemeChange('light')}
-                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
-                  theme === 'light'
-                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
-                    : isLight
-                      ? 'bg-white border-black/5 text-gray-700 hover:border-black/15'
-                      : 'bg-[#1C1C1E] border-white/5 text-[#8E8E93] hover:text-white'
-                }`}
-              >
-                <div className="relative w-full py-3 px-2 flex flex-col items-center justify-center gap-1.5 text-center">
-                  <Sun className="w-5 h-5" />
-                  <span className="text-xs font-bold leading-tight">{t('mavzu_yorug')}</span>
-                  {theme === 'light' && (
-                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
-                  )}
-                </div>
-              </AppGlassButton>
-
-              {/* System Theme */}
-              <AppGlassButton
-                material="tinted"
-                pull={false}
-                onClick={() => handleThemeChange('system')}
-                className={`!h-auto w-full !p-0 rounded-full border transition-all relative [&_svg]:!size-5 ${
-                  theme === 'system'
-                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/25'
-                    : isLight
-                      ? 'bg-white border-black/5 text-gray-700 hover:border-black/15'
-                      : 'bg-[#1C1C1E] border-white/5 text-[#8E8E93] hover:text-white'
-                }`}
-              >
-                <div className="relative w-full py-3 px-2 flex flex-col items-center justify-center gap-1.5 text-center">
-                  <Monitor className="w-5 h-5" />
-                  <span className="text-xs font-bold leading-tight">{t('mavzu_tizim')}</span>
-                  {theme === 'system' && (
-                    <div className="absolute top-2.5 right-3.5 w-2 h-2 rounded-full bg-white shadow" />
-                  )}
-                </div>
-              </AppGlassButton>
-            </div>
+            <GlassTabs
+              aria-label={t('mavzu_sarlavha')}
+              value={theme}
+              onValueChange={handleThemeChange}
+              size="lg"
+              className={`!w-full !grid !grid-cols-3 ${
+                isLight ? 'bg-black/[0.06]' : 'bg-white/[0.08]'
+              }`}
+              highlightClassName={
+                isLight ? 'bg-white shadow-sm' : 'bg-[#3A3A3C] shadow-sm'
+              }
+              activeItemClassName={
+                isLight
+                  ? 'text-[#007AFF] [[data-glass-traveling]_&]:text-[#6E6E73]'
+                  : 'text-[#7AC0FF] [[data-glass-traveling]_&]:text-[#98989D]'
+              }
+              itemClassName={
+                isLight
+                  ? 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                  : 'text-[#98989D] hover:text-white'
+              }
+              options={[
+                { value: 'dark', label: t('mavzu_qorongu'), icon: <Moon className="!w-4 !h-4" /> },
+                { value: 'light', label: t('mavzu_yorug'), icon: <Sun className="!w-4 !h-4" /> },
+                { value: 'system', label: t('mavzu_tizim'), icon: <Monitor className="!w-4 !h-4" /> },
+              ]}
+            />
           </div>
 
           {/* ── SECTION 2: LANGUAGE (Uzbek / Russian with Real SVG Flags) ── */}
@@ -363,47 +324,32 @@ export default function SettingsModal({ isOpen, onClose, inlineDesktop = false }
               {t('til_sarlavha')}
             </span>
 
-            <div className="grid grid-cols-2 gap-2">
-              {/* Uzbek (Default) */}
-              <AppGlassButton
-                material="tinted"
-                pull={false}
-                onClick={() => handleLangChange('uz')}
-                className={`!h-auto w-full !p-3 rounded-full border flex items-center !justify-between transition-all ${
-                  lang === 'uz'
-                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/20'
-                    : isLight
-                      ? 'bg-white border-black/5 text-gray-800 hover:border-black/15'
-                      : 'bg-[#1C1C1E] border-white/5 text-[#8E8E93] hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <UzbekFlag className="!w-6 !h-4 shrink-0" />
-                  <span className="text-xs font-bold">O'zbekcha</span>
-                </div>
-                {lang === 'uz' && <Check className="!w-4 !h-4 text-white shrink-0" />}
-              </AppGlassButton>
-
-              {/* Russian */}
-              <AppGlassButton
-                material="tinted"
-                pull={false}
-                onClick={() => handleLangChange('ru')}
-                className={`!h-auto w-full !p-3 rounded-full border flex items-center !justify-between transition-all ${
-                  lang === 'ru'
-                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-lg shadow-blue-500/20'
-                    : isLight
-                      ? 'bg-white border-black/5 text-gray-800 hover:border-black/15'
-                      : 'bg-[#1C1C1E] border-white/5 text-[#8E8E93] hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <RussianFlag className="!w-6 !h-4 shrink-0" />
-                  <span className="text-xs font-bold">Русский</span>
-                </div>
-                {lang === 'ru' && <Check className="!w-4 !h-4 text-white shrink-0" />}
-              </AppGlassButton>
-            </div>
+            <GlassTabs
+              aria-label={t('til_sarlavha')}
+              value={lang}
+              onValueChange={handleLangChange}
+              size="lg"
+              className={`!w-full !grid !grid-cols-2 ${
+                isLight ? 'bg-black/[0.06]' : 'bg-white/[0.08]'
+              }`}
+              highlightClassName={
+                isLight ? 'bg-white shadow-sm' : 'bg-[#3A3A3C] shadow-sm'
+              }
+              activeItemClassName={
+                isLight
+                  ? 'text-[#1C1C1E] [[data-glass-traveling]_&]:text-[#6E6E73]'
+                  : 'text-white [[data-glass-traveling]_&]:text-[#98989D]'
+              }
+              itemClassName={
+                isLight
+                  ? 'text-[#6E6E73] hover:text-[#1C1C1E]'
+                  : 'text-[#98989D] hover:text-white'
+              }
+              options={[
+                { value: 'uz', label: "O'zbekcha", icon: <UzbekFlag className="!w-5 !h-[14px] shrink-0" /> },
+                { value: 'ru', label: 'Русский', icon: <RussianFlag className="!w-5 !h-[14px] shrink-0" /> },
+              ]}
+            />
           </div>
 
           {/* ── SECTION 3: SOUND & VIBRATION ── */}

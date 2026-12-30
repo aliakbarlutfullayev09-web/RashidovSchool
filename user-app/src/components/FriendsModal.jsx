@@ -9,6 +9,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { useHaptic } from '../hooks/useHaptic';
 import { friendsApi } from '../api/supabase';
 import AppGlassButton from './AppGlassButton';
+import { GlassButton } from './liquid-glass/glass-button';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 
 function formatLastFocus(isoStr, isRu) {
   if (!isoStr) return null;
@@ -254,69 +256,86 @@ export default function FriendsModal({ isOpen, onClose, user, weeklyMinutes = 0,
         )}
       </AnimatePresence>
 
-      {/* Search bar (filters inside friends only) + Invite button */}
+      {/* Search bar (adapted pill style matching Taklif & GlassTabs) + Invite button */}
       <div className="px-4 pt-3">
-        <div className="flex items-center gap-2">
-          <div className={`flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border ${
-            isLight ? 'bg-[#F2F2F7] border-black/[0.06]' : 'bg-white/5 border-white/10'
+        <div className="flex items-center gap-2.5">
+          <div className={`flex-1 h-[40px] flex items-center gap-2 px-4 rounded-full border backdrop-blur-md transition-all ${
+            isLight
+              ? 'bg-black/[0.045] border-black/[0.06] focus-within:bg-white focus-within:border-[#007AFF]/40 focus-within:ring-2 focus-within:ring-[#007AFF]/15'
+              : 'bg-white/[0.07] border-white/[0.09] focus-within:bg-white/[0.11] focus-within:border-[#0A84FF]/50 focus-within:ring-2 focus-within:ring-[#0A84FF]/20'
           }`}>
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <Search className={`w-4 h-4 shrink-0 ${isLight ? 'text-[#8E8E93]' : 'text-[#98989D]'}`} />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isRu ? 'Поиск среди друзей...' : "Do'stlar orasidan qidirish..."}
-              className="w-full bg-transparent text-xs outline-none placeholder:text-slate-400"
+              className={`w-full bg-transparent text-xs outline-none ${
+                isLight ? 'text-[#1C1C1E] placeholder:text-[#8E8E93]' : 'text-white placeholder:text-[#8E8E93]'
+              }`}
             />
           </div>
-          <button
-            onClick={handleShareInviteLink}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-blue-500 text-white text-xs font-bold shrink-0 active:scale-95 transition"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>{isRu ? 'Пригласить' : 'Taklif'}</span>
-          </button>
+          <div className="shrink-0 isolate">
+            <GlassButton
+              type="button"
+              material="tinted"
+              size="md"
+              pull={false}
+              onClick={handleShareInviteLink}
+              icon={<Share2 className="!w-3.5 !h-3.5" />}
+              iconPosition="start"
+              className="bg-[#007AFF] hover:bg-[#006CE6] text-white !text-xs !font-bold !px-4 !h-[40px] !rounded-full shrink-0"
+            >
+              {isRu ? 'Пригласить' : 'Taklif'}
+            </GlassButton>
+          </div>
         </div>
       </div>
 
-      {/* Sub-tabs */}
+      {/* Sub-tabs — Liquid Glass Tabs */}
       <div className="px-4 pt-3">
-        <div className={`relative grid grid-cols-3 p-1 rounded-2xl ${isLight ? 'bg-slate-100' : 'bg-white/5'}`}>
-          {[
-            { id: 'friends', label: isRu ? 'Друзья' : "Do'stlar" },
-            { id: 'leaderboard', label: isRu ? 'Топ недели' : 'Hafta topi' },
-            { id: 'requests', label: isRu ? 'Заявки' : "So'rovlar", badge: incoming.length },
-          ].map((tab) => {
-            const active = activeSubTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => { impactLight(); setActiveSubTab(tab.id); }}
-                className={`relative py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                  active
-                    ? isLight ? 'text-slate-900' : 'text-white'
-                    : 'text-slate-400'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="friendsSubTabPill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className={`absolute inset-0 rounded-xl ${
-                      isLight ? 'bg-white shadow-sm' : 'bg-white/15'
-                    }`}
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-                {tab.badge > 0 && (
-                  <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <GlassTabs
+          aria-label={isRu ? 'Разделы друзей' : "Do'stlar bo'limlari"}
+          value={activeSubTab}
+          onValueChange={(next) => {
+            impactLight();
+            setActiveSubTab(next);
+          }}
+          size="md"
+          className={`!w-full !grid !grid-cols-3 ${
+            isLight ? 'bg-black/[0.06]' : 'bg-white/[0.08]'
+          }`}
+          highlightClassName={
+            isLight ? 'bg-white shadow-sm' : 'bg-[#3A3A3C] shadow-sm'
+          }
+          activeItemClassName={
+            isLight
+              ? 'text-[#1C1C1E] [[data-glass-traveling]_&]:text-[#6E6E73]'
+              : 'text-white [[data-glass-traveling]_&]:text-[#98989D]'
+          }
+          itemClassName={
+            isLight
+              ? 'text-[#6E6E73] hover:text-[#1C1C1E]'
+              : 'text-[#98989D] hover:text-white'
+          }
+          options={[
+            { value: 'friends', label: isRu ? 'Друзья' : "Do'stlar" },
+            { value: 'leaderboard', label: isRu ? 'Топ недели' : 'Hafta topi' },
+            {
+              value: 'requests',
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{isRu ? 'Заявки' : "So'rovlar"}</span>
+                  {incoming.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black leading-[14px]">
+                      {incoming.length}
+                    </span>
+                  )}
+                </span>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {/* Body */}
