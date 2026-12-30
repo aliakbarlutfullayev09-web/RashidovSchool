@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
-import { Search, Gift, Send, Users, User, Flame, X, ExternalLink, Copy, Check } from 'lucide-react';
+import { Search, Gift, Send, Users, User, Flame, Brain, X, ExternalLink, Copy, Check } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import { UsersTableSkeleton } from './Skeletons';
 
@@ -195,8 +195,12 @@ export default function UserList() {
               <tr>
                 <th className="px-6 py-4">Foydalanuvchi</th>
                 <th className="px-6 py-4">Sinf</th>
-                <th className="px-6 py-4">Balans (🧠)</th>
-                <th className="px-6 py-4">Streak (🔥)</th>
+                <th className="px-6 py-4">
+                  <span className="inline-flex items-center gap-1">Balans <Brain className="w-3.5 h-3.5 text-blue-400" /></span>
+                </th>
+                <th className="px-6 py-4">
+                  <span className="inline-flex items-center gap-1">Streak <Flame className="w-3.5 h-3.5 text-amber-400" /></span>
+                </th>
                 <th className="px-6 py-4">Rol</th>
                 <th className="px-6 py-4 text-right">Amallar</th>
               </tr>
@@ -340,14 +344,16 @@ export default function UserList() {
               </div>
               <div className="bg-[#242426] border border-white/5 rounded-2xl p-3">
                 <span className="text-[10px] text-[#8E8E93] block">Balans</span>
-                <span className="font-mono font-bold text-blue-400 block mt-0.5">
-                  {(selectedUserForProfile.balance || 0).toLocaleString('ru-RU')} 🧠
+                <span className="font-mono font-bold text-blue-400 inline-flex items-center gap-1 mt-0.5">
+                  <span>{(selectedUserForProfile.balance || 0).toLocaleString('ru-RU')}</span>
+                  <Brain className="w-3.5 h-3.5" />
                 </span>
               </div>
               <div className="bg-[#242426] border border-white/5 rounded-2xl p-3">
                 <span className="text-[10px] text-[#8E8E93] block">Streak</span>
-                <span className="font-bold text-amber-400 block mt-0.5">
-                  {selectedUserForProfile.streak_days || 0} kun 🔥
+                <span className="font-bold text-amber-400 inline-flex items-center gap-1 mt-0.5">
+                  <span>{selectedUserForProfile.streak_days || 0} kun</span>
+                  <Flame className="w-3.5 h-3.5" />
                 </span>
               </div>
             </div>
@@ -488,8 +494,8 @@ export default function UserList() {
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl">
-                🎁
+              <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <Gift className="w-5 h-5" />
               </div>
               <div>
                 <h3 className="text-white font-bold text-sm">Neyron balansi boshqaruvi</h3>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
-import { UserPlus, GraduationCap, Shield, Trash2, Key, Check, BookOpen } from 'lucide-react';
+import { UserPlus, Shield, Trash2, BookOpen, Ticket, Gift, Megaphone } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import { TeachersSkeleton } from './Skeletons';
 
@@ -123,7 +123,10 @@ export default function TeacherManager() {
                   className="w-4 h-4 accent-[#007AFF] rounded" 
                 />
                 <div>
-                  <span className="block text-xs font-bold text-white">🎟 Promokod</span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Ticket className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Promokod</span>
+                  </span>
                   <span className="text-[10px] text-[#8E8E93]">Promokod yaratish</span>
                 </div>
               </label>
@@ -138,7 +141,10 @@ export default function TeacherManager() {
                   className="w-4 h-4 accent-amber-400 rounded" 
                 />
                 <div>
-                  <span className="block text-xs font-bold text-white">🎁 Neyron sovg'a</span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Gift className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Neyron sovg'a</span>
+                  </span>
                   <span className="text-[10px] text-[#8E8E93]">Balans to'ldirish</span>
                 </div>
               </label>
@@ -153,7 +159,10 @@ export default function TeacherManager() {
                   className="w-4 h-4 accent-emerald-400 rounded" 
                 />
                 <div>
-                  <span className="block text-xs font-bold text-white">📢 Xabar yuborish</span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Megaphone className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Xabar yuborish</span>
+                  </span>
                   <span className="text-[10px] text-[#8E8E93]">Rassilka qilish</span>
                 </div>
               </label>

@@ -203,8 +203,9 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
                     <span className="text-xs font-bold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full">
                       #{idx + 1}
                     </span>
-                    <span className="text-[10px] text-[#8E8E93] font-mono">
-                      ⏱ {q.time_limit || 30}s
+                    <span className="text-[10px] text-[#8E8E93] font-mono inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      <span>{q.time_limit || 30}s</span>
                     </span>
                   </div>
 

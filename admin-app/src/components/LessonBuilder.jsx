@@ -5,7 +5,7 @@ import VideoCheckpointStudio from './VideoCheckpointStudio';
 import GlassButton from './liquid-glass/glass-button';
 import { LessonsSkeleton } from './Skeletons';
 import { 
-  Plus, Trash2, Video, Check,
+  Plus, Trash2, Video, Check, Dna, Clock, ClipboardList,
   Image as ImageIcon, ArrowLeft, X, BookOpen, Pencil, ArrowUp, ArrowDown 
 } from 'lucide-react';
 
@@ -389,7 +389,9 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                   {lesson.thumbnail_url ? (
                     <img src={lesson.thumbnail_url} alt={lesson.title} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-lg">🧬</div>
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Dna className="w-6 h-6 text-emerald-400" strokeWidth={1.8} />
+                    </div>
                   )}
                   {lesson.duration && (
                     <div className="absolute bottom-1 right-1 bg-black/80 text-white text-[9px] px-1 rounded font-mono">
@@ -484,8 +486,9 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                     size="xs"
                     pull={false}
                     onClick={() => setEditingCheckpointLesson(lesson)}
+                    icon={<Clock className="w-3.5 h-3.5 text-amber-400" />}
                   >
-                    ⏱ Stop-Testlar
+                    Stop-Testlar
                   </GlassButton>
 
                   <GlassButton
@@ -493,9 +496,10 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
                     size="xs"
                     pull={false}
                     onClick={() => onSelectLesson(lesson)}
+                    icon={<ClipboardList className="w-3.5 h-3.5 text-blue-400" />}
                     className="bg-[#007AFF]/20 text-blue-400"
                   >
-                    📝 Test savollari
+                    Test savollari
                   </GlassButton>
                 </div>
 
@@ -544,7 +548,9 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
               {editThumb ? (
                 <img src={editThumb} alt="Preview" className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-3xl">🧬</div>
+                <div className="w-full h-full flex items-center justify-center">
+                  <Dna className="w-10 h-10 text-emerald-400/75" strokeWidth={1.7} />
+                </div>
               )}
               {editingMediaLesson.video_url && !editDuration && (
                 <video

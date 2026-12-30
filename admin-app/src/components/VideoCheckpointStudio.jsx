@@ -296,7 +296,10 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-[#8E8E93] mt-2 px-1">
-                <span>⏱ Timeline ustiga bosib yangi savol qo'shing</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Timeline ustiga bosib yangi savol qo'shing</span>
+                </span>
                 <span className="text-amber-400 font-bold">{checkpoints.length} ta savol</span>
               </div>
             </div>

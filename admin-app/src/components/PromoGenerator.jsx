@@ -14,6 +14,7 @@ export default function PromoGenerator({ user }) {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [dicePlayKey, setDicePlayKey] = useState(0);
 
   useEffect(() => {
     loadPromos();
@@ -50,6 +51,7 @@ export default function PromoGenerator({ user }) {
   };
 
   const generateRandomCode = () => {
+    setDicePlayKey((k) => k + 1);
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let result = '';
     for (let i = 0; i < 8; i++) {
@@ -116,7 +118,7 @@ export default function PromoGenerator({ user }) {
                 material="clear"
                 size="md"
                 onClick={generateRandomCode}
-                icon={<DiceIcon className="w-[18px] h-[18px] text-amber-500 dark:text-amber-400" />}
+                icon={<DiceIcon playKey={dicePlayKey} className="w-[18px] h-[18px] text-amber-500 dark:text-amber-400" />}
                 className="px-4 h-[44px]"
               >
                 Generatsiya

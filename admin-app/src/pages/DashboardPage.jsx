@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import StatsCard from '../components/StatsCard';
 import RedZones from '../components/RedZones';
 import { api } from '../api/supabase';
-import { Sparkles, BarChart2, RefreshCw } from 'lucide-react';
+import { Users, BookOpen, ClipboardList, Star, RefreshCw } from 'lucide-react';
 import GlassButton from '../components/liquid-glass/glass-button';
 import { DashboardSkeleton } from '../components/Skeletons';
 
@@ -58,27 +58,27 @@ export default function DashboardPage({ user }) {
       {/* 4 Stats Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard 
-          icon="👥" 
+          icon={<Users className="w-5 h-5" />} 
           label="Jami o'quvchilar" 
           value={stats.total_students?.toLocaleString('ru-RU') || 0} 
           trend="+12%" 
           color="blue" 
         />
         <StatsCard 
-          icon="📚" 
+          icon={<BookOpen className="w-5 h-5" />} 
           label="Yuklangan darslar" 
           value={stats.total_lessons || 0} 
           color="purple" 
         />
         <StatsCard 
-          icon="📝" 
+          icon={<ClipboardList className="w-5 h-5" />} 
           label="Topshirilgan testlar" 
           value={stats.total_tests_taken?.toLocaleString('ru-RU') || 0} 
           trend="+5%" 
           color="green" 
         />
         <StatsCard 
-          icon="⭐️" 
+          icon={<Star className="w-5 h-5" />} 
           label="O'rtacha yulduzlar" 
           value={stats.avg_score || 0} 
           color="yellow" 
