@@ -1146,7 +1146,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
       {currentView === 'subject_hub' && (
         <div className="w-full max-w-md sm:max-w-4xl desktop:max-w-7xl mx-auto px-4 desktop:px-2 pt-3 pb-8 animate-in fade-in duration-300">
           {/* Search Input Bar with glass styling & visible Search icon */}
-          <div className="relative mb-3">
+          <div className="relative mb-3 desktop:mx-12">
             <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10 ${
               isLight ? 'text-gray-400' : 'text-white/60'
             }`} />
@@ -1274,11 +1274,7 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
               <div
                 className={
                   isDesktop
-                    ? continueLessons.length === 1
-                      ? 'grid grid-cols-1 gap-3'
-                      : continueLessons.length === 2
-                      ? 'grid grid-cols-2 gap-3'
-                      : 'grid grid-cols-2 lg:grid-cols-3 gap-3'
+                    ? 'grid grid-cols-2 lg:grid-cols-3 gap-3'
                     : continueLessons.length === 1
                     ? 'flex flex-col'
                     : 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1'
