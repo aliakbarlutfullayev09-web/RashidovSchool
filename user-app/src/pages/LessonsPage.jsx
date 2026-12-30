@@ -50,6 +50,8 @@ function getLessonWatchState(lesson, uid, progressMap = {}, durationsById = {}) 
   } catch {}
 
   const maxWatchedSeconds = Number(parsed?.maxWatchedSeconds) || 0;
+  const lastPositionSeconds = Number(parsed?.lastPosition) || 0;
+  const effectiveWatchedSeconds = Math.max(maxWatchedSeconds, lastPositionSeconds);
   const storedDuration = Number(parsed?.duration) || 0;
   const resolvedDuration = storedDuration > 0
     ? storedDuration
@@ -59,12 +61,12 @@ function getLessonWatchState(lesson, uid, progressMap = {}, durationsById = {}) 
     || (resolvedDuration > 0 && maxWatchedSeconds >= Math.max(1, resolvedDuration - 2));
 
   const isCompleted = isCompletedByStars || isCompletedByWatch;
-  const hasStarted = maxWatchedSeconds > 0;
+  const hasStarted = effectiveWatchedSeconds > 0;
   const isInProgress = hasStarted && !isCompleted;
 
   const pct = resolvedDuration > 0
-    ? Math.max(1, Math.min(99, Math.round((maxWatchedSeconds / resolvedDuration) * 100)))
-    : Math.max(1, Math.min(99, Math.round((maxWatchedSeconds / 600) * 100)));
+    ? Math.max(1, Math.min(99, Math.round((effectiveWatchedSeconds / resolvedDuration) * 100)))
+    : Math.max(1, Math.min(99, Math.round((effectiveWatchedSeconds / 600) * 100)));
 
   const updatedAtMs = parsed?.updatedAt ? (Date.parse(parsed.updatedAt) || 0) : 0;
 
@@ -1271,19 +1273,27 @@ export default function LessonsPage({ user, onPlayingChange, onRegisterBackActio
 
               <div
                 className={
-                  continueLessons.length === 1
+                  isDesktop
+                    ? continueLessons.length === 1
+                      ? 'grid grid-cols-1 gap-3'
+                      : continueLessons.length === 2
+                      ? 'grid grid-cols-2 gap-3'
+                      : 'grid grid-cols-2 lg:grid-cols-3 gap-3'
+                    : continueLessons.length === 1
                     ? 'flex flex-col'
-                    : continueLessons.length === 2
-                    ? 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 sm:overflow-visible'
-                    : 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible'
+                    : 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1'
                 }
               >
                 {continueLessons.map(({ lesson: item, pct }) => (
                   <div
                     key={item.id}
                     onClick={() => handleStartLesson(item)}
-                    className={`border rounded-2xl p-3 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-all shadow-md ${
-                      continueLessons.length > 1 ? 'w-[84%] shrink-0 snap-start sm:w-auto sm:shrink' : 'w-full'
+                    className={`border rounded-[24px] p-3 flex items-center justify-between min-w-0 cursor-pointer active:scale-[0.98] transition-all shadow-md ${
+                      isDesktop
+                        ? 'w-full'
+                        : continueLessons.length > 1
+                        ? 'w-[84%] shrink-0 snap-start'
+                        : 'w-full'
                     } ${
                       isLight
                         ? 'bg-white border-black/[0.08] hover:border-black/15'

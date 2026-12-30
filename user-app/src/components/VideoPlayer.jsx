@@ -172,6 +172,9 @@ export default function VideoPlayer({
   const answeredCheckpointsRef = useRef({});
   const isEndedRef = useRef(false);
   const pendingResumePosRef = useRef(0);
+  const currentTimeRef = useRef(0);
+  const durationRef = useRef(0);
+  const lastSavedPosAtRef = useRef(0);
   const controlsTimeoutRef = useRef(null);
   const singleTapTimerRef = useRef(null);
   const ignoreNextClickUntilRef = useRef(0);
@@ -235,13 +238,15 @@ export default function VideoPlayer({
     }
     return () => {
       mounted = false;
-      if (!isEndedRef.current && maxWatchedRef.current > 0 && videoRef.current) {
+      const finalPos = videoRef.current?.currentTime || currentTimeRef.current || 0;
+      const finalDur = videoRef.current?.duration || durationRef.current || 0;
+      if (!isEndedRef.current && (maxWatchedRef.current > 0 || finalPos > 0)) {
         saveWatchProgress(
           userId,
           lessonId,
-          videoRef.current.currentTime || 0,
-          maxWatchedRef.current,
-          videoRef.current.duration || 0
+          finalPos,
+          Math.max(maxWatchedRef.current, finalPos),
+          finalDur
         );
       }
     };
@@ -556,6 +561,9 @@ export default function VideoPlayer({
   const handleTimeUpdate = () => {
     if (!videoRef.current || isScrubbingRef.current) return;
     const time = videoRef.current.currentTime;
+    const curDur = videoRef.current.duration || durationRef.current || duration || 0;
+    currentTimeRef.current = time;
+    if (curDur > 0) durationRef.current = curDur;
     setCurrentTime(time);
     if (!videoRef.current.paused && videoRef.current.readyState >= 3) {
       setIsBuffering(false);
@@ -577,7 +585,11 @@ export default function VideoPlayer({
           const newFrontier = time;
           setMaxWatchedSeconds(newFrontier);
           maxWatchedRef.current = newFrontier;
-          saveWatchProgress(userId, lessonId, time, newFrontier, videoRef.current.duration || duration || 0);
+          lastSavedPosAtRef.current = now;
+          saveWatchProgress(userId, lessonId, time, newFrontier, curDur);
+        } else if (now - lastSavedPosAtRef.current > 3000 && maxWatchedRef.current > 0) {
+          lastSavedPosAtRef.current = now;
+          saveWatchProgress(userId, lessonId, time, maxWatchedRef.current, curDur);
         }
       }
     }
@@ -985,11 +997,13 @@ export default function VideoPlayer({
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={(e) => {
             const metaDur = e.currentTarget.duration || 0;
+            durationRef.current = metaDur;
             setDuration(metaDur);
             if (pendingResumePosRef.current > 0 && metaDur > 0 && pendingResumePosRef.current < metaDur - 2) {
               const pos = pendingResumePosRef.current;
               pendingResumePosRef.current = 0;
               e.currentTarget.currentTime = pos;
+              currentTimeRef.current = pos;
               setCurrentTime(pos);
               lastPlaybackTimeRef.current = pos;
             }
@@ -997,7 +1011,15 @@ export default function VideoPlayer({
           onEnded={handleEnded}
           onLoadStart={() => setIsBuffering(true)}
           onLoadedData={() => setIsBuffering(false)}
-          onPause={() => setIsBuffering(false)}
+          onPause={() => {
+            setIsBuffering(false);
+            const curPos = videoRef.current?.currentTime || currentTimeRef.current || 0;
+            const curDur = videoRef.current?.duration || durationRef.current || duration || 0;
+            if (!isEndedRef.current && (maxWatchedRef.current > 0 || curPos > 0)) {
+              currentTimeRef.current = curPos;
+              saveWatchProgress(userId, lessonId, curPos, Math.max(maxWatchedRef.current, curPos), curDur);
+            }
+          }}
           onWaiting={() => setIsBuffering(true)}
           onPlaying={() => setIsBuffering(false)}
           onCanPlay={() => setIsBuffering(false)}
