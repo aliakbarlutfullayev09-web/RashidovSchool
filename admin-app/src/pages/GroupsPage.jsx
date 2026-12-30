@@ -6,6 +6,7 @@ import {
 import { adminGroupsApi } from '../api/supabase';
 import GlassButton from '../components/liquid-glass/glass-button';
 import { GroupsSkeleton } from '../components/Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 
 const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'Rashidovschool_bot';
 
@@ -77,7 +78,11 @@ export default function GroupsPage() {
   };
 
   const handleRegenerate = async (group) => {
-    if (!window.confirm(`«${group.name}» uchun yangi havola yaratilsinmi? Eski havola ishlamay qoladi.`)) return;
+    const confirmed = await tgConfirm(
+      `«${group.name}» uchun yangi havola yaratilsinmi? Eski havola ishlamay qoladi.`,
+      { title: 'Yangi havola', confirmText: 'Yangilash', destructive: false }
+    );
+    if (!confirmed) return;
     setBusyId(`regen-${group.id}`);
     const res = await adminGroupsApi.regenerateLink(group.id);
     setBusyId(null);
@@ -90,7 +95,11 @@ export default function GroupsPage() {
   };
 
   const handleDeleteGroup = async (group) => {
-    if (!window.confirm(`«${group.name}» guruhini o‘chirmoqchimisiz? Undagi barcha a’zolar chiqariladi.`)) return;
+    const confirmed = await tgConfirm(
+      `«${group.name}» guruhini o‘chirmoqchimisiz? Undagi barcha a’zolar chiqariladi.`,
+      { title: 'Guruhni o‘chirish', confirmText: 'O‘chirish', destructive: true }
+    );
+    if (!confirmed) return;
     setBusyId(`del-${group.id}`);
     const res = await adminGroupsApi.deleteGroup(group.id);
     setBusyId(null);
@@ -104,7 +113,11 @@ export default function GroupsPage() {
   };
 
   const handleRemoveMember = async (group, member) => {
-    if (!window.confirm(`${member.full_name || member.telegram_id} ni «${group.name}» guruhidan chiqarasizmi?`)) return;
+    const confirmed = await tgConfirm(
+      `${member.full_name || member.telegram_id} ni «${group.name}» guruhidan chiqarasizmi?`,
+      { title: 'Guruhdan chiqarish', confirmText: 'Chiqarish', destructive: true }
+    );
+    if (!confirmed) return;
     setBusyId(`rm-${member.telegram_id}`);
     const res = await adminGroupsApi.removeMember(group.id, member.telegram_id);
     setBusyId(null);

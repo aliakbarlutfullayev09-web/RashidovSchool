@@ -5,7 +5,7 @@ import GlassButton from './liquid-glass/glass-button';
 import { CheckpointsSkeleton } from './Skeletons';
 import { 
   Play, Pause, Plus, Trash2, Sparkles, Save, Clock, Rewind, FastForward, 
-  Maximize, CheckCircle2, ArrowLeft, HelpCircle 
+  Maximize, CheckCircle2, HelpCircle 
 } from 'lucide-react';
 
 export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBack }) {
@@ -157,17 +157,6 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
       {/* Top Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1C1C1E] border border-white/5 p-4 rounded-[28px] shadow-lg">
         <div className="flex items-center gap-3">
-          {onBack && (
-            <GlassButton
-              size="icon"
-              material="clear"
-              pull={false}
-              onClick={onBack}
-              aria-label="Orqaga"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </GlassButton>
-          )}
           <div>
             <h2 className="text-lg font-bold text-white leading-tight">Video Checkpoint Studio</h2>
             <p className="text-xs text-[#8E8E93]">Video darsga interaktiv stop-test savollarini joylashtirish</p>

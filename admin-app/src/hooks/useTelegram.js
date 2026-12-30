@@ -63,11 +63,16 @@ export function useTelegram() {
     }
   }, [tg]);
 
+  const hasNativeBackButton = Boolean(
+    tg?.BackButton && tg?.initData && tg?.platform && tg.platform !== 'unknown'
+  );
+
   return {
     tg,
     user,
     initData,
     ready,
+    hasNativeBackButton,
     setBackButton,
   };
 }

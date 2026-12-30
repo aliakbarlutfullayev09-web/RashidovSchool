@@ -4,6 +4,7 @@ import {
   Plus,
   Trash2,
   Edit3,
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Award,
@@ -18,6 +19,7 @@ import {
 import { api } from '../api/supabase';
 import GlassButton from '../components/liquid-glass/glass-button';
 import { TestsSkeleton } from '../components/Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 import {
   createSubjectSkeleton,
   formatDurationLabel,
@@ -40,7 +42,7 @@ const DIFFICULTY_STYLES = {
 
 export default function TestsPage({ user }) {
   const isSuperAdmin = user?.role === 'superadmin' || user?.role === 'admin';
-  const { setBackButton } = useTelegram();
+  const { setBackButton, hasNativeBackButton } = useTelegram();
   const questionFormRef = useRef(null);
   const questionTextareaRef = useRef(null);
 
@@ -220,8 +222,12 @@ export default function TestsPage({ user }) {
     setEditingVariant(null);
   };
 
-  const handleDeleteVariant = (variantId) => {
-    if (!window.confirm("Ushbu test variantini va uning barcha savollarini o‘chirishni xohlaysizmi?")) return;
+  const handleDeleteVariant = async (variantId) => {
+    const confirmed = await tgConfirm(
+      "Ushbu test variantini va uning barcha savollarini o‘chirishni xohlaysizmi?",
+      { title: 'Variantni o‘chirish', confirmText: 'O‘chirish', destructive: true }
+    );
+    if (!confirmed) return;
     updateSubjectBundle((sub) => ({
       ...sub,
       [selectedMode]: (sub[selectedMode] || []).filter(v => v.id !== variantId)
@@ -417,8 +423,14 @@ export default function TestsPage({ user }) {
     resetQuestionForm(nextQsSnapshot);
   };
 
-  const handleDeleteQuestion = (qIdx) => {
-    if (!activeVariant || !window.confirm("Ushbu savolni o‘chirishni xohlaysizmi?")) return;
+  const handleDeleteQuestion = async (qIdx) => {
+    if (!activeVariant) return;
+    const confirmed = await tgConfirm("Ushbu savolni o‘chirishni xohlaysizmi?", {
+      title: 'Savolni o‘chirish',
+      confirmText: 'O‘chirish',
+      destructive: true,
+    });
+    if (!confirmed) return;
     updateSubjectBundle((sub) => {
       const list = [...(sub[selectedMode] || [])];
       const idx = list.findIndex(v => v.id === activeVariant.id);
@@ -440,6 +452,23 @@ export default function TestsPage({ user }) {
 
     return (
       <div className="space-y-6 pb-24 text-white">
+        {!hasNativeBackButton && (
+          <div className="flex items-center gap-3">
+            <GlassButton
+              size="icon"
+              material="clear"
+              pull={false}
+              onClick={() => {
+                setActiveVariantId(null);
+                resetQuestionForm();
+              }}
+              aria-label="Orqaga"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </GlassButton>
+            <span className="text-sm font-bold text-white">Variantlarga qaytish</span>
+          </div>
+        )}
         {saveNotice && (
           <div className="flex items-center justify-end">
             <div className={`px-3.5 py-2 rounded-full text-xs font-bold border ${saveNotice.ok ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-red-500/15 text-red-300 border-red-500/30'}`}>

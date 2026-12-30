@@ -4,12 +4,13 @@ import { formatDurationFromSeconds } from '../utils/mediaUtils';
 import VideoCheckpointStudio from './VideoCheckpointStudio';
 import GlassButton from './liquid-glass/glass-button';
 import { LessonsSkeleton } from './Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 import { 
   Plus, Trash2, Video, Check, Dna, Clock, ClipboardList,
-  Image as ImageIcon, ArrowLeft, X, BookOpen, Pencil, ArrowUp, ArrowDown 
+  Image as ImageIcon, X, BookOpen, Pencil, ArrowUp, ArrowDown 
 } from 'lucide-react';
 
-export default function LessonBuilder({ courseId, courseName, onSelectLesson, onBack }) {
+export default function LessonBuilder({ courseId, courseName, onSelectLesson, onSubViewBackChange }) {
   const [lessons, setLessons] = useState([]);
   const [title, setTitle] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
@@ -22,6 +23,16 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
 
   // Checkpoint Studio state
   const [editingCheckpointLesson, setEditingCheckpointLesson] = useState(null);
+
+  useEffect(() => {
+    if (!onSubViewBackChange) return;
+    if (editingCheckpointLesson) {
+      onSubViewBackChange(() => setEditingCheckpointLesson(null));
+    } else {
+      onSubViewBackChange(null);
+    }
+    return () => onSubViewBackChange(null);
+  }, [editingCheckpointLesson, onSubViewBackChange]);
 
   // Edit title/media/duration modal state for existing lessons
   const [editingMediaLesson, setEditingMediaLesson] = useState(null);
@@ -171,7 +182,12 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
 
   const handleDelete = async (e, id) => {
     e.stopPropagation();
-    if (window.confirm("Ushbu darsni o'chirishni xohlaysizmi?")) {
+    const confirmed = await tgConfirm("Ushbu darsni o'chirishni xohlaysizmi?", {
+      title: 'Darsni o‘chirish',
+      confirmText: 'O‘chirish',
+      destructive: true,
+    });
+    if (confirmed) {
       const success = await api.deleteLesson(id);
       if (success) {
         setLessons(prev => prev.filter(l => l.id !== id));
@@ -196,10 +212,8 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
   return (
     <div className="space-y-6 text-white pb-24">
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#8E8E93] bg-[#1C1C1E] p-3 px-4 rounded-2xl border border-white/5 w-fit">
-        <button onClick={onBack} className="hover:text-white transition-colors flex items-center gap-1">
-          <ArrowLeft className="w-3.5 h-3.5" /> Kurslar
-        </button>
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#8E8E93] bg-[#1C1C1E] p-3 px-4 rounded-full border border-white/5 w-fit">
+        <span>Kurslar</span>
         <span>/</span>
         <span className="text-white font-bold">{courseName}</span>
       </div>

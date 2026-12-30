@@ -4,6 +4,7 @@ import { Ticket, Copy, Check, Coins, Users, Plus, Hash, Trash2 } from 'lucide-re
 import GlassButton from './liquid-glass/glass-button';
 import DiceIcon from './icons/DiceIcon';
 import { PromoListSkeleton } from './Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 
 export default function PromoGenerator({ user }) {
   const [code, setCode] = useState('');
@@ -88,7 +89,12 @@ export default function PromoGenerator({ user }) {
 
   const handleDelete = async (promo) => {
     if (!promo) return;
-    if (!window.confirm(`«${promo.code}» promokodini o‘chirmoqchimisiz?`)) return;
+    const confirmed = await tgConfirm(`«${promo.code}» promokodini o‘chirmoqchimisiz?`, {
+      title: 'Promokodni o‘chirish',
+      confirmText: 'O‘chirish',
+      destructive: true,
+    });
+    if (!confirmed) return;
     const itemKey = promo.id ?? promo.code;
     setDeletingKey(itemKey);
     setDeleteError('');

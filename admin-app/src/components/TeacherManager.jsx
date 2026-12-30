@@ -3,6 +3,7 @@ import { api } from '../api/supabase';
 import { UserPlus, Shield, Trash2, BookOpen, Ticket, Gift, Megaphone } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import { TeachersSkeleton } from './Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 
 export default function TeacherManager() {
   const [teachers, setTeachers] = useState([]);
@@ -45,7 +46,11 @@ export default function TeacherManager() {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm("Haqiqatan ham ushbu foydalanuvchining o'qituvchilik huquqini bekor qilmoqchimisiz?")) {
+    const confirmed = await tgConfirm(
+      "Haqiqatan ham ushbu foydalanuvchining o'qituvchilik huquqini bekor qilmoqchimisiz?",
+      { title: 'Huquqni bekor qilish', confirmText: 'Ha, o‘chirish', destructive: true }
+    );
+    if (confirmed) {
       const success = await api.removeTeacher(id);
       if (success) {
         setTeachers(teachers.filter(t => t.telegram_id !== id));

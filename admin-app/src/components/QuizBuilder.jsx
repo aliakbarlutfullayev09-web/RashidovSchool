@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
-import { Plus, Trash2, HelpCircle, Check, ArrowLeft, Clock, Image as ImageIcon } from 'lucide-react';
+import { Plus, Trash2, HelpCircle, Check, Clock, Image as ImageIcon } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import { QuizQuestionsSkeleton } from './Skeletons';
+import { tgConfirm } from '../utils/tgConfirm';
 
-export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }) {
+export default function QuizBuilder({ lessonId, lessonName, courseName }) {
   const [questions, setQuestions] = useState([]);
   const [text, setText] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -54,7 +55,12 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
 
   const handleDelete = async (e, id) => {
     e.stopPropagation();
-    if (window.confirm("Ushbu test savolini o'chirishni xohlaysizmi?")) {
+    const confirmed = await tgConfirm("Ushbu test savolini o'chirishni xohlaysizmi?", {
+      title: 'Savolni o‘chirish',
+      confirmText: 'O‘chirish',
+      destructive: true,
+    });
+    if (confirmed) {
       const success = await api.deleteQuestion(id);
       if (success) {
         setQuestions(prev => prev.filter(q => q.id !== id));
@@ -65,12 +71,10 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
   return (
     <div className="space-y-6 text-white pb-24">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#8E8E93] bg-[#1C1C1E] p-3 px-4 rounded-2xl border border-white/5 w-fit">
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#8E8E93] bg-[#1C1C1E] p-3 px-4 rounded-full border border-white/5 w-fit">
         <span className="text-[#8E8E93]">{courseName}</span>
         <span>/</span>
-        <button onClick={onBack} className="hover:text-white transition-colors flex items-center gap-1 font-bold text-white">
-          <ArrowLeft className="w-3.5 h-3.5" /> {lessonName}
-        </button>
+        <span className="font-bold text-white">{lessonName}</span>
         <span>/</span>
         <span className="text-blue-400 font-bold">Test savollari</span>
       </div>
