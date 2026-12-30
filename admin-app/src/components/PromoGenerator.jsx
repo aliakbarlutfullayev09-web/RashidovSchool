@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api, supabase } from '../api/supabase';
-import { Ticket, Copy, Check, Coins, Users, Plus, Hash } from 'lucide-react';
+import { Ticket, Copy, Check, Coins, Users, Plus, Hash, Trash2 } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import DiceIcon from './icons/DiceIcon';
 import { PromoListSkeleton } from './Skeletons';
@@ -14,6 +14,8 @@ export default function PromoGenerator({ user }) {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingKey, setDeletingKey] = useState(null);
   const [dicePlayKey, setDicePlayKey] = useState(0);
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export default function PromoGenerator({ user }) {
       if (data) {
         setPromos(
           data.map(p => ({
+            id: p.id,
             code: p.code,
             bonus: p.bonus_amount,
             maxUses: p.max_uses,
@@ -81,6 +84,21 @@ export default function PromoGenerator({ user }) {
     navigator.clipboard.writeText(text);
     setCopiedCode(text);
     setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const handleDelete = async (promo) => {
+    if (!promo) return;
+    if (!window.confirm(`«${promo.code}» promokodini o‘chirmoqchimisiz?`)) return;
+    const itemKey = promo.id ?? promo.code;
+    setDeletingKey(itemKey);
+    setDeleteError('');
+    const res = await api.deletePromo({ id: promo.id, code: promo.code });
+    setDeletingKey(null);
+    if (res?.ok) {
+      setPromos(prev => prev.filter(p => (promo.id != null ? p.id !== promo.id : p.code !== promo.code)));
+    } else {
+      setDeleteError(res?.error || 'Promokodni o‘chirishda xatolik');
+    }
   };
 
   return (
@@ -178,6 +196,11 @@ export default function PromoGenerator({ user }) {
             Promokodlar ro'yxatini yuklashda xatolik: {loadError}
           </div>
         )}
+        {deleteError && (
+          <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+            {deleteError}
+          </div>
+        )}
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <span>Faol promokodlar</span>
           <span className="bg-[#2C2C2E] text-xs font-semibold px-2.5 py-0.5 rounded-full text-[#8E8E93]">
@@ -189,16 +212,18 @@ export default function PromoGenerator({ user }) {
           <PromoListSkeleton count={4} />
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {promos.map((p, idx) => {
+          {promos.map((p) => {
             const usagePercent = Math.min(100, Math.round(((p.currentUses || 0) / (p.maxUses || 1)) * 100));
             const isFinished = p.currentUses >= p.maxUses;
+            const itemKey = p.id ?? p.code;
+            const isDeleting = deletingKey === itemKey;
 
             return (
               <div 
-                key={idx} 
+                key={itemKey} 
                 className="card p-4 bg-[#1C1C1E] border border-white/5 rounded-[24px] hover:border-white/10 transition-all flex flex-col justify-between space-y-3"
               >
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-base font-bold text-[#007AFF] tracking-wider">
@@ -232,11 +257,26 @@ export default function PromoGenerator({ user }) {
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <span className="text-xs font-mono text-[#8E8E93]">
-                      {p.currentUses} / {p.maxUses}
-                    </span>
-                    <span className="block text-[10px] text-[#8E8E93]">ishlatildi</span>
+                  <div className="flex items-start gap-2.5 shrink-0">
+                    <div className="text-right">
+                      <span className="text-xs font-mono text-[#8E8E93]">
+                        {p.currentUses} / {p.maxUses}
+                      </span>
+                      <span className="block text-[10px] text-[#8E8E93]">ishlatildi</span>
+                    </div>
+                    <GlassButton
+                      type="button"
+                      size="icon-sm"
+                      material="tinted"
+                      pull={false}
+                      disabled={isDeleting}
+                      onClick={() => handleDelete(p)}
+                      className="bg-red-500/15 text-red-400 hover:bg-red-500 hover:text-white"
+                      title="Promokodni o‘chirish"
+                      aria-label="Promokodni o‘chirish"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </GlassButton>
                   </div>
                 </div>
 

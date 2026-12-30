@@ -629,7 +629,40 @@ export const api = {
       alert("Promokod yaratishda xatolik: " + error.message);
       return null;
     }
-    return data ? { code: data.code, bonus: data.bonus_amount, maxUses: data.max_uses, currentUses: 0, createdAt: data.created_at } : null;
+    return data ? { id: data.id, code: data.code, bonus: data.bonus_amount, maxUses: data.max_uses, currentUses: 0, createdAt: data.created_at } : null;
+  },
+
+  deletePromo: async ({ id, code }) => {
+    try {
+      let query = supabase.from('promo_codes').delete();
+      if (id !== undefined && id !== null) {
+        query = query.eq('id', id);
+      } else if (code) {
+        query = query.eq('code', String(code).trim().toUpperCase());
+      } else {
+        return { ok: false, error: "Promokod identifikatori topilmadi" };
+      }
+
+      const { data, error } = await query.select('id, code');
+      if (error) {
+        console.error("Delete promo error:", error);
+        if (error.code === '23503') {
+          return {
+            ok: false,
+            error: "Bu promokod o‘quvchilar tomonidan ishlatilgani uchun o‘chirib bo‘lmadi (promo_uses bog‘lanishi mavjud)."
+          };
+        }
+        return { ok: false, error: error.message || "Promokodni o‘chirishda xatolik" };
+      }
+
+      if (!Array.isArray(data) || data.length === 0) {
+        return { ok: false, error: "Promokodni o‘chirishga ruxsat yo‘q yoki promokod topilmadi" };
+      }
+
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e?.message || "Promokodni o‘chirishda xatolik" };
+    }
   },
 
   addTeacher: async (telegramId, subjectName, permissions) => {
