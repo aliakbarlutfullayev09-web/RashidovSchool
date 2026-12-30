@@ -78,6 +78,8 @@ export type GlassTabBarProps<T extends string> = {
   optics?: GlassOptics
   /** Set it when something moves behind the bar by itself: the glass then reads the page on every frame. */
   live?: boolean
+  /** Classes of the resting selection pill (overrides the default grey/dark tint). */
+  pillClassName?: string
   /** Classes of the bar's place: its position and width. Each tab asks for 86 px, and they share less evenly. */
   className?: string
   style?: CSSProperties
@@ -546,9 +548,10 @@ function Bar<T extends string>({
   tint,
   blur,
   optics,
+  pillClassName,
   live = false,
   'aria-label': label,
-}: Pick<GlassTabBarProps<T>, 'items' | 'orientation' | 'surface' | 'lens' | 'tint' | 'blur' | 'optics' | 'live' | 'aria-label'> & { value: T | null }) {
+}: Pick<GlassTabBarProps<T>, 'items' | 'orientation' | 'surface' | 'lens' | 'tint' | 'blur' | 'optics' | 'pillClassName' | 'live' | 'aria-label'> & { value: T | null }) {
   const host = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -577,7 +580,9 @@ function Bar<T extends string>({
         data-glass-highlight=""
         className={`pointer-events-none absolute ${
           vertical ? 'inset-x-1 h-[var(--tab-bar-pill)]' : 'inset-y-1 w-[var(--tab-bar-pill)]'
-        } rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
+        } rounded-full ${
+          pillClassName ?? `bg-black/[0.075] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'}`
+        } text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
         style={
           vertical
             ? {

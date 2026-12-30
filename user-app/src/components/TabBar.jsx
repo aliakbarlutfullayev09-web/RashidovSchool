@@ -1,144 +1,135 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, FileCheck2, Timer, User } from 'lucide-react';
 import { useHaptic } from '../hooks/useHaptic';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useIsDesktop } from '../hooks/useIsDesktop';
-import { GlassLens } from './liquid-glass/glass-lens';
 import { GlassTabBar } from './liquid-glass/glass-tab-bar';
+import TgsIcon from './TgsIcon';
+import tabDarslar from '../assets/stickers/tab_darslar.json';
+import tabTestlar from '../assets/stickers/tab_testlar.json';
+import tabPomodoro from '../assets/stickers/tab_pomodoro.json';
+import tabProfil from '../assets/stickers/tab_profil.json';
+
+const TAB_ICONS = [tabDarslar, tabTestlar, tabPomodoro, tabProfil];
+const TAP_SEGMENTS = [0, 32];
 
 export default function TabBar({ activeTab, onTabChange }) {
   const { selectionChanged } = useHaptic();
   const { t } = useLanguage();
-  const { resolvedTheme, liquidGlass } = useTheme();
+  const { resolvedTheme } = useTheme();
   const isDesktop = useIsDesktop();
   const isLight = resolvedTheme === 'light';
+  const [tapCounts, setTapCounts] = useState([0, 0, 0, 0]);
+  const navRef = useRef(null);
+  const prevTabRef = useRef(activeTab);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const lastTapRef = useRef({ idx: -1, at: 0 });
+  const timersRef = useRef({});
 
-  const [dragTabId, setDragTabId] = useState(null);
-  const isDraggingRef = useRef(false);
-  const dockRef = useRef(null);
+  useEffect(() => {
+    return () => {
+      Object.values(timersRef.current).forEach((id) => clearTimeout(id));
+      timersRef.current = {};
+    };
+  }, []);
 
-  const findTabAtPoint = (clientX, clientY) => {
-    const dock = dockRef.current;
-    if (!dock) return null;
-    const buttons = dock.querySelectorAll('button[data-tab-id]');
-    let closestId = null;
-    let closestDist = Infinity;
-    buttons.forEach((btn) => {
-      const r = btn.getBoundingClientRect();
-      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
-        closestId = Number(btn.getAttribute('data-tab-id'));
-        closestDist = 0;
-      } else if (closestDist > 0) {
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const dist = isDesktop ? Math.abs(clientY - cy) : Math.abs(clientX - cx);
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestId = Number(btn.getAttribute('data-tab-id'));
-        }
-      }
-    });
-    return closestId;
-  };
+  const triggerTap = (tabIndex, delayMs = 0) => {
+    const now = performance.now();
+    if (lastTapRef.current.idx === tabIndex && now - lastTapRef.current.at < 150) {
+      return;
+    }
+    lastTapRef.current = { idx: tabIndex, at: now };
 
-  const handleDockPointerDown = (e) => {
-    if (!liquidGlass) return;
-    isDraggingRef.current = true;
-    const hit = findTabAtPoint(e.clientX, e.clientY);
-    if (hit !== null) setDragTabId(hit);
-  };
+    const fire = () => {
+      setTapCounts((prev) => {
+        const next = [...prev];
+        next[tabIndex] = (next[tabIndex] || 0) + 1;
+        return next;
+      });
+    };
 
-  const handleDockPointerMove = (e) => {
-    if (!liquidGlass || !isDraggingRef.current) return;
-    const hit = findTabAtPoint(e.clientX, e.clientY);
-    if (hit !== null && hit !== dragTabId) {
-      setDragTabId(hit);
+    if (timersRef.current[tabIndex]) clearTimeout(timersRef.current[tabIndex]);
+    if (delayMs > 0) {
+      timersRef.current[tabIndex] = setTimeout(fire, delayMs);
+    } else {
+      fire();
     }
   };
 
-  const handleDockPointerEnd = () => {
-    isDraggingRef.current = false;
-    setDragTabId(null);
-  };
+  useEffect(() => {
+    if (prevTabRef.current !== activeTab) {
+      prevTabRef.current = activeTab;
+      triggerTap(activeTab, 160);
+    }
+  }, [activeTab]);
 
   const handleTabClick = (tabIndex) => {
-    isDraggingRef.current = false;
-    setDragTabId(null);
     if (activeTab !== tabIndex) {
       if (selectionChanged) selectionChanged();
       onTabChange(tabIndex);
     }
   };
 
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const onPointerUp = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const btn = e.target?.closest?.('[role="tab"]');
+      if (!btn) return;
+      const tabsEl = Array.from(nav.querySelectorAll('[role="tab"]'));
+      const idx = tabsEl.indexOf(btn);
+      if (idx < 0) return;
+      // Trigger directly on native capture pointerup (cannot be blocked by GlassTabBar)
+      triggerTap(idx, idx === activeTabRef.current ? 0 : 160);
+    };
+    nav.addEventListener('pointerup', onPointerUp, true);
+    return () => nav.removeEventListener('pointerup', onPointerUp, true);
+  }, []);
+
   const tabs = [
-    { id: 0, label: t('darslar'), icon: BookOpen },
-    { id: 1, label: t('testlar'), icon: FileCheck2 },
-    { id: 2, label: t('pomodoro'), icon: Timer },
-    { id: 3, label: t('profil'), icon: User },
+    { id: 0, label: t('darslar'), sticker: TAB_ICONS[0] },
+    { id: 1, label: t('testlar'), sticker: TAB_ICONS[1] },
+    { id: 2, label: t('pomodoro'), sticker: TAB_ICONS[2] },
+    { id: 3, label: t('profil'), sticker: TAB_ICONS[3] },
   ];
 
-  // Official liquidglass.onemorethink.dev GlassTabBar (horizontal on mobile, vertical rail on desktop)
-  if (liquidGlass) {
-    const tabBarItems = tabs.map((tab) => {
-      const Icon = tab.icon;
-      return {
-        value: String(tab.id),
-        label: tab.label,
-        icon: (
-          <span className="grid place-items-center">
-            <Icon className="w-[22px] h-[22px]" strokeWidth={1.9} />
-          </span>
-        ),
-      };
-    });
+  const activeColor = isLight ? '#0055B3' : '#7AC0FF';
+  const inactiveColor = isLight ? '#1C1C1E' : '#FFFFFF';
 
-    return (
-      <nav
-        className={`fixed z-40 ${
-          isDesktop ? 'top-1/2 -translate-y-1/2 w-auto' : 'left-1/2 -translate-x-1/2 w-[92%] max-w-[420px]'
-        }`}
-        style={{
-          bottom: isDesktop ? 'auto' : 'calc(var(--safe-area-bottom, 0px) + 12px)',
-          left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : undefined,
-        }}
-      >
-        <motion.div
-          initial={isDesktop ? { x: -120 } : { y: 120 }}
-          animate={{ x: 0, y: 0 }}
-          exit={isDesktop ? { x: -120 } : { y: 120 }}
-          transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <GlassTabBar
-            key={isDesktop ? 'vertical' : 'horizontal'}
-            orientation={isDesktop ? 'vertical' : 'horizontal'}
-            aria-label="Navigation"
-            items={tabBarItems}
-            value={String(activeTab)}
-            onValueChange={(next) => handleTabClick(Number(next))}
-            style={{
-              ...(isDesktop ? {} : { width: '100%' }),
-              '--tab-bar-accent': isLight ? '#007AFF' : '#3B95FF',
-            }}
+  const tabBarItems = tabs.map((tab) => {
+    const isActive = activeTab === tab.id;
+    return {
+      value: String(tab.id),
+      label: tab.label,
+      icon: (
+        <span className="grid place-items-center w-full h-full overflow-visible">
+          <TgsIcon
+            animationData={tab.sticker}
+            color={isActive ? activeColor : inactiveColor}
+            className="w-[26px] h-[26px]"
+            autoplay={false}
+            loop={false}
+            restFrame={30}
+            playTrigger={tapCounts[tab.id]}
+            segments={TAP_SEGMENTS}
           />
-        </motion.div>
-      </nav>
-    );
-  }
+        </span>
+      ),
+    };
+  });
 
   return (
-    <nav 
-      className={`fixed z-40 transition-all duration-200 ${
-        isDesktop
-          ? 'top-1/2 -translate-y-1/2 w-auto'
-          : 'left-1/2 -translate-x-1/2 w-[92%] max-w-[420px]'
+    <nav
+      ref={navRef}
+      className={`fixed z-40 ${
+        isDesktop ? 'top-1/2 -translate-y-1/2 w-auto' : 'left-1/2 -translate-x-1/2 w-[92%] max-w-[420px]'
       }`}
       style={{
         bottom: isDesktop ? 'auto' : 'calc(var(--safe-area-bottom, 0px) + 12px)',
-        top: isDesktop ? '50%' : 'auto',
-        transform: isDesktop ? 'translateY(-50%)' : 'translateX(-50%)',
-        left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : '50%'
+        left: isDesktop ? 'calc(var(--safe-area-left, 0px) + 14px)' : undefined,
       }}
     >
       <motion.div
@@ -147,144 +138,59 @@ export default function TabBar({ activeTab, onTabChange }) {
         exit={isDesktop ? { x: -120 } : { y: 120 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
       >
-      <div
-        ref={dockRef}
-        role={liquidGlass ? 'radiogroup' : undefined}
-        aria-label="Navigation"
-        data-glass-host={liquidGlass ? '' : undefined}
-        onPointerDown={handleDockPointerDown}
-        onPointerMove={handleDockPointerMove}
-        onPointerUp={handleDockPointerEnd}
-        onPointerCancel={handleDockPointerEnd}
-        onPointerLeave={handleDockPointerEnd}
-        className={`relative isolate flex items-center ${
-          liquidGlass ? '' : 'glass-dock'
-        } ${
-          isDesktop
-            ? 'flex-col rounded-full p-1.5 sm:p-2 gap-1.5 sm:gap-2'
-            : 'rounded-full px-1.5 py-1.5 justify-around'
-        }`}
-        style={
-          liquidGlass
-            ? isLight
+        <GlassTabBar
+          key={`${isDesktop ? 'vertical' : 'horizontal'}-${resolvedTheme}`}
+          orientation={isDesktop ? 'vertical' : 'horizontal'}
+          surface="liquid"
+          lens="liquid"
+          tint={isLight ? 0.88 : 0.9}
+          blur={18}
+          optics={
+            isLight
               ? {
-                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
-                  backdropFilter: 'blur(28px) saturate(190%)',
-                  WebkitBackdropFilter: 'blur(28px) saturate(190%)',
-                  border: '0px solid transparent',
-                  boxShadow:
-                    'inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(0, 0, 0, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.95)',
+                  tintColor: '#F5F5F7',
+                  borderColor: '#000000',
+                  borderAlpha: 0.08,
+                  borderWidth: 1,
+                  light: 0.35,
+                  rim: 0.35,
+                  bevel: 0.35,
+                  fresnel: 0.16,
+                  inner: 0.1,
+                  mirror: 0.12,
+                  shadow: 0.3,
+                  pointerLight: false,
                 }
               : {
-                  backgroundColor: 'rgba(34, 36, 40, 0.74)',
-                  backdropFilter: 'blur(28px) saturate(180%)',
-                  WebkitBackdropFilter: 'blur(28px) saturate(180%)',
-                  border: '0px solid transparent',
-                  boxShadow:
-                    'inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+                  tintColor: '#25262A',
+                  borderColor: '#FFFFFF',
+                  borderAlpha: 0.14,
+                  borderWidth: 1,
+                  light: 0.14,
+                  rim: 0.14,
+                  bevel: 0.18,
+                  fresnel: 0.06,
+                  inner: 0.05,
+                  mirror: 0.05,
+                  shadow: 0.2,
+                  pointerLight: false,
                 }
-            : undefined
-        }
-      >
-        {/* Official Liquid Glass WebGL2 Lens — strictly follows liquidglass.onemorethink.dev/docs/tabs */}
-        {liquidGlass && (
-          <GlassLens
-            key={`${resolvedTheme}-${isDesktop ? 'v' : 'h'}`}
-            value={String(activeTab)}
-            orientation={isDesktop ? 'vertical' : 'horizontal'}
-          />
-        )}
-
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          const isUnderFinger = liquidGlass && dragTabId !== null && dragTabId === tab.id;
-          const Icon = tab.icon;
-
-          return (
-            <button
-              key={tab.id}
-              data-tab-id={tab.id}
-              type="button"
-              role={liquidGlass ? 'radio' : undefined}
-              aria-checked={liquidGlass ? isActive : undefined}
-              onClick={() => handleTabClick(tab.id)}
-              className={`relative flex flex-col items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] ${
-                liquidGlass ? '' : 'transition-transform active:scale-95'
-              } ${
-                isDesktop
-                  ? 'flex-none w-12 h-12 sm:w-14 sm:h-14 p-1 sm:p-1.5 rounded-full'
-                  : 'flex-1 py-1.5 px-2 rounded-full'
-              } ${
-                liquidGlass
-                  ? isActive
-                    ? isLight
-                      ? 'text-[#007AFF] [[data-glass-traveling]_&]:text-[#1C1C1E]'
-                      : 'text-[#3B95FF] [[data-glass-traveling]_&]:text-white'
-                    : isLight
-                      ? 'text-[#1C1C1E]'
-                      : 'text-white'
-                  : ''
-              }`}
-              aria-label={tab.label}
-            >
-              {/* Active Tab Indicator: opaque hex pill so GlassLens (which ignores alpha) reads exact color */}
-              {isActive && (
-                liquidGlass ? (
-                  <span
-                    aria-hidden="true"
-                    data-glass-highlight=""
-                    className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${
-                      isLight ? 'bg-[#E5E7EB]' : 'bg-[#121316]'
-                    }`}
-                  />
-                ) : (
-                  <motion.div
-                    layoutId="activeTabIndicator"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    className={`absolute inset-0 rounded-full border ${
-                      isLight
-                        ? 'bg-[#E5E7EB]/85 border-white/80 shadow-[0_2px_10px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]'
-                        : 'bg-white/[0.14] border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
-                    }`}
-                  />
-                )
-              )}
-
-              <div className={`relative z-20 ${
-                liquidGlass
-                  ? isUnderFinger
-                    ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
-                    : dragTabId !== null
-                      ? isLight ? 'text-[#1C1C1E]' : 'text-white'
-                      : ''
-                  : `transition-colors duration-200 ${
-                      isActive ? 'text-[#007AFF]' : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
-                    }`
-              }`}>
-                <Icon className="w-5 h-5" strokeWidth={2} />
-              </div>
-
-              <span
-                className={`relative z-20 text-[10px] font-semibold mt-0.5 leading-[12px] text-center ${
-                  liquidGlass
-                    ? isUnderFinger
-                      ? isLight ? 'text-[#007AFF]' : 'text-[#3B95FF]'
-                      : dragTabId !== null
-                        ? isLight ? 'text-[#1C1C1E]' : 'text-white'
-                        : ''
-                    : `transition-colors duration-200 ${
-                        isActive
-                          ? isLight ? 'text-[#1C1C1E]' : 'text-white'
-                          : isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'
-                      }`
-                }`}
-              >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+          }
+          pillClassName={
+            isLight
+              ? 'bg-black/[0.075]'
+              : 'bg-black/[0.34]'
+          }
+          aria-label="Navigation"
+          items={tabBarItems}
+          value={String(activeTab)}
+          onValueChange={(next) => handleTabClick(Number(next))}
+          style={{
+            ...(isDesktop ? {} : { width: '100%' }),
+            color: inactiveColor,
+            '--tab-bar-accent': activeColor,
+          }}
+        />
       </motion.div>
     </nav>
   );
