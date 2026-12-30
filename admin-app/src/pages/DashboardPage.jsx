@@ -4,6 +4,7 @@ import RedZones from '../components/RedZones';
 import { api } from '../api/supabase';
 import { Sparkles, BarChart2, RefreshCw } from 'lucide-react';
 import GlassButton from '../components/liquid-glass/glass-button';
+import { DashboardSkeleton } from '../components/Skeletons';
 
 export default function DashboardPage({ user }) {
   const [stats, setStats] = useState(null);
@@ -26,11 +27,7 @@ export default function DashboardPage({ user }) {
   };
 
   if (loading || !stats) {
-    return (
-      <div className="card p-12 text-center text-[#8E8E93] text-xs">
-        Statistika yuklanmoqda...
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const title = user?.role === 'superadmin' || user?.role === 'admin'

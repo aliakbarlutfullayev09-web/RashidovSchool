@@ -4,8 +4,6 @@ import {
   Ticket,
   School,
   Headphones,
-  Sun,
-  Moon,
   PanelLeft,
   PanelLeftOpen,
   Settings,
@@ -16,6 +14,8 @@ import KontentBookIcon from './icons/KontentBookIcon';
 import XodimlarCapIcon from './icons/XodimlarCapIcon';
 import OquvchilarUsersIcon from './icons/OquvchilarUsersIcon';
 import AnimatedSidebarIcon from './icons/AnimatedSidebarIcon';
+import { AnimatedSunIcon, AnimatedMoonIcon } from './icons/ThemeIcons';
+import GlassTabs from './liquid-glass/glass-tabs';
 
 const ROLE_LABELS = {
   superadmin: 'Superadmin',
@@ -37,6 +37,8 @@ export default function Sidebar({
   const popoverRef = useRef(null);
   const settingsBtnRef = useRef(null);
 
+  const isCollapsed = Boolean(isDockHidden);
+
   const triggerIconPlay = (id) => {
     setIconPlayKeys((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
   };
@@ -51,7 +53,15 @@ export default function Sidebar({
     setSettingsOpen((prev) => !prev);
   };
 
-  const isCollapsed = Boolean(isDockHidden);
+  const handleThemeSelect = (next) => {
+    triggerIconPlay(next === 'light' ? 'theme_sun' : 'theme_moon');
+    setTheme(next);
+  };
+
+  const handleMobileThemeToggle = () => {
+    triggerIconPlay(isLight ? 'theme_moon' : 'theme_sun');
+    toggleTheme();
+  };
 
   const primaryItems = [
     { id: 'content', label: 'Kontent', icon: KontentBookIcon, isLottie: true, roles: ['superadmin', 'admin', 'teacher'] },
@@ -104,24 +114,26 @@ export default function Sidebar({
     };
   }, [settingsOpen]);
 
+  // Persistent single DOM button per item so icons NEVER unmount or shift during collapse/expand
   const renderDesktopItem = (item) => {
     const Icon = item.icon;
     const isActive = activeSection === item.id;
     const playKey = iconPlayKeys[item.id] || 0;
 
-    if (isCollapsed) {
-      return (
-        <div key={item.id} className="relative group flex justify-center">
-          <button
-            type="button"
-            onClick={() => handleNavClick(item.id)}
-            aria-label={item.label}
-            aria-current={isActive ? 'page' : undefined}
-            className={`gemini-nav-btn ${isActive ? 'is-active' : ''} w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer`}
-          >
+    return (
+      <div key={item.id} className="relative group">
+        <button
+          type="button"
+          onClick={() => handleNavClick(item.id)}
+          aria-label={item.label}
+          aria-current={isActive ? 'page' : undefined}
+          className={`gemini-nav-btn ${isActive ? 'is-active' : ''} w-full h-10 rounded-full flex items-center transition-colors duration-200 cursor-pointer text-left`}
+        >
+          {/* Stationary 40x40 icon anchor (centered in 64px rail with 12px padding) */}
+          <span className="w-10 h-10 flex items-center justify-center shrink-0">
             {item.isLottie ? (
               <Icon
-                className="w-[22px] h-[22px]"
+                className="w-[21px] h-[21px]"
                 playKey={playKey}
                 interactive={false}
                 monochrome={!isActive}
@@ -135,145 +147,144 @@ export default function Sidebar({
                 className="w-[21px] h-[21px]"
               />
             )}
-          </button>
+          </span>
+
+          {/* Smoothly fading label (padding lives inside so collapsed pill is an exact 40x40 circle) */}
+          <span className="gs-label">
+            <span className="block pr-3.5 text-[13.5px] font-medium">
+              {item.label}
+            </span>
+          </span>
+        </button>
+
+        {/* Tooltip only active when collapsed */}
+        {isCollapsed && (
           <span className="gemini-tooltip pointer-events-none invisible group-hover:visible group-focus-within:visible absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-[opacity,transform] duration-150 z-50">
             {item.label}
           </span>
-        </div>
-      );
-    }
-
-    return (
-      <button
-        key={item.id}
-        type="button"
-        onClick={() => handleNavClick(item.id)}
-        aria-current={isActive ? 'page' : undefined}
-        className={`gemini-nav-btn ${isActive ? 'is-active' : ''} w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-[13.5px] font-medium transition-colors duration-150 cursor-pointer text-left`}
-      >
-        {item.isLottie ? (
-          <Icon
-            className="w-[21px] h-[21px] flex-shrink-0"
-            playKey={playKey}
-            interactive={false}
-            monochrome={!isActive}
-          />
-        ) : (
-          <AnimatedSidebarIcon
-            id={item.id}
-            Icon={Icon}
-            playKey={playKey}
-            isActive={isActive}
-            className="w-[21px] h-[21px] flex-shrink-0"
-          />
         )}
-        <span className="truncate">{item.label}</span>
-      </button>
+      </div>
     );
   };
 
   return (
     <>
-      {/* ── DESKTOP & TABLET LANDSCAPE SIDEBAR (Gemini Style) ── */}
+      {/* ── DESKTOP & TABLET LANDSCAPE SIDEBAR (Gemini Style with Fluid Collapse) ── */}
       <aside
-        className={`gemini-sidebar ${isCollapsed ? 'is-collapsed w-[64px]' : 'w-[260px]'} hidden md:flex flex-col h-screen sticky top-0 z-30 shrink-0 select-none transition-[width,background-color] duration-200 ease-out`}
+        className={`gemini-sidebar ${isCollapsed ? 'is-collapsed w-[64px]' : 'w-[260px]'} hidden md:flex flex-col h-screen sticky top-0 z-30 shrink-0 select-none overflow-visible`}
       >
-        {/* Brand Header / Collapse-Expand Control */}
-        <div
-          className={`flex items-center shrink-0 ${
-            isCollapsed ? 'justify-center pt-4 pb-3 px-2' : 'justify-between gap-2 px-4 pt-4 pb-3'
-          }`}
-        >
-          {isCollapsed ? (
-            <div className="relative group flex justify-center">
+        {/* Top Brand Header — logo stays pinned at left: 12px */}
+        <div className="relative h-[68px] px-3 flex items-center shrink-0">
+          <div className="flex items-center min-w-0 flex-1">
+            {/* Stationary 40x40 logo / expand toggle */}
+            <div className="relative group shrink-0">
               <button
                 type="button"
-                onClick={onToggleDock}
-                data-testid="restore-dock-btn"
-                aria-label="Yon panelni ochish"
-                className="relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
+                onClick={isCollapsed ? onToggleDock : undefined}
+                data-testid={isCollapsed ? 'restore-dock-btn' : undefined}
+                aria-label={isCollapsed ? 'Yon panelni ochish' : 'Rashidov Studio'}
+                tabIndex={isCollapsed ? 0 : -1}
+                className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${
+                  isCollapsed
+                    ? 'cursor-pointer hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30'
+                    : 'cursor-default'
+                }`}
               >
                 <img
                   src="/rashidov-logo.jpg"
                   alt="Rashidov Studio"
-                  className="w-7 h-7 rounded-full object-cover transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0"
+                  className={`w-7 h-7 rounded-full object-cover ring-1 ring-white/10 transition-opacity duration-150 ${
+                    isCollapsed ? 'group-hover:opacity-0 group-focus-within:opacity-0' : ''
+                  }`}
                 />
-                <span className="gemini-sidebar-toggle absolute inset-0 rounded-full flex items-center justify-center opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100 transition-all duration-150">
-                  <PanelLeft className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                </span>
+                {isCollapsed && (
+                  <span className="gemini-sidebar-toggle absolute inset-0 rounded-full flex items-center justify-center opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100 transition-[opacity,transform] duration-150">
+                    <PanelLeft className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                  </span>
+                )}
               </button>
-              <span className="gemini-tooltip pointer-events-none invisible group-hover:visible group-focus-within:visible absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-[opacity,transform] duration-150 z-50">
-                Yon panelni ochish
+
+              {isCollapsed && (
+                <span className="gemini-tooltip pointer-events-none invisible group-hover:visible group-focus-within:visible absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-[opacity,transform] duration-150 z-50">
+                  Yon panelni ochish
+                </span>
+              )}
+            </div>
+
+            {/* Brand name smoothly fades away */}
+            <span className="gs-label">
+              <span className="block pl-2 text-[15px] font-semibold tracking-[-0.01em]">
+                Rashidov Studio
+              </span>
+            </span>
+          </div>
+
+          {/* Collapse button on the right smoothly fades & shrinks out */}
+          {onToggleDock && (
+            <div
+              className={`absolute right-3 top-1/2 -translate-y-1/2 group transition-[opacity,transform] duration-200 ${
+                isCollapsed
+                  ? 'opacity-0 scale-75 pointer-events-none'
+                  : 'opacity-100 scale-100 delay-100'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={onToggleDock}
+                data-testid="hide-dock-desktop-btn"
+                aria-label="Yon panelni yopish"
+                tabIndex={isCollapsed ? -1 : 0}
+                className="gemini-sidebar-toggle w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer"
+              >
+                <PanelLeft className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+              <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-1/2 -translate-x-1/2 top-[calc(100%+8px)] px-2.5 py-1 rounded-lg text-[12px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50">
+                Yig‘ish
               </span>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src="/rashidov-logo.jpg"
-                  alt="Rashidov Studio"
-                  className="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-white/10"
-                />
-                <span className="text-[15px] font-semibold tracking-[-0.01em] truncate">
-                  Rashidov Studio
-                </span>
-              </div>
-              {onToggleDock && (
-                <div className="relative group shrink-0">
-                  <button
-                    type="button"
-                    onClick={onToggleDock}
-                    data-testid="hide-dock-desktop-btn"
-                    aria-label="Yon panelni yopish"
-                    className="gemini-sidebar-toggle w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer"
-                  >
-                    <PanelLeft className="w-4 h-4" strokeWidth={1.75} />
-                  </button>
-                  <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-1/2 -translate-x-1/2 top-[calc(100%+8px)] px-2.5 py-1 rounded-lg text-[12px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-50">
-                    Yig‘ish
-                  </span>
-                </div>
-              )}
-            </>
           )}
         </div>
 
-        {/* Navigation Items */}
+        {/* Navigation Items — icons pinned at left: 12px (center 32px) */}
         <nav
-          className={`flex-1 ${
-            isCollapsed
-              ? 'px-2 py-2 flex flex-col items-center gap-1.5 overflow-visible'
-              : 'px-2.5 py-1.5 space-y-0.5 overflow-y-auto no-scrollbar'
+          className={`flex-1 px-3 py-1 space-y-1 no-scrollbar ${
+            isCollapsed ? 'overflow-visible' : 'overflow-y-auto overflow-x-hidden'
           }`}
         >
           {visiblePrimary.map(renderDesktopItem)}
 
           {visibleManagement.length > 0 && (
             <>
-              {isCollapsed ? (
-                <div className="gemini-divider w-5 h-px my-1.5" />
-              ) : (
-                <div className="gemini-section-label text-[11px] font-medium px-3.5 pt-5 pb-1.5">
+              {/* Fixed-height separator row so Xodimlar & Aloqa NEVER jump vertically */}
+              <div className="relative h-8 mt-2 flex items-center">
+                <span
+                  className={`gemini-section-label text-[11px] font-medium px-3 whitespace-nowrap overflow-hidden transition-opacity duration-200 ${
+                    isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100 delay-75'
+                  }`}
+                >
                   Boshqaruv
-                </div>
-              )}
+                </span>
+                <span
+                  className={`gemini-divider absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 w-5 h-px transition-opacity duration-250 ${
+                    isCollapsed ? 'opacity-100 delay-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                />
+              </div>
               {visibleManagement.map(renderDesktopItem)}
             </>
           )}
         </nav>
 
-        {/* Bottom Profile & Settings Footer */}
-        <div
-          className={`relative shrink-0 ${
-            isCollapsed ? 'py-4 px-2 flex flex-col items-center gap-3' : 'px-3 py-3'
-          }`}
-        >
+        {/* Bottom Profile & Settings Footer — Avatar pinned, Settings glides up-left in an arc */}
+        <div className="relative h-[108px] shrink-0 overflow-visible">
           {/* Settings / Theme Popover */}
           {settingsOpen && (
             <div
               ref={popoverRef}
-              className={`gemini-popover absolute rounded-2xl p-2.5 z-50 w-56 ${
-                isCollapsed ? 'left-[calc(100%+12px)] bottom-3' : 'left-3 right-3 w-auto bottom-[calc(100%+6px)]'
+              className={`gemini-popover absolute rounded-[20px] p-2.5 z-50 w-56 ${
+                isCollapsed
+                  ? 'left-[calc(100%+12px)] bottom-4'
+                  : 'left-3 right-3 w-auto bottom-[62px]'
               }`}
             >
               <div className="px-2 pt-1 pb-2 border-b border-white/[0.08] mb-2">
@@ -283,94 +294,93 @@ export default function Sidebar({
               <div className="gemini-section-label text-[11px] font-medium px-2 pb-1.5">
                 Mavzu
               </div>
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-full gemini-theme-track">
-                <button
-                  type="button"
-                  onClick={() => setTheme('light')}
-                  data-testid="theme-light-btn"
-                  className={`gemini-theme-btn ${isLight ? 'is-active' : ''} flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer`}
-                >
-                  <Sun className="w-3.5 h-3.5" />
-                  <span>Yorug‘</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme('dark')}
-                  data-testid="theme-dark-btn"
-                  className={`gemini-theme-btn ${!isLight ? 'is-active' : ''} flex items-center justify-center gap-1.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer`}
-                >
-                  <Moon className="w-3.5 h-3.5" />
-                  <span>Tungi</span>
-                </button>
-              </div>
+              <GlassTabs
+                aria-label="Mavzu"
+                size="sm"
+                fullWidth
+                surface="hybrid"
+                highlightClassName="bg-black/[0.08] dark:bg-white/[0.18]"
+                value={isLight ? 'light' : 'dark'}
+                onValueChange={handleThemeSelect}
+                options={[
+                  {
+                    value: 'light',
+                    label: 'Yorug‘',
+                    icon: (
+                      <AnimatedSunIcon
+                        playKey={iconPlayKeys.theme_sun || 0}
+                        isActive={isLight}
+                        className="w-3.5 h-3.5"
+                      />
+                    ),
+                    'data-testid': 'theme-light-btn',
+                  },
+                  {
+                    value: 'dark',
+                    label: 'Tungi',
+                    icon: (
+                      <AnimatedMoonIcon
+                        playKey={iconPlayKeys.theme_moon || 0}
+                        isActive={!isLight}
+                        className="w-3.5 h-3.5"
+                      />
+                    ),
+                    'data-testid': 'theme-dark-btn',
+                  },
+                ]}
+              />
             </div>
           )}
 
-          {isCollapsed ? (
-            <>
-              <div className="relative group flex justify-center">
-                <button
-                  ref={settingsBtnRef}
-                  type="button"
-                  onClick={handleSettingsToggle}
-                  aria-label="Sozlamalar"
-                  aria-expanded={settingsOpen}
-                  className={`gemini-nav-btn ${settingsOpen ? 'is-active' : ''} w-9 h-9 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer`}
-                >
-                  <AnimatedSidebarIcon
-                    id="settings"
-                    Icon={Settings}
-                    playKey={iconPlayKeys.settings || 0}
-                    className="w-[18px] h-[18px]"
-                    strokeWidth={1.75}
-                  />
-                </button>
-                {!settingsOpen && (
-                  <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 z-50">
-                    Sozlamalar
-                  </span>
-                )}
-              </div>
-
-              <div className="relative group flex justify-center">
-                <div className="gemini-avatar w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold">
-                  {initial}
-                </div>
-                <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-[calc(100%+12px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 z-50">
-                  {displayName} · {roleLabel}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center justify-between gap-2 px-1 py-1">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="gemini-avatar w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0">
-                  {initial}
-                </div>
-                <div className="min-w-0 leading-tight">
-                  <p className="text-[13px] font-medium truncate">{displayName}</p>
-                  <p className="gemini-section-label text-[11px] truncate">{roleLabel}</p>
-                </div>
-              </div>
+          {/* Settings Gear — anchored at bottom-left, rises up slightly and glides left on collapse */}
+          <div className="gs-settings-x absolute left-4 bottom-5 z-10 pointer-events-none">
+            <div className="gs-settings-y relative group pointer-events-auto">
               <button
                 ref={settingsBtnRef}
                 type="button"
                 onClick={handleSettingsToggle}
                 aria-label="Sozlamalar"
                 aria-expanded={settingsOpen}
-                className={`gemini-nav-btn ${settingsOpen ? 'is-active' : ''} w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-150 cursor-pointer`}
-                title="Sozlamalar"
+                className={`gemini-nav-btn ${settingsOpen ? 'is-active' : ''} w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer`}
+                title={isCollapsed ? undefined : 'Sozlamalar'}
               >
                 <AnimatedSidebarIcon
                   id="settings"
                   Icon={Settings}
                   playKey={iconPlayKeys.settings || 0}
-                  className="w-[17px] h-[17px]"
+                  className="w-[18px] h-[18px]"
                   strokeWidth={1.75}
                 />
               </button>
+              {isCollapsed && !settingsOpen && (
+                <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 z-50">
+                  Sozlamalar
+                </span>
+              )}
             </div>
-          )}
+          </div>
+
+          {/* Stationary Avatar pinned at left: 16px, bottom: 20px (center x = 32px) */}
+          <div className="absolute left-4 bottom-5 flex items-center max-w-[186px]">
+            <div className="relative group shrink-0">
+              <div className="gemini-avatar w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-semibold">
+                {initial}
+              </div>
+              {isCollapsed && (
+                <span className="gemini-tooltip pointer-events-none invisible group-hover:visible absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[12.5px] font-medium whitespace-nowrap opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 z-50">
+                  {displayName} · {roleLabel}
+                </span>
+              )}
+            </div>
+
+            {/* User Name & Role smoothly fade away */}
+            <div className="gs-label">
+              <div className="pl-2.5 leading-tight">
+                <p className="text-[13px] font-medium truncate">{displayName}</p>
+                <p className="gemini-section-label text-[11px] truncate">{roleLabel}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -429,13 +439,17 @@ export default function Sidebar({
 
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={handleMobileThemeToggle}
               data-testid="theme-mobile-toggle-btn"
               className="flex flex-col items-center justify-center shrink-0 min-w-[38px] py-1.5 px-1 rounded-full cursor-pointer transition-all active:scale-95 text-[#8E8E93] hover:text-white whitespace-nowrap"
               title={isLight ? 'Tungi rejim' : 'Yorug‘ rejim'}
             >
               <div className="p-1 rounded-full">
-                {isLight ? <Moon className="w-[18px] h-[18px]" /> : <Sun className="w-[18px] h-[18px]" />}
+                {isLight ? (
+                  <AnimatedMoonIcon playKey={iconPlayKeys.theme_moon || 0} isActive className="w-[18px] h-[18px]" />
+                ) : (
+                  <AnimatedSunIcon playKey={iconPlayKeys.theme_sun || 0} isActive className="w-[18px] h-[18px]" />
+                )}
               </div>
               <span className="text-[9.5px] font-semibold mt-0.5 leading-tight">
                 {isLight ? 'Tungi' : 'Yorug‘'}

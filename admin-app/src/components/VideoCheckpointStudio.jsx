@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
 import GlassButton from './liquid-glass/glass-button';
+import { CheckpointsSkeleton } from './Skeletons';
 import { 
   Play, Pause, Plus, Trash2, Sparkles, Save, Clock, Rewind, FastForward, 
   Maximize, CheckCircle2, ArrowLeft, HelpCircle 
@@ -13,6 +14,7 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loadingCheckpoints, setLoadingCheckpoints] = useState(true);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const videoRef = useRef(null);
   const containerRef = useRef(null);
@@ -22,9 +24,14 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
   }, [lessonId]);
 
   const loadCheckpoints = async () => {
-    const data = await api.getVideoCheckpoints(lessonId);
-    if (data && data.length > 0) {
-      setCheckpoints(data);
+    setLoadingCheckpoints(true);
+    try {
+      const data = await api.getVideoCheckpoints(lessonId);
+      if (data && data.length > 0) {
+        setCheckpoints(data);
+      }
+    } finally {
+      setLoadingCheckpoints(false);
     }
   };
 
@@ -318,6 +325,9 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
             </GlassButton>
           </div>
 
+          {loadingCheckpoints ? (
+            <CheckpointsSkeleton count={2} />
+          ) : (
           <div className="space-y-4">
             <AnimatePresence>
               {checkpoints.map((cp, idx) => (
@@ -451,6 +461,7 @@ export default function VideoCheckpointStudio({ lessonId, videoUrl, onSave, onBa
               </div>
             )}
           </div>
+          )}
         </div>
 
       </div>

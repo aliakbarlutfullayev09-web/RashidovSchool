@@ -3,6 +3,7 @@ import { api, supabase } from '../api/supabase';
 import { Ticket, Copy, Check, Coins, Users, Plus, Hash } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
 import DiceIcon from './icons/DiceIcon';
+import { PromoListSkeleton } from './Skeletons';
 
 export default function PromoGenerator({ user }) {
   const [code, setCode] = useState('');
@@ -11,6 +12,7 @@ export default function PromoGenerator({ user }) {
   const [promos, setPromos] = useState([]);
   const [copiedCode, setCopiedCode] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -18,6 +20,7 @@ export default function PromoGenerator({ user }) {
   }, []);
 
   const loadPromos = async () => {
+    setInitialLoading(true);
     setLoadError('');
     try {
       const { data, error } = await supabase
@@ -41,6 +44,8 @@ export default function PromoGenerator({ user }) {
       }
     } catch (e) {
       setLoadError(e?.message || 'Promokodlarni yuklashda xatolik');
+    } finally {
+      setInitialLoading(false);
     }
   };
 
@@ -178,6 +183,9 @@ export default function PromoGenerator({ user }) {
           </span>
         </h3>
 
+        {initialLoading ? (
+          <PromoListSkeleton count={4} />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {promos.map((p, idx) => {
             const usagePercent = Math.min(100, Math.round(((p.currentUses || 0) / (p.maxUses || 1)) * 100));
@@ -247,6 +255,7 @@ export default function PromoGenerator({ user }) {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/supabase';
 import GlassButton from '../components/liquid-glass/glass-button';
+import { TestsSkeleton } from '../components/Skeletons';
 import {
   createSubjectSkeleton,
   formatDurationLabel,
@@ -147,12 +148,7 @@ export default function TestsPage({ user }) {
   };
 
   if (loading || !portalData) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 text-white/70">
-        <Loader2 className="w-8 h-8 text-[#007AFF] animate-spin mb-3" />
-        <p className="text-xs font-medium">Testlar boshqaruvi yuklanmoqda...</p>
-      </div>
-    );
+    return <TestsSkeleton />;
   }
 
   const currentRow = subjectRows.find(r => normalizeSubjectKey(r) === selectedSubjectKey);

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { UserPlus, GraduationCap, Shield, Trash2, Key, Check, BookOpen } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
+import { TeachersSkeleton } from './Skeletons';
 
 export default function TeacherManager() {
   const [teachers, setTeachers] = useState([]);
@@ -10,18 +11,24 @@ export default function TeacherManager() {
   const [subject, setSubject] = useState('Biologiya');
   const [permissions, setPermissions] = useState({ can_promo: false, can_gift: false, can_send: false });
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
     loadTeachers();
   }, []);
 
   const loadTeachers = async () => {
-    const data = await api.getTeachers();
-    setTeachers(data || []);
-    const subs = await api.getSubjects();
-    if (subs && subs.length > 0) {
-      setSubjectsList(subs);
-      setSubject(subs[0].name);
+    setInitialLoading(true);
+    try {
+      const data = await api.getTeachers();
+      setTeachers(data || []);
+      const subs = await api.getSubjects();
+      if (subs && subs.length > 0) {
+        setSubjectsList(subs);
+        setSubject(subs[0].name);
+      }
+    } finally {
+      setInitialLoading(false);
     }
   };
 
@@ -175,6 +182,9 @@ export default function TeacherManager() {
           </span>
         </h3>
 
+        {initialLoading ? (
+          <TeachersSkeleton count={4} />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {teachers.map((t, idx) => (
             <div 
@@ -240,6 +250,7 @@ export default function TeacherManager() {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Search, Gift, Send, Users, User, Flame, X, ExternalLink, Copy, Check, Loader2 } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
+import { UsersTableSkeleton } from './Skeletons';
 
 export default function UserList() {
   const [users, setUsers] = useState([]);
@@ -9,6 +10,7 @@ export default function UserList() {
   const [selectedUserForGift, setSelectedUserForGift] = useState(null);
   const [giftAmount, setGiftAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [profileLoadingId, setProfileLoadingId] = useState(null);
   const [tgProfiles, setTgProfiles] = useState({});
   const [selectedUserForProfile, setSelectedUserForProfile] = useState(null);
@@ -23,8 +25,13 @@ export default function UserList() {
   }, []);
 
   const loadUsers = async () => {
-    const data = await api.getAllUsers();
-    setUsers(data);
+    setInitialLoading(true);
+    try {
+      const data = await api.getAllUsers();
+      setUsers(data || []);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const filteredUsers = users.filter((u) => {
@@ -195,7 +202,8 @@ export default function UserList() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filteredUsers.map((u) => (
+              {initialLoading && <UsersTableSkeleton rows={5} />}
+              {!initialLoading && filteredUsers.map((u) => (
                 <tr key={u.telegram_id} className="hover:bg-white/[0.02] transition-colors">
                   <td className="px-6 py-4">
                     <div className="font-bold text-white text-sm">{u.full_name || 'Noma‘lum'}</div>
@@ -269,7 +277,7 @@ export default function UserList() {
                 </tr>
               ))}
 
-              {filteredUsers.length === 0 && (
+              {!initialLoading && filteredUsers.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-6 py-12 text-center text-[#8E8E93] text-xs">
                     Foydalanuvchilar topilmadi.

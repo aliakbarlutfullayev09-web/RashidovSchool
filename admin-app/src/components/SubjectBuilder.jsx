@@ -1,17 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { BookOpen, ChevronRight, Layers, Dna, FlaskConical, Calculator, Atom } from 'lucide-react';
+import { SubjectsSkeleton } from './Skeletons';
 
 export default function SubjectBuilder({ onSelectSubject }) {
   const [subjects, setSubjects] = useState([]);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
     loadSubjects();
   }, []);
 
   const loadSubjects = async () => {
-    const data = await api.getSubjects();
-    setSubjects(data);
+    setInitialLoading(true);
+    try {
+      const data = await api.getSubjects();
+      setSubjects(data || []);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const getSubjectIcon = (subName = '') => {
@@ -42,6 +49,9 @@ export default function SubjectBuilder({ onSelectSubject }) {
           </span>
         </h3>
 
+        {initialLoading ? (
+          <SubjectsSkeleton count={3} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {subjects.map(subject => {
             const { Icon, colorClass } = getSubjectIcon(subject.name);
@@ -81,6 +91,7 @@ export default function SubjectBuilder({ onSelectSubject }) {
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

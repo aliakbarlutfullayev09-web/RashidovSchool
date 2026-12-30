@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/supabase';
 import GlassButton from './liquid-glass/glass-button';
+import { SupportSettingsSkeleton } from './Skeletons';
 
 export default function SupportSettings({ user }) {
   const isSuperAdmin = user?.role === 'superadmin' || user?.role === 'admin';
@@ -147,6 +148,9 @@ export default function SupportSettings({ user }) {
       )}
 
       {/* Main 3 Sections Form */}
+      {loading ? (
+        <SupportSettingsSkeleton />
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         {/* 1. Biologiya */}
@@ -350,6 +354,7 @@ export default function SupportSettings({ user }) {
         </div>
 
       </div>
+      )}
 
       {/* Save Button Bottom Bar */}
       <div className="flex justify-end pt-2">

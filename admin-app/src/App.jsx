@@ -10,8 +10,9 @@ import UserList from './components/UserList';
 import PromoGenerator from './components/PromoGenerator';
 import SupportSettings from './components/SupportSettings';
 import { authenticateTelegramAdmin } from './api/supabase';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import GlassButton from './components/liquid-glass/glass-button';
+import { AppShellSkeleton } from './components/Skeletons';
 
 const DEV_MOCK_ALLOWED = import.meta.env.DEV && import.meta.env.VITE_DEV_ALLOW_MOCK === 'true';
 
@@ -115,15 +116,7 @@ function App() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#000000] text-white p-6 text-center">
-        <div className="flex flex-col items-center">
-          <Loader2 className="w-10 h-10 text-[#007AFF] animate-spin mb-4" />
-          <h2 className="text-xl font-bold mb-1">Rashidov Studio</h2>
-          <p className="text-[#8E8E93] text-xs">Boshqaruv paneli yuklanmoqda...</p>
-        </div>
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   if (authError || !dbUser) {

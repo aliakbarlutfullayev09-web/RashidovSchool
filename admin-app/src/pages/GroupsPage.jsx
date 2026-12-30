@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { adminGroupsApi } from '../api/supabase';
 import GlassButton from '../components/liquid-glass/glass-button';
+import { GroupsSkeleton } from '../components/Skeletons';
 
 const BOT_USERNAME = import.meta.env.VITE_BOT_USERNAME || 'Rashidovschool_bot';
 
@@ -198,14 +199,7 @@ export default function GroupsPage() {
 
       {/* Groups List */}
       {loading && groups.length === 0 ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="bg-[#1C1C1E] border border-white/[0.06] rounded-[28px] p-5 animate-pulse space-y-3">
-              <div className="h-5 w-48 bg-white/10 rounded-lg" />
-              <div className="h-3 w-72 bg-white/5 rounded-md" />
-            </div>
-          ))}
-        </div>
+        <GroupsSkeleton count={3} />
       ) : groups.length === 0 ? (
         <div className="bg-[#1C1C1E] border border-white/[0.08] rounded-[28px] p-10 text-center space-y-2">
           <School className="w-10 h-10 text-[#8E8E93] mx-auto opacity-50" />

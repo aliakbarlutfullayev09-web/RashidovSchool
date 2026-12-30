@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Plus, Trash2, HelpCircle, Check, ArrowLeft, Clock, Image as ImageIcon } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
+import { QuizQuestionsSkeleton } from './Skeletons';
 
 export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }) {
   const [questions, setQuestions] = useState([]);
@@ -11,13 +12,21 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
   const [options, setOptions] = useState(['', '', '', '']);
   const [correctIndex, setCorrectIndex] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     async function loadQ() {
-      const qs = await api.getQuestions(lessonId);
-      setQuestions(qs);
+      setInitialLoading(true);
+      try {
+        const qs = await api.getQuestions(lessonId);
+        if (active) setQuestions(qs || []);
+      } finally {
+        if (active) setInitialLoading(false);
+      }
     }
     loadQ();
+    return () => { active = false; };
   }, [lessonId]);
 
   const handleAdd = async (e) => {
@@ -180,6 +189,9 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
             </h3>
           </div>
 
+          {initialLoading ? (
+            <QuizQuestionsSkeleton count={3} />
+          ) : (
           <div className="space-y-3">
             {questions.map((q, idx) => (
               <div 
@@ -240,6 +252,7 @@ export default function QuizBuilder({ lessonId, lessonName, courseName, onBack }
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>

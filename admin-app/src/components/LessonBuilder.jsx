@@ -3,6 +3,7 @@ import { api } from '../api/supabase';
 import { formatDurationFromSeconds } from '../utils/mediaUtils';
 import VideoCheckpointStudio from './VideoCheckpointStudio';
 import GlassButton from './liquid-glass/glass-button';
+import { LessonsSkeleton } from './Skeletons';
 import { 
   Plus, Trash2, Video, Check,
   Image as ImageIcon, ArrowLeft, X, BookOpen, Pencil, ArrowUp, ArrowDown 
@@ -17,6 +18,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
   const [duration, setDuration] = useState('');
   const [isFree, setIsFree] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   // Checkpoint Studio state
   const [editingCheckpointLesson, setEditingCheckpointLesson] = useState(null);
@@ -92,8 +94,13 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
   }, [courseId]);
 
   const loadLessons = async () => {
-    const data = await api.getLessons(courseId);
-    setLessons(data);
+    setInitialLoading(true);
+    try {
+      const data = await api.getLessons(courseId);
+      setLessons(data || []);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const handleAdd = async (e) => {
@@ -367,6 +374,9 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
           </span>
         </h3>
 
+        {initialLoading ? (
+          <LessonsSkeleton count={4} />
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {lessons.map((lesson, idx) => (
             <div 
@@ -510,6 +520,7 @@ export default function LessonBuilder({ courseId, courseName, onSelectLesson, on
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Edit Lesson Photo / Duration Modal */}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../api/supabase';
 import { Plus, Trash2, FolderGit2, ChevronRight, ArrowLeft, Image as ImageIcon, X, Pencil, ArrowUp, ArrowDown } from 'lucide-react';
 import GlassButton from './liquid-glass/glass-button';
+import { CoursesSkeleton } from './Skeletons';
 
 export default function CourseBuilder({ user, subjectId, subjectName, onSelectCourse, onBack }) {
   const [courses, setCourses] = useState([]);
@@ -9,6 +10,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
   const [price, setPrice] = useState(0);
   const [imageUrl, setImageUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   // Modal state to upload/change cover photo on existing course
   const [editingCoursePhoto, setEditingCoursePhoto] = useState(null);
@@ -26,8 +28,13 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
   }, [subjectId]);
 
   const loadCourses = async () => {
-    const data = await api.getCourses(subjectId);
-    setCourses(data);
+    setInitialLoading(true);
+    try {
+      const data = await api.getCourses(subjectId);
+      setCourses(data || []);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   const handleAdd = async (e) => {
@@ -192,6 +199,9 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
           </span>
         </h3>
 
+        {initialLoading ? (
+          <CoursesSkeleton count={3} />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {courses.map((course, idx) => (
             <div 
@@ -320,6 +330,7 @@ export default function CourseBuilder({ user, subjectId, subjectName, onSelectCo
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Rename Course Modal */}
