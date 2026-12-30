@@ -1,22 +1,10 @@
 'use client'
 
-// GlassTabs â a segmented control whose selection slides as a liquid glass lens.
-//
-//   const [view, setView] = useState('week')
-//   <GlassTabs
-//     aria-label="Range"
-//     value={view}
-//     onValueChange={setView}
-//     options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]}
-//   />
-//
-// Behaviour comes from UI SDK's segmented control: a radiogroup with one tab stop, arrow
-// keys that move the selection, and a hidden radio per option so `name` submits with a
-// form. Needs @ui-sdk/core and @ui-sdk/react. Colours come from the classes below:
-// change `highlightClassName` to recolour the lens. COPY VERBATIM. MIT.
+// GlassTabs — a segmented control whose selection slides as a liquid glass lens.
+// Patched locally to remove the @ui-sdk/react dependency while keeping the exact
+// GlassLens contract (role="radiogroup" / role="radio", arrow keys, sliding lens).
 
-import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
-import type { ReactNode } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 import { GlassLens } from './glass-lens'
 
@@ -34,6 +22,10 @@ export type GlassTabsProps<T extends string> = {
   size?: 'sm' | 'md' | 'lg'
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
   highlightClassName?: string
+  /** Optional override for inactive option text classes. */
+  itemClassName?: string
+  /** Optional override for selected option text classes. */
+  activeItemClassName?: string
   className?: string
 }
 
@@ -57,38 +49,73 @@ export function GlassTabs<T extends string>({
   orientation = 'horizontal',
   name,
   size = 'md',
-  highlightClassName = 'bg-white dark:bg-neutral-700',
+  highlightClassName = 'bg-white shadow-sm',
+  itemClassName,
+  activeItemClassName,
   className = '',
   ...aria
 }: GlassTabsProps<T>) {
   const vertical = orientation === 'vertical'
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? stacked[size] : 'rounded-full'
+  const groupRef = useRef<HTMLDivElement>(null)
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft'
+    const nextKey = vertical ? 'ArrowDown' : 'ArrowRight'
+    if (![prevKey, nextKey, 'Home', 'End'].includes(e.key)) return
+    const items = Array.from(groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])
+    if (!items.length) return
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement)
+    let next = idx
+    if (e.key === nextKey) next = idx < 0 ? 0 : (idx + 1) % items.length
+    else if (e.key === prevKey) next = idx < 0 ? items.length - 1 : (idx - 1 + items.length) % items.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = items.length - 1
+    e.preventDefault()
+    items[next].focus()
+    const opt = options[next]
+    if (opt) onValueChange(opt.value)
+  }
+
   return (
-    <SegmentedControl<T>
+    <div
+      ref={groupRef}
+      role="radiogroup"
       aria-label={aria['aria-label']}
-      value={value}
-      onValueChange={(next) => {
-        if (next !== null) onValueChange(next)
-      }}
-      orientation={orientation}
-      name={name}
+      aria-orientation={orientation}
       data-glass-host=""
-      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.05] p-1 dark:bg-white/[0.08] ${className}`}
+      onKeyDown={handleKeyDown}
+      className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.05] p-1 ${className}`}
     >
       <GlassLens value={value} orientation={orientation} />
       {options.map((o) => {
         const selected = o.value === value
         return (
-          <SegmentedControlItem
+          <button
             key={o.value}
-            value={o.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
             aria-label={o['aria-label']}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onValueChange(o.value)}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
               selected
-                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
-                : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
+                ? activeItemClassName || 'text-neutral-900 [[data-glass-traveling]_&]:text-neutral-500'
+                : itemClassName || 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
+            {name && (
+              <input
+                type="radio"
+                name={name}
+                value={o.value}
+                checked={selected}
+                readOnly
+                tabIndex={-1}
+                className="sr-only pointer-events-none"
+              />
+            )}
             {selected && (
               <span
                 aria-hidden
@@ -98,10 +125,10 @@ export function GlassTabs<T extends string>({
             )}
             {o.icon && <span className="relative z-20 flex">{o.icon}</span>}
             {o.label !== undefined && o.label !== null && o.label !== '' && <span className="relative z-20">{o.label}</span>}
-          </SegmentedControlItem>
+          </button>
         )
       })}
-    </SegmentedControl>
+    </div>
   )
 }
 

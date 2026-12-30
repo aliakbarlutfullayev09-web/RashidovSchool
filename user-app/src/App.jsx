@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import Header from './components/Header';
 import TabBar from './components/TabBar';
 import TopUpModal from './components/TopUpModal';
+import TelegramRequiredScreen from './components/TelegramRequiredScreen';
 import LessonsPage from './pages/LessonsPage';
 import TestlarPage from './pages/TestlarPage';
 import PomodoroPage from './pages/PomodoroPage';
@@ -17,7 +18,7 @@ import { Loader2 } from 'lucide-react';
 
 function MainApp() {
   const { resolvedTheme } = useTheme();
-  const { lang, setSyncUserId, syncLanguageFromDb } = useLanguage();
+  const { lang, setLang, setSyncUserId, syncLanguageFromDb } = useLanguage();
   const isLight = resolvedTheme === 'light';
   const [activeTab, setActiveTab] = useState(0);
   const { tg, isTelegram, user: tgUser, setBackButton } = useTelegram();
@@ -295,18 +296,11 @@ function MainApp() {
 
   if (authError || (!loading && !dbUser)) {
     return (
-      <div className={`h-screen w-full flex items-center justify-center p-6 text-center ${
-        isLight ? 'bg-[#F2F2F7] text-[#1C1C1E]' : 'bg-[#000000] text-white'
-      }`}>
-        <div className="flex flex-col items-center max-w-xs">
-          <h2 className="text-xl font-bold mb-2">Rashidov School</h2>
-          <p className={`text-sm ${isLight ? 'text-[#6E6E73]' : 'text-[#8E8E93]'}`}>
-            {lang === 'ru'
-              ? 'Пожалуйста, откройте приложение внутри Telegram-бота и подтвердите авторизацию.'
-              : 'Iltimos, ilovani Telegram bot orqali oching.'}
-          </p>
-        </div>
-      </div>
+      <TelegramRequiredScreen
+        isLight={isLight}
+        lang={lang}
+        onToggleLang={setLang}
+      />
     );
   }
 
